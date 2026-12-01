@@ -61,7 +61,9 @@ Un valor inválido responde `400` con `code: parameter_invalid` y `param`.
 
 - `amount` nunca lleva signo; `direction` dice si entró o salió. Es el contrato
   habitual de las APIs bancarias, así que si ya integraste una no cambias nada.
-  Entero en CLP; con decimales en otras monedas.
+  Va en la unidad mínima de la moneda, como lo entregan las APIs bancarias:
+  pesos en CLP y centavos en USD y EUR (US$642,43 llega como `64243`).
+  `balance_after` usa la misma unidad.
 - `status`: `pending` mientras el banco no lo contabiliza, `posted` cuando sí,
   `removed` si el banco lo revirtió. `posted_movement_id` enlazará una
   pendiente con la posteada que la reemplazó cuando llegue la sincronización

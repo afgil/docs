@@ -12427,6 +12427,7 @@
           },
           "balances": {
             "type": "object",
+            "description": "En la unidad mínima de la moneda de la cuenta: pesos en CLP, centavos en USD y EUR.",
             "properties": {
               "current": {
                 "type": "number",
@@ -12549,7 +12550,7 @@
           "amount": {
             "type": "number",
             "example": 450000,
-            "description": "Sin signo. Entero en CLP."
+            "description": "Sin signo, en la unidad mínima de la moneda: pesos en CLP, centavos en USD y EUR."
           },
           "direction": {
             "type": "string",
@@ -12592,7 +12593,7 @@
           "balance_after": {
             "type": "number",
             "nullable": true,
-            "description": "Saldo de la cuenta tras el movimiento, cuando la fuente lo entrega (cartolas)."
+            "description": "Saldo de la cuenta tras el movimiento, cuando la fuente lo entrega (cartolas). Misma unidad que amount."
           },
           "counterparty": {
             "$ref": "#/components/schemas/Counterparty"

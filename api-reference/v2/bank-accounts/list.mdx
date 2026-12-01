@@ -64,7 +64,8 @@ Un valor fuera de ese vocabulario responde `400` con `code: parameter_invalid` y
 - `type` y `subtype` son estables aunque cada banco nombre sus productos a su
   manera. Cuando Tupana no reconoce el producto, `subtype` viene `null`.
 - `number_mask` son los últimos 4 dígitos. El número completo nunca sale por la API.
-- `balances` son números: enteros en CLP, con decimales en otras monedas.
+- `balances` son números en la unidad mínima de la moneda de la cuenta: pesos
+  en CLP y centavos en USD y EUR (US$6.915,15 llega como `691515`).
   `current` es el saldo contable, `available` el disponible y `limit` el cupo
   (tarjetas y líneas). En una tarjeta, `current` es lo adeudado.
 - `balances.refreshed_at` es la última lectura del banco. **El GET nunca toca
