@@ -28,3 +28,13 @@ termina, pero eso solo sirve para cerrar tu modal. La conexión es real cuando
 tu backend recibe el webhook `connection.active`; si la clave estaba mala,
 llega `connection.requires_action`. Después la ves en
 [Listar conexiones](/api-reference/v2/connections/list) con su `company_id`.
+
+## Frecuencia de los bancos por cliente
+
+Con `capabilities: ["banking"]` puedes fijar cada cuánto se leen los bancos de
+ese cliente: `refresh_frequency` (`standard` cada 3 horas o `daily` una vez al
+día), `refresh_frequency_by_institution` (por banco) y `show_frequency_choice`
+(si tu usuario la elige al terminar). Son solo para bancos: en una sesión solo
+del SII responden `400`, y la frecuencia del SII se cambia en
+`/v1/sync-settings/`. Ver
+[Frecuencia de los bancos](/api-reference/v2/connect/tupana-connect#frecuencia-de-los-bancos).

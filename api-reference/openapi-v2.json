@@ -4964,6 +4964,32 @@
                       "production"
                     ],
                     "description": "Por defecto sigue al ambiente de tu API key. Una key de sandbox solo puede abrir sesiones sandbox."
+                  },
+                  "refresh_frequency": {
+                    "type": "string",
+                    "enum": [
+                      "standard",
+                      "daily"
+                    ],
+                    "description": "Cada cuánto se leen los bancos que se conecten en esta sesión: `standard` cada 3 horas (00, 03, 06, 09, 12, 15, 18 y 21, hora de Chile) o `daily` una vez al día entre las 00:00 y las 06:59. Sin él, manda lo que configuraste en la consola. Solo bancos (requiere `banking` en `capabilities`): con solo capacidades del SII responde 400. La frecuencia del SII es otra y se cambia en `/v1/sync-settings/`."
+                  },
+                  "refresh_frequency_by_institution": {
+                    "type": "object",
+                    "additionalProperties": {
+                      "type": "string",
+                      "enum": [
+                        "standard",
+                        "daily"
+                      ]
+                    },
+                    "example": {
+                      "cl_banco_de_chile": "daily"
+                    },
+                    "description": "Frecuencia por banco, con el `code` de `GET /v2/institutions/`. Gana sobre `refresh_frequency` para ese banco. Solo bancos (requiere `banking` en `capabilities`): con solo capacidades del SII responde 400. La frecuencia del SII es otra y se cambia en `/v1/sync-settings/`."
+                  },
+                  "show_frequency_choice": {
+                    "type": "boolean",
+                    "description": "Si el usuario final ve, al terminar de conectar su banco, el paso opcional para elegir la frecuencia (sin precios). Sin él, manda el interruptor de la consola (encendido por defecto). Solo bancos (requiere `banking` en `capabilities`): con solo capacidades del SII responde 400. La frecuencia del SII es otra y se cambia en `/v1/sync-settings/`."
                   }
                 },
                 "example": {
