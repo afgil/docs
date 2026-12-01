@@ -392,7 +392,7 @@
             ]
           },
           {
-            "tab": "API Consultas",
+            "tab": "API SII",
             "groups": [
               {
                 "group": "Introducción",
@@ -406,6 +406,24 @@
                   "api-reference/v2/book-summaries/list",
                   "api-reference/v2/book-documents/list",
                   "api-reference/v2/book-daily-summaries/list"
+                ]
+              },
+              {
+                "group": "F29",
+                "pages": [
+                  "api-reference/v2/sii-tax/introduction",
+                  "api-reference/v2/sii-tax/f29-declarations-list",
+                  "api-reference/v2/sii-tax/f29-declarations-get",
+                  "api-reference/v2/sii-tax/f29-periods"
+                ]
+              },
+              {
+                "group": "Carpeta tributaria",
+                "pages": [
+                  "api-reference/v2/sii-tax/tax-folders-create",
+                  "api-reference/v2/sii-tax/tax-folders-get",
+                  "api-reference/v2/sii-tax/tax-folders-list",
+                  "api-reference/v2/sii-tax/tax-folders-pdf"
                 ]
               },
               {
@@ -667,7 +685,7 @@
             ]
           },
           {
-            "tab": "API Consultas",
+            "tab": "API SII",
             "groups": [
               {
                 "group": "Introducción",

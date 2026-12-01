@@ -8535,6 +8535,923 @@
           }
         }
       }
+    },
+    "/f29-declarations/": {
+      "get": {
+        "operationId": "listF29Declarations_v2",
+        "tags": [
+          "F29"
+        ],
+        "security": [
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Listar F29 declarados",
+        "description": "Lista los F29 que la empresa ya declaró en el SII, del más nuevo al más antiguo. Por defecto trae la última versión de cada período; con `versions=all` trae también las rectificatorias. Solo devuelve lo que Tupana ya leyó del SII: la lectura es semanal, con la clave del SII de la empresa (Lectura SII), hasta 24 meses cerrados hacia atrás. Una consulta nunca entra al SII.",
+        "parameters": [
+          {
+            "name": "master_entity_id",
+            "in": "query",
+            "required": true,
+            "description": "Public ID de la empresa (`ment_...`), el `company_id` que recibiste en `connection.active`.",
+            "schema": {
+              "type": "string",
+              "example": "ment_4829301923847"
+            }
+          },
+          {
+            "name": "period",
+            "in": "query",
+            "required": false,
+            "description": "Un solo período, formato `YYYYMM`.",
+            "schema": {
+              "type": "string",
+              "example": "202610"
+            }
+          },
+          {
+            "name": "period_from",
+            "in": "query",
+            "required": false,
+            "description": "Desde este período (inclusive), `YYYYMM`.",
+            "schema": {
+              "type": "string",
+              "example": "202601"
+            }
+          },
+          {
+            "name": "period_to",
+            "in": "query",
+            "required": false,
+            "description": "Hasta este período (inclusive), `YYYYMM`.",
+            "schema": {
+              "type": "string",
+              "example": "202610"
+            }
+          },
+          {
+            "name": "versions",
+            "in": "query",
+            "required": false,
+            "description": "`latest` (por defecto): la última versión de cada período. `all`: todas las versiones, incluidas las rectificatorias.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "latest",
+                "all"
+              ]
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "Página (desde 1).",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "description": "Filas por página. Por defecto 25, máximo 100.",
+            "schema": {
+              "type": "integer",
+              "example": 25
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "F29 declarados de la empresa",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/F29Declaration"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "page": {
+                          "type": "integer",
+                          "nullable": true
+                        },
+                        "page_size": {
+                          "type": "integer",
+                          "nullable": true
+                        },
+                        "total": {
+                          "type": "integer"
+                        },
+                        "total_pages": {
+                          "type": "integer",
+                          "nullable": true
+                        }
+                      }
+                    },
+                    "links": {
+                      "type": "object",
+                      "properties": {
+                        "next": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "prev": {
+                          "type": "string",
+                          "nullable": true
+                        }
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "data": [
+                    {
+                      "id": "f2fo_1234567890",
+                      "master_entity_id": "ment_4829301923847",
+                      "period": "2026-10",
+                      "period_year": 2026,
+                      "period_month": 10,
+                      "folio": "8812345678",
+                      "version": 0,
+                      "total_amount": 1145500,
+                      "summary": {
+                        "total_debits": 1900000,
+                        "total_credits": 950000,
+                        "vat_determined": 950000,
+                        "credit_remainder_next_period": 0,
+                        "single_tax_withholding": 45000,
+                        "fee_withholding": 30500,
+                        "ppm_determined": 120000,
+                        "total_determined": 1145500,
+                        "total_due": 1145500,
+                        "total_due_with_surcharge": 0
+                      },
+                      "pdf_url": null,
+                      "synced_at": "2026-11-23T09:12:00Z"
+                    }
+                  ],
+                  "meta": {
+                    "page": 1,
+                    "page_size": 25,
+                    "total": 1,
+                    "total_pages": 1
+                  },
+                  "links": {
+                    "next": null,
+                    "prev": null
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`master_entity_id` faltante, o `period`, `period_from`, `period_to` o `versions` inválidos (`parameter_invalid` con `param`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorV2"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin acceso a la empresa, o la API key no tiene el permiso `book_summary:access`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorV2"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/f29-declarations/{id}/": {
+      "get": {
+        "operationId": "getF29Declaration_v2",
+        "tags": [
+          "F29"
+        ],
+        "security": [
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Obtener un F29 declarado",
+        "description": "Una declaración con todos los códigos del formulario, tal como los devuelve el SII. Solo devuelve lo que Tupana ya leyó del SII: la lectura es semanal, con la clave del SII de la empresa (Lectura SII), hasta 24 meses cerrados hacia atrás. Una consulta nunca entra al SII.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Public ID de la declaración.",
+            "schema": {
+              "type": "string",
+              "example": "f2fo_1234567890"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "La declaración con todos sus códigos",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/F29DeclarationDetail"
+                },
+                "example": {
+                  "id": "f2fo_1234567890",
+                  "master_entity_id": "ment_4829301923847",
+                  "period": "2026-10",
+                  "period_year": 2026,
+                  "period_month": 10,
+                  "folio": "8812345678",
+                  "version": 0,
+                  "total_amount": 1145500,
+                  "summary": {
+                    "total_debits": 1900000,
+                    "total_credits": 950000,
+                    "vat_determined": 950000,
+                    "credit_remainder_next_period": 0,
+                    "single_tax_withholding": 45000,
+                    "fee_withholding": 30500,
+                    "ppm_determined": 120000,
+                    "total_determined": 1145500,
+                    "total_due": 1145500,
+                    "total_due_with_surcharge": 0
+                  },
+                  "pdf_url": null,
+                  "synced_at": "2026-11-23T09:12:00Z",
+                  "codes": [
+                    {
+                      "code": "538",
+                      "label": "L24 TOTAL DEBITOS",
+                      "value": 1900000
+                    },
+                    {
+                      "code": "91",
+                      "label": "L148 TOTAL A PAGAR EN PLAZO LEGAL",
+                      "value": 1145500
+                    }
+                  ]
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "La declaración es de una empresa a la que no tienes acceso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorV2"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe una declaración con ese ID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorV2"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/f29-periods/": {
+      "get": {
+        "operationId": "listF29Periods_v2",
+        "tags": [
+          "F29"
+        ],
+        "security": [
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Estado del F29 por mes",
+        "description": "El estado de cada uno de los últimos 24 meses cerrados, del más nuevo al más antiguo: `declared`, `not_declared` o `not_checked`. Sirve para mostrar qué meses faltan por declarar. Solo devuelve lo que Tupana ya leyó del SII: la lectura es semanal, con la clave del SII de la empresa (Lectura SII), hasta 24 meses cerrados hacia atrás. Una consulta nunca entra al SII.",
+        "parameters": [
+          {
+            "name": "master_entity_id",
+            "in": "query",
+            "required": true,
+            "description": "Public ID de la empresa (`ment_...`), el `company_id` que recibiste en `connection.active`.",
+            "schema": {
+              "type": "string",
+              "example": "ment_4829301923847"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Un elemento por mes",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/F29Period"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "page": {
+                          "type": "integer",
+                          "nullable": true
+                        },
+                        "page_size": {
+                          "type": "integer",
+                          "nullable": true
+                        },
+                        "total": {
+                          "type": "integer"
+                        },
+                        "total_pages": {
+                          "type": "integer",
+                          "nullable": true
+                        }
+                      }
+                    },
+                    "links": {
+                      "type": "object",
+                      "properties": {
+                        "next": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "prev": {
+                          "type": "string",
+                          "nullable": true
+                        }
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "data": [
+                    {
+                      "period": "2026-11",
+                      "status": "not_declared",
+                      "declaration_id": null,
+                      "folio": null,
+                      "checked_at": "2026-11-30T09:00:00Z"
+                    },
+                    {
+                      "period": "2026-10",
+                      "status": "declared",
+                      "declaration_id": "f2fo_1234567890",
+                      "folio": "8812345678",
+                      "checked_at": "2026-11-23T09:12:00Z"
+                    }
+                  ],
+                  "meta": {
+                    "page": null,
+                    "page_size": null,
+                    "total": 24,
+                    "total_pages": null
+                  },
+                  "links": {
+                    "next": null,
+                    "prev": null
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`master_entity_id` faltante o inválido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorV2"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin acceso a la empresa, o la API key no tiene el permiso `book_summary:access`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorV2"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tax-folders/": {
+      "get": {
+        "operationId": "listTaxFolders_v2",
+        "tags": [
+          "Carpeta tributaria"
+        ],
+        "security": [
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Listar carpetas tributarias",
+        "description": "Las carpetas tributarias que pediste por la API para una empresa, de la más nueva a la más antigua.",
+        "parameters": [
+          {
+            "name": "master_entity_id",
+            "in": "query",
+            "required": true,
+            "description": "Public ID de la empresa (`ment_...`), el `company_id` que recibiste en `connection.active`.",
+            "schema": {
+              "type": "string",
+              "example": "ment_4829301923847"
+            }
+          },
+          {
+            "name": "page",
+            "in": "query",
+            "required": false,
+            "description": "Página (desde 1).",
+            "schema": {
+              "type": "integer",
+              "example": 1
+            }
+          },
+          {
+            "name": "page_size",
+            "in": "query",
+            "required": false,
+            "description": "Filas por página. Por defecto 25, máximo 100.",
+            "schema": {
+              "type": "integer",
+              "example": 25
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Carpetas de la empresa",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "type": "object",
+                  "properties": {
+                    "data": {
+                      "type": "array",
+                      "items": {
+                        "$ref": "#/components/schemas/TaxFolder"
+                      }
+                    },
+                    "meta": {
+                      "type": "object",
+                      "properties": {
+                        "page": {
+                          "type": "integer",
+                          "nullable": true
+                        },
+                        "page_size": {
+                          "type": "integer",
+                          "nullable": true
+                        },
+                        "total": {
+                          "type": "integer"
+                        },
+                        "total_pages": {
+                          "type": "integer",
+                          "nullable": true
+                        }
+                      }
+                    },
+                    "links": {
+                      "type": "object",
+                      "properties": {
+                        "next": {
+                          "type": "string",
+                          "nullable": true
+                        },
+                        "prev": {
+                          "type": "string",
+                          "nullable": true
+                        }
+                      }
+                    }
+                  }
+                },
+                "example": {
+                  "data": [
+                    {
+                      "id": "ufb_1234567890",
+                      "master_entity_id": "ment_4829301923847",
+                      "status": "completed",
+                      "receiver": {
+                        "rut": "99000000-K",
+                        "email": "creditos@ejemplo.cl",
+                        "institution_name": "Tupana"
+                      },
+                      "requested_at": "2026-12-01T14:30:00Z",
+                      "generated_at": "2026-12-01T14:31:10-03:00",
+                      "sii_folder": {
+                        "code": "33646236",
+                        "key": "A1B2C3D4"
+                      },
+                      "pdf_url": "/v2/tax-folders/ufb_1234567890/pdf/",
+                      "data": {
+                        "taxpayer": {
+                          "rut": "99000000-K",
+                          "name": "EMPRESA DEMO SPA",
+                          "subtype": "SOCIEDAD POR ACCIONES",
+                          "activity_start_date": "2020-01-15",
+                          "activity_description": "SERVICIOS DE CONSULTORIA"
+                        },
+                        "capital": {
+                          "paid_in": 1000000,
+                          "to_be_paid_in": 0
+                        },
+                        "activities": [
+                          {
+                            "code": "620200",
+                            "description": "ACTIVIDADES DE CONSULTORIA DE INFORMATICA"
+                          }
+                        ],
+                        "partners": [
+                          {
+                            "rut": "11111111-1",
+                            "name": "ANA PEREZ",
+                            "capital_share_pct": 100.0,
+                            "profit_share_pct": 100.0,
+                            "paid_in_contribution": 1000000,
+                            "joined_date": "2020-01-15",
+                            "end_date": null,
+                            "active": true
+                          }
+                        ],
+                        "legal_representatives": [
+                          {
+                            "rut": "11111111-1",
+                            "name": "ANA PEREZ",
+                            "start_date": "2020-01-15",
+                            "end_date": null
+                          }
+                        ],
+                        "read_at": "2026-12-01T14:31:20Z"
+                      },
+                      "error": null
+                    }
+                  ],
+                  "meta": {
+                    "page": 1,
+                    "page_size": 25,
+                    "total": 1,
+                    "total_pages": 1
+                  },
+                  "links": {
+                    "next": null,
+                    "prev": null
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`master_entity_id` faltante o inválido.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorV2"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin acceso a la empresa, o la API key no tiene el permiso `book_summary:access`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorV2"
+                }
+              }
+            }
+          }
+        }
+      },
+      "post": {
+        "operationId": "createTaxFolder_v2",
+        "tags": [
+          "Carpeta tributaria"
+        ],
+        "security": [
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Pedir una carpeta tributaria",
+        "description": "Le pide al SII la carpeta tributaria electrónica de la empresa, generada para un receptor. Es asíncrono: responde `202` con `status: \"processing\"` y nunca bloquea esperando al SII. Consulta `GET /v2/tax-folders/{id}/` hasta que el estado sea `completed` (normalmente menos de 2 minutos) o `failed`.\n\nEl SII genera cada carpeta **para alguien**: `receiver_rut` es el RUT de la persona o institución que la va a revisar y `receiver_email` es el correo donde el SII le envía el acceso. Con la carpeta lista, Tupana descarga el PDF desde Mi SII y lee los datos de la empresa (socios, representantes, actividades y capital).\n\n**Ojo con el receptor.** `receiver_email` es el correo donde el SII le envía al receptor el acceso a la carpeta (su código; el receptor la abre en el SII con su propio RUT y clave), así que usa un correo que el receptor de verdad controle. La carpeta se genera a nombre de la empresa de tu cliente: avísale antes de pedirla a quién se le va a enviar y a qué correo.\n\nRequiere la clave del SII de la empresa (Lectura SII). Máximo 5 carpetas por empresa cada 24 horas; si ya hay una en proceso para el mismo receptor, se devuelve esa en vez de crear otra.",
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "required": [
+                  "master_entity_id",
+                  "receiver_rut",
+                  "receiver_email"
+                ],
+                "properties": {
+                  "master_entity_id": {
+                    "type": "string",
+                    "description": "Public ID de la empresa (`ment_...`).",
+                    "example": "ment_4829301923847"
+                  },
+                  "receiver_rut": {
+                    "type": "string",
+                    "description": "RUT de la persona o institución para la que el SII genera la carpeta (por ejemplo, el banco o la persona que evalúa un crédito). Se valida el dígito verificador.",
+                    "example": "99.000.000-K"
+                  },
+                  "receiver_email": {
+                    "type": "string",
+                    "format": "email",
+                    "description": "Correo donde el SII le envía al receptor el acceso a la carpeta. Usa un correo que el receptor de verdad controle. La carpeta se genera a nombre de la empresa de tu cliente, así que avísale antes a quién se le enviará y a qué correo.",
+                    "example": "creditos@ejemplo.cl"
+                  },
+                  "institution_name": {
+                    "type": "string",
+                    "description": "Nombre de la institución receptora que se informa al SII. Opcional; por defecto `Tupana`.",
+                    "example": "Banco Ejemplo"
+                  }
+                }
+              },
+              "example": {
+                "master_entity_id": "ment_4829301923847",
+                "receiver_rut": "99.000.000-K",
+                "receiver_email": "creditos@ejemplo.cl"
+              }
+            }
+          }
+        },
+        "responses": {
+          "202": {
+            "description": "Carpeta pedida; el SII la genera en segundo plano",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaxFolder"
+                },
+                "example": {
+                  "id": "ufb_1234567890",
+                  "master_entity_id": "ment_4829301923847",
+                  "status": "processing",
+                  "receiver": {
+                    "rut": "99000000-K",
+                    "email": "creditos@ejemplo.cl",
+                    "institution_name": "Tupana"
+                  },
+                  "requested_at": "2026-12-01T14:30:00Z",
+                  "generated_at": null,
+                  "sii_folder": null,
+                  "pdf_url": null,
+                  "data": null,
+                  "error": null
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "Falta `receiver_rut` o `receiver_email` (`parameter_missing`), o vienen inválidos (`parameter_invalid`); `param` indica cuál.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorV2"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "Sin acceso a la empresa, o la API key no tiene el permiso `book_summary:access`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorV2"
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "La empresa no tiene una clave del SII de empresa vigente (`no_active_credentials`). Conéctala con Tupana Connect.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorV2"
+                }
+              }
+            }
+          },
+          "429": {
+            "description": "Ya se pidieron 5 carpetas para la empresa en las últimas 24 horas (`rate_limited`).",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorV2"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tax-folders/{id}/": {
+      "get": {
+        "operationId": "getTaxFolder_v2",
+        "tags": [
+          "Carpeta tributaria"
+        ],
+        "security": [
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Obtener una carpeta tributaria",
+        "description": "Estado de la carpeta, código y clave en el SII, ruta del PDF y datos de la empresa. Consulta este endpoint hasta que `status` sea `completed` o `failed`.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Public ID de la carpeta.",
+            "schema": {
+              "type": "string",
+              "example": "ufb_1234567890"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "La carpeta",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/TaxFolder"
+                },
+                "example": {
+                  "id": "ufb_1234567890",
+                  "master_entity_id": "ment_4829301923847",
+                  "status": "completed",
+                  "receiver": {
+                    "rut": "99000000-K",
+                    "email": "creditos@ejemplo.cl",
+                    "institution_name": "Tupana"
+                  },
+                  "requested_at": "2026-12-01T14:30:00Z",
+                  "generated_at": "2026-12-01T14:31:10-03:00",
+                  "sii_folder": {
+                    "code": "33646236",
+                    "key": "A1B2C3D4"
+                  },
+                  "pdf_url": "/v2/tax-folders/ufb_1234567890/pdf/",
+                  "data": {
+                    "taxpayer": {
+                      "rut": "99000000-K",
+                      "name": "EMPRESA DEMO SPA",
+                      "subtype": "SOCIEDAD POR ACCIONES",
+                      "activity_start_date": "2020-01-15",
+                      "activity_description": "SERVICIOS DE CONSULTORIA"
+                    },
+                    "capital": {
+                      "paid_in": 1000000,
+                      "to_be_paid_in": 0
+                    },
+                    "activities": [
+                      {
+                        "code": "620200",
+                        "description": "ACTIVIDADES DE CONSULTORIA DE INFORMATICA"
+                      }
+                    ],
+                    "partners": [
+                      {
+                        "rut": "11111111-1",
+                        "name": "ANA PEREZ",
+                        "capital_share_pct": 100.0,
+                        "profit_share_pct": 100.0,
+                        "paid_in_contribution": 1000000,
+                        "joined_date": "2020-01-15",
+                        "end_date": null,
+                        "active": true
+                      }
+                    ],
+                    "legal_representatives": [
+                      {
+                        "rut": "11111111-1",
+                        "name": "ANA PEREZ",
+                        "start_date": "2020-01-15",
+                        "end_date": null
+                      }
+                    ],
+                    "read_at": "2026-12-01T14:31:20Z"
+                  },
+                  "error": null
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "La carpeta es de una empresa a la que no tienes acceso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorV2"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe una carpeta con ese ID.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorV2"
+                }
+              }
+            }
+          }
+        }
+      }
+    },
+    "/tax-folders/{id}/pdf/": {
+      "get": {
+        "operationId": "getTaxFolderPdf_v2",
+        "tags": [
+          "Carpeta tributaria"
+        ],
+        "security": [
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Descargar el PDF de una carpeta tributaria",
+        "description": "El PDF de la carpeta, tal como lo entrega Mi SII. Solo cuando `status` es `completed`.",
+        "parameters": [
+          {
+            "name": "id",
+            "in": "path",
+            "required": true,
+            "description": "Public ID de la carpeta.",
+            "schema": {
+              "type": "string",
+              "example": "ufb_1234567890"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "PDF de la carpeta",
+            "content": {
+              "application/pdf": {
+                "schema": {
+                  "type": "string",
+                  "format": "binary"
+                }
+              }
+            }
+          },
+          "403": {
+            "description": "La carpeta es de una empresa a la que no tienes acceso.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorV2"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "No existe la carpeta o todavía no está lista.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ErrorV2"
+                }
+              }
+            }
+          }
+        }
+      }
     }
   },
   "components": {
@@ -13668,6 +14585,506 @@
                 "example": "req_8f3a9c2b1e7d4"
               }
             }
+          }
+        }
+      },
+      "F29Declaration": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Public ID de la declaración.",
+            "example": "f2fo_1234567890"
+          },
+          "master_entity_id": {
+            "type": "string",
+            "example": "ment_4829301923847"
+          },
+          "period": {
+            "type": "string",
+            "description": "Período tributario `YYYY-MM`.",
+            "example": "2026-10"
+          },
+          "period_year": {
+            "type": "integer",
+            "example": 2026
+          },
+          "period_month": {
+            "type": "integer",
+            "example": 10
+          },
+          "folio": {
+            "type": "string",
+            "description": "Folio que el SII le dio a la declaración.",
+            "example": "8812345678"
+          },
+          "version": {
+            "type": "integer",
+            "description": "`0` es la declaración original; `1` o más son rectificatorias.",
+            "example": 0
+          },
+          "total_amount": {
+            "type": "integer",
+            "description": "Monto de la declaración tal como lo informa el SII, en pesos.",
+            "example": 1145500
+          },
+          "summary": {
+            "type": "object",
+            "description": "Líneas principales del formulario, en pesos.",
+            "properties": {
+              "total_debits": {
+                "type": "integer",
+                "description": "Código 538, total débitos.",
+                "example": 1900000
+              },
+              "total_credits": {
+                "type": "integer",
+                "description": "Código 537, total créditos.",
+                "example": 950000
+              },
+              "vat_determined": {
+                "type": "integer",
+                "description": "Código 89, IVA determinado.",
+                "example": 950000
+              },
+              "credit_remainder_next_period": {
+                "type": "integer",
+                "description": "Código 77, remanente de crédito fiscal para el período siguiente.",
+                "example": 0
+              },
+              "single_tax_withholding": {
+                "type": "integer",
+                "description": "Código 48, impuesto único retenido a los trabajadores.",
+                "example": 45000
+              },
+              "fee_withholding": {
+                "type": "integer",
+                "description": "Código 151, retención de boletas de honorarios.",
+                "example": 30500
+              },
+              "ppm_determined": {
+                "type": "integer",
+                "description": "Código 62, PPM neto determinado.",
+                "example": 120000
+              },
+              "total_determined": {
+                "type": "integer",
+                "description": "Código 547, total determinado.",
+                "example": 1145500
+              },
+              "total_due": {
+                "type": "integer",
+                "description": "Código 91, total a pagar dentro del plazo legal.",
+                "example": 1145500
+              },
+              "total_due_with_surcharge": {
+                "type": "integer",
+                "description": "Código 94, total a pagar con recargo.",
+                "example": 0
+              }
+            }
+          },
+          "pdf_url": {
+            "type": "string",
+            "nullable": true,
+            "description": "URL firmada del PDF de la declaración (válida 1 hora) cuando Tupana lo tiene; si no, `null`."
+          },
+          "synced_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Última vez que Tupana leyó esta declaración del SII."
+          }
+        }
+      },
+      "F29DeclarationDetail": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Public ID de la declaración.",
+            "example": "f2fo_1234567890"
+          },
+          "master_entity_id": {
+            "type": "string",
+            "example": "ment_4829301923847"
+          },
+          "period": {
+            "type": "string",
+            "description": "Período tributario `YYYY-MM`.",
+            "example": "2026-10"
+          },
+          "period_year": {
+            "type": "integer",
+            "example": 2026
+          },
+          "period_month": {
+            "type": "integer",
+            "example": 10
+          },
+          "folio": {
+            "type": "string",
+            "description": "Folio que el SII le dio a la declaración.",
+            "example": "8812345678"
+          },
+          "version": {
+            "type": "integer",
+            "description": "`0` es la declaración original; `1` o más son rectificatorias.",
+            "example": 0
+          },
+          "total_amount": {
+            "type": "integer",
+            "description": "Monto de la declaración tal como lo informa el SII, en pesos.",
+            "example": 1145500
+          },
+          "summary": {
+            "type": "object",
+            "description": "Líneas principales del formulario, en pesos.",
+            "properties": {
+              "total_debits": {
+                "type": "integer",
+                "description": "Código 538, total débitos.",
+                "example": 1900000
+              },
+              "total_credits": {
+                "type": "integer",
+                "description": "Código 537, total créditos.",
+                "example": 950000
+              },
+              "vat_determined": {
+                "type": "integer",
+                "description": "Código 89, IVA determinado.",
+                "example": 950000
+              },
+              "credit_remainder_next_period": {
+                "type": "integer",
+                "description": "Código 77, remanente de crédito fiscal para el período siguiente.",
+                "example": 0
+              },
+              "single_tax_withholding": {
+                "type": "integer",
+                "description": "Código 48, impuesto único retenido a los trabajadores.",
+                "example": 45000
+              },
+              "fee_withholding": {
+                "type": "integer",
+                "description": "Código 151, retención de boletas de honorarios.",
+                "example": 30500
+              },
+              "ppm_determined": {
+                "type": "integer",
+                "description": "Código 62, PPM neto determinado.",
+                "example": 120000
+              },
+              "total_determined": {
+                "type": "integer",
+                "description": "Código 547, total determinado.",
+                "example": 1145500
+              },
+              "total_due": {
+                "type": "integer",
+                "description": "Código 91, total a pagar dentro del plazo legal.",
+                "example": 1145500
+              },
+              "total_due_with_surcharge": {
+                "type": "integer",
+                "description": "Código 94, total a pagar con recargo.",
+                "example": 0
+              }
+            }
+          },
+          "pdf_url": {
+            "type": "string",
+            "nullable": true,
+            "description": "URL firmada del PDF de la declaración (válida 1 hora) cuando Tupana lo tiene; si no, `null`."
+          },
+          "synced_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Última vez que Tupana leyó esta declaración del SII."
+          },
+          "codes": {
+            "type": "array",
+            "description": "Todos los códigos del formulario declarado, tal como los devuelve el SII.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "example": "538"
+                },
+                "label": {
+                  "type": "string",
+                  "nullable": true,
+                  "description": "Nombre de la línea; `null` en códigos sin nombre conocido.",
+                  "example": "L24 TOTAL DEBITOS"
+                },
+                "value": {
+                  "description": "Entero en los montos; texto en el resto.",
+                  "oneOf": [
+                    {
+                      "type": "integer"
+                    },
+                    {
+                      "type": "string"
+                    }
+                  ],
+                  "example": 1900000
+                }
+              }
+            }
+          }
+        }
+      },
+      "F29Period": {
+        "type": "object",
+        "properties": {
+          "period": {
+            "type": "string",
+            "example": "2026-10"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "declared",
+              "not_declared",
+              "not_checked"
+            ],
+            "description": "`declared`: Tupana tiene el F29 del mes. `not_declared`: el SII respondió que no hay F29 declarado (todavía). `not_checked`: aún no se lee, o la lectura falló."
+          },
+          "declaration_id": {
+            "type": "string",
+            "nullable": true,
+            "example": "f2fo_1234567890"
+          },
+          "folio": {
+            "type": "string",
+            "nullable": true,
+            "example": "8812345678"
+          },
+          "checked_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Última vez que el SII respondió por ese mes."
+          }
+        }
+      },
+      "TaxFolder": {
+        "type": "object",
+        "properties": {
+          "id": {
+            "type": "string",
+            "description": "Public ID de la carpeta. Con él consultas el estado.",
+            "example": "ufb_1234567890"
+          },
+          "master_entity_id": {
+            "type": "string",
+            "example": "ment_4829301923847"
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "processing",
+              "completed",
+              "failed"
+            ],
+            "description": "`processing`: el SII la está generando. `completed`: el PDF está listo. `failed`: revisa `error` y pídela de nuevo."
+          },
+          "receiver": {
+            "type": "object",
+            "description": "Para quién se generó la carpeta.",
+            "properties": {
+              "rut": {
+                "type": "string",
+                "example": "99000000-K"
+              },
+              "email": {
+                "type": "string",
+                "example": "creditos@ejemplo.cl"
+              },
+              "institution_name": {
+                "type": "string",
+                "example": "Tupana"
+              }
+            }
+          },
+          "requested_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "generated_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true
+          },
+          "sii_folder": {
+            "type": "object",
+            "nullable": true,
+            "description": "Código y clave de la carpeta en el SII. El receptor los ingresa en el SII, con su propio RUT y clave, para abrirla. `null` hasta que esté lista.",
+            "properties": {
+              "code": {
+                "type": "string",
+                "example": "33646236"
+              },
+              "key": {
+                "type": "string",
+                "nullable": true,
+                "example": "A1B2C3D4"
+              }
+            }
+          },
+          "pdf_url": {
+            "type": "string",
+            "nullable": true,
+            "description": "Ruta del PDF (`GET /v2/tax-folders/{id}/pdf/`, con la misma API key). `null` hasta que esté lista.",
+            "example": "/v2/tax-folders/ufb_1234567890/pdf/"
+          },
+          "data": {
+            "$ref": "#/components/schemas/TaxFolderData"
+          },
+          "error": {
+            "type": "string",
+            "nullable": true,
+            "description": "Por qué falló. Solo cuando `status` es `failed`."
+          }
+        }
+      },
+      "TaxFolderData": {
+        "type": "object",
+        "nullable": true,
+        "description": "Datos de la carpeta tributaria de la empresa, leídos desde Mi SII junto con la carpeta. `null` si no se pudieron leer.",
+        "properties": {
+          "taxpayer": {
+            "type": "object",
+            "properties": {
+              "rut": {
+                "type": "string",
+                "example": "99000000-K"
+              },
+              "name": {
+                "type": "string",
+                "example": "EMPRESA DEMO SPA"
+              },
+              "subtype": {
+                "type": "string",
+                "example": "SOCIEDAD POR ACCIONES"
+              },
+              "activity_start_date": {
+                "type": "string",
+                "format": "date",
+                "nullable": true,
+                "example": "2020-01-15"
+              },
+              "activity_description": {
+                "type": "string",
+                "example": "SERVICIOS DE CONSULTORIA"
+              }
+            }
+          },
+          "capital": {
+            "type": "object",
+            "properties": {
+              "paid_in": {
+                "type": "integer",
+                "description": "Capital enterado, en pesos.",
+                "example": 1000000
+              },
+              "to_be_paid_in": {
+                "type": "integer",
+                "description": "Capital por enterar, en pesos.",
+                "example": 0
+              }
+            }
+          },
+          "activities": {
+            "type": "array",
+            "description": "Actividades económicas registradas en el SII.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "code": {
+                  "type": "string",
+                  "example": "620200"
+                },
+                "description": {
+                  "type": "string",
+                  "example": "ACTIVIDADES DE CONSULTORIA DE INFORMATICA"
+                }
+              }
+            }
+          },
+          "partners": {
+            "type": "array",
+            "description": "Socios como los tiene el SII. Viene vacío cuando el SII no los publica (es común en las SpA).",
+            "items": {
+              "type": "object",
+              "properties": {
+                "rut": {
+                  "type": "string",
+                  "example": "11111111-1"
+                },
+                "name": {
+                  "type": "string",
+                  "example": "ANA PEREZ"
+                },
+                "capital_share_pct": {
+                  "type": "number",
+                  "example": 100.0
+                },
+                "profit_share_pct": {
+                  "type": "number",
+                  "example": 100.0
+                },
+                "paid_in_contribution": {
+                  "type": "integer",
+                  "example": 1000000
+                },
+                "joined_date": {
+                  "type": "string",
+                  "format": "date",
+                  "nullable": true
+                },
+                "end_date": {
+                  "type": "string",
+                  "format": "date",
+                  "nullable": true
+                },
+                "active": {
+                  "type": "boolean"
+                }
+              }
+            }
+          },
+          "legal_representatives": {
+            "type": "array",
+            "items": {
+              "type": "object",
+              "properties": {
+                "rut": {
+                  "type": "string",
+                  "example": "11111111-1"
+                },
+                "name": {
+                  "type": "string",
+                  "example": "ANA PEREZ"
+                },
+                "start_date": {
+                  "type": "string",
+                  "format": "date",
+                  "nullable": true
+                },
+                "end_date": {
+                  "type": "string",
+                  "format": "date",
+                  "nullable": true
+                }
+              }
+            }
+          },
+          "read_at": {
+            "type": "string",
+            "format": "date-time",
+            "description": "Cuándo se leyeron estos datos desde Mi SII."
           }
         }
       }

@@ -1,0 +1,117 @@
+---
+title: 'F29 declarados y carpeta tributaria por API'
+sidebarTitle: 'F29 y carpeta tributaria'
+description: 'Lee los F29 que una empresa ya declaró en el SII (hasta 24 meses) y pide su carpeta tributaria electrónica con PDF, socios, representantes, actividades y capital.'
+keywords: ['api f29', 'f29 declarados api', 'carpeta tributaria api', 'carpeta tributaria electronica', 'socios sii api']
+---
+
+Con la API SII puedes leer dos cosas más de las empresas que conectaste:
+
+- **F29 declarados**: los formularios 29 que la empresa ya presentó en el SII, con folio, versión, monto y todos sus códigos.
+- **Carpeta tributaria**: la carpeta tributaria electrónica de la empresa, con su PDF y los datos de socios, representantes legales, actividades económicas y capital.
+
+## Requisito: la clave del SII de la empresa
+
+Las dos lecturas usan la **clave del SII de la empresa** (Lectura SII). Conéctala con [Tupana Connect](/api-reference/v2/connect/tupana-connect) pidiendo la capability `sii_data`, igual que para los libros (ver [Leer datos del SII](/guias/lectura-sii)). Sin esa clave no hay historial de F29, y `POST /v2/tax-folders/` responde `422` con el código `no_active_credentials`.
+
+Usa una API key con el permiso `book_summary:access` (o `*`). Cada key solo lee las empresas que conectó.
+
+## F29 declarados
+
+Tupana lee **una vez a la semana** los F29 que la empresa declaró en el SII, hasta **24 meses cerrados** hacia atrás. Un período que ya está declarado no se vuelve a pedir; un mes que el SII informa sin declarar se revisa de nuevo cada semana mientras es reciente (los últimos 3 meses) y una vez al mes después.
+
+Tus consultas nunca entran al SII: devuelven lo que Tupana ya tiene guardado.
+
+| Endpoint | Qué trae |
+|---|---|
+| [`GET /v2/f29-declarations/`](/api-reference/v2/sii-tax/f29-declarations-list) | Los F29 declarados, del más nuevo al más antiguo. Por defecto, la última versión de cada período; con `versions=all`, también las rectificatorias. |
+| [`GET /v2/f29-declarations/{id}/`](/api-reference/v2/sii-tax/f29-declarations-get) | Una declaración con todos los códigos del formulario. |
+| [`GET /v2/f29-periods/`](/api-reference/v2/sii-tax/f29-periods) | El estado de cada uno de los últimos 24 meses: `declared`, `not_declared` o `not_checked`. |
+
+```bash
+curl "https://api.tupana.ai/v2/f29-declarations/?master_entity_id=ment_4829301923847&period_from=202601" \
+  -H "Authorization: Api-Key $TUPANA_API_KEY"
+```
+
+Cada declaración trae `summary` con las líneas principales (total débitos, total créditos, IVA determinado, remanente, retenciones, PPM y total a pagar) y, en el detalle, `codes` con todos los códigos tal como los devuelve el SII. Una rectificatoria llega como una versión mayor del mismo período: guarda cada declaración por su `id`.
+
+<Note>
+La frecuencia de lectura del SII es independiente de la de los bancos. Los libros se sincronizan según el plan de la empresa (cada 24, 12 o 3 horas) y el historial de F29 se lee una vez a la semana; los movimientos bancarios tienen su propia frecuencia.
+</Note>
+
+## Carpeta tributaria
+
+La carpeta tributaria electrónica la genera el SII **para alguien**: una persona o institución (por ejemplo, un banco que evalúa un crédito) a la que se le envía el acceso. Por eso, al pedirla indicas el receptor:
+
+| Campo | Qué es |
+|---|---|
+| `receiver_rut` | RUT de la persona o institución para la que el SII genera la carpeta. |
+| `receiver_email` | Correo donde el SII le envía al receptor el acceso a la carpeta. |
+| `institution_name` | Opcional. Nombre de la institución receptora que se informa al SII. |
+
+<Warning>
+**Usa un correo que el receptor de verdad controle.** `receiver_email` es la dirección donde el SII le envía al receptor el aviso de que tiene acceso a la carpeta, con su código. Si el correo no es del receptor, el aviso del SII llega a otra persona.
+</Warning>
+
+<Warning>
+**Avísale a tu cliente antes de pedirla.** La carpeta se genera a nombre de la empresa de tu cliente y queda compartida con el receptor que indiques. Cuéntale antes a quién se le va a enviar y a qué correo, para que no le extrañe.
+</Warning>
+
+### Cómo funciona
+
+1. Pides la carpeta con `POST /v2/tax-folders/`. Responde `202` con `status: "processing"`; nunca bloquea esperando al SII.
+2. El SII genera la carpeta para el receptor y le envía el acceso a `receiver_email`. Para abrirla en el SII, el receptor entra con su propio RUT y clave e ingresa el código y la clave de la carpeta (vienen en `sii_folder`).
+3. Tupana descarga el PDF desde Mi SII y lee los datos de la empresa. Consulta `GET /v2/tax-folders/{id}/` hasta que `status` sea `completed` (normalmente en menos de 2 minutos) o `failed`.
+4. Descarga el PDF con `GET /v2/tax-folders/{id}/pdf/` y lee los socios, representantes, actividades y capital en `data`.
+
+```bash
+curl -X POST https://api.tupana.ai/v2/tax-folders/ \
+  -H "Authorization: Api-Key $TUPANA_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "master_entity_id": "ment_4829301923847",
+    "receiver_rut": "99.000.000-K",
+    "receiver_email": "creditos@ejemplo.cl"
+  }'
+```
+
+```json
+{
+  "id": "ufb_1234567890",
+  "master_entity_id": "ment_4829301923847",
+  "status": "processing",
+  "receiver": {"rut": "99000000-K", "email": "creditos@ejemplo.cl", "institution_name": "Tupana"},
+  "requested_at": "2026-12-01T14:30:00Z",
+  "generated_at": null,
+  "sii_folder": null,
+  "pdf_url": null,
+  "data": null,
+  "error": null
+}
+```
+
+### Qué trae `data`
+
+| Campo | Contenido |
+|---|---|
+| `taxpayer` | RUT, razón social, subtipo de contribuyente, fecha de inicio de actividades y glosa de la actividad. |
+| `capital` | Capital enterado y por enterar, en pesos. |
+| `activities` | Actividades económicas registradas en el SII, con su código. |
+| `partners` | Socios con su participación en el capital y en las utilidades, aporte enterado y fechas. Viene vacío cuando el SII no los publica, lo que es común en las SpA. |
+| `legal_representatives` | Representantes legales con sus fechas de inicio y término. |
+| `read_at` | Cuándo se leyeron estos datos desde Mi SII. |
+
+### Actualizarla
+
+La carpeta refleja la situación de la empresa al momento de generarla. Para tener una más nueva, pide otra con `POST /v2/tax-folders/`. Puedes pedir hasta **5 carpetas por empresa cada 24 horas**; si ya hay una en proceso para el mismo receptor, la API te devuelve esa en vez de crear otra. Cada carpeta que pidas genera un nuevo aviso del SII al receptor.
+
+### Errores
+
+| Código | Cuándo |
+|---|---|
+| `parameter_missing` (400) | Falta `receiver_rut` o `receiver_email`; `param` indica cuál. |
+| `parameter_invalid` (400) | El RUT no es válido (se revisa el dígito verificador) o el correo no tiene formato válido. |
+| `no_active_credentials` (422) | La empresa no tiene una clave del SII de empresa vigente. |
+| `rate_limited` (429) | Ya se pidieron 5 carpetas para la empresa en las últimas 24 horas. |
+
+Si la carpeta queda en `failed`, el motivo viene en `error`; vuelve a pedirla en unos minutos.

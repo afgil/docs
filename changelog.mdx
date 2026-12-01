@@ -8,6 +8,12 @@ rss: true
 
 Aquí registramos cada cambio de la API de Tupana que se nota desde tu integración: endpoints nuevos, campos, eventos de webhook, tipos de documento, límites y cambios de comportamiento. Las fechas son las de salida a producción. Suscríbete por RSS para enterarte de cada novedad.
 
+<Update label="1 de diciembre de 2026" description="API SII: F29 y carpeta tributaria">
+  - La pestaña "API Consultas" ahora se llama **API SII**. Las URLs de las páginas no cambian.
+  - Nuevos endpoints de [F29 declarados](/api-reference/v2/sii-tax/introduction): `GET /v2/f29-declarations/` (con folio, versión, monto y líneas principales), `GET /v2/f29-declarations/{id}/` (todos los códigos del formulario) y `GET /v2/f29-periods/` (estado de cada uno de los últimos 24 meses). Se leen una vez a la semana con la clave del SII de la empresa, hasta 24 meses hacia atrás.
+  - Nueva [carpeta tributaria](/api-reference/v2/sii-tax/introduction#carpeta-tributaria): `POST /v2/tax-folders/` la pide al SII para un receptor (`receiver_rut` y `receiver_email`) y `GET /v2/tax-folders/{id}/` trae su estado, el PDF y los datos de socios, representantes, actividades y capital.
+</Update>
+
 <Update label="25 de noviembre de 2026" description="Libros del SII">
   - Nuevo endpoint de [desglose diario de boletas](/api-reference/v2/book-daily-summaries/list) (`/v1/book-daily-summaries/` y `/v2/book-daily-summaries/`): las boletas electrónicas (39), boletas exentas (41) y comprobantes de pago electrónico (48) del libro de ventas, día por día, con cantidad de documentos y montos. Es el detalle que el SII muestra al abrir la línea de resumen mensual. Se filtra por rango de fechas (`date_gte`, `date_lte`), por período (`period`) o por tipo de documento; todos los filtros son opcionales. Se sincroniza junto con el resumen de libros y usa el mismo permiso `book_summary:access`.
 </Update>

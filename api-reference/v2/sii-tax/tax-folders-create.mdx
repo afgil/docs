@@ -1,0 +1,16 @@
+---
+title: 'Pedir la carpeta tributaria de una empresa (API v2)'
+sidebarTitle: 'Pedir una carpeta tributaria'
+description: 'Pide al SII la carpeta tributaria electrónica de una empresa para un receptor y recibe su PDF y sus datos de socios, representantes, actividades y capital.'
+openapi: "api-reference/openapi-v2.json POST /tax-folders/"
+---
+
+El SII genera cada carpeta **para un receptor**: `receiver_rut` es la persona o institución que la va a revisar y `receiver_email` el correo donde el SII le envía el acceso. Detalle del flujo en [F29 y carpeta tributaria](/api-reference/v2/sii-tax/introduction#carpeta-tributaria).
+
+<Warning>
+**Usa un correo que el receptor de verdad controle.** `receiver_email` es la dirección donde el SII le envía al receptor el aviso de que tiene acceso a la carpeta, con su código.
+</Warning>
+
+<Warning>
+**Avísale a tu cliente antes de pedirla.** La carpeta se genera a nombre de la empresa de tu cliente y queda compartida con el receptor que indiques. Cuéntale antes a quién se le va a enviar y a qué correo.
+</Warning>

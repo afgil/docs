@@ -118,6 +118,10 @@ curl -X POST https://api.tupana.ai/v2/sync-requests/ \
 
 Responde `201` con `status: "pending"` y nunca bloquea esperando al SII. Al terminar, Tupana hace un POST a tu `webhook_url` (evento `sync_request.completed`) con el resultado por tipo; también puedes consultar [`GET /v2/sync-requests/{id}/`](/api-reference/v2/sync/request-get). Hay un máximo de 10 solicitudes a demanda por empresa al mes.
 
+## 6. F29 declarados y carpeta tributaria
+
+Con la misma clave del SII de la empresa también puedes leer los F29 que ya declaró (hasta 24 meses, se leen una vez a la semana) y pedir su carpeta tributaria electrónica, con PDF y datos de socios, representantes, actividades y capital. La carpeta se genera para un receptor (`receiver_rut` y `receiver_email`): revisa cómo funciona en [F29 y carpeta tributaria](/api-reference/v2/sii-tax/introduction).
+
 ## Webhooks útiles para lectura
 
 | Evento | Cuándo llega |
