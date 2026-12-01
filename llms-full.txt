@@ -12207,7 +12207,8 @@ Un valor fuera de ese vocabulario responde `400` con `code: parameter_invalid` y
 - `type` y `subtype` son estables aunque cada banco nombre sus productos a su
   manera. Cuando Tupana no reconoce el producto, `subtype` viene `null`.
 - `number_mask` son los últimos 4 dígitos. El número completo nunca sale por la API.
-- `balances` son números: enteros en CLP, con decimales en otras monedas.
+- `balances` son números en la unidad mínima de la moneda de la cuenta: pesos
+  en CLP y centavos en USD y EUR (US$6.915,15 llega como `691515`).
   `current` es el saldo contable, `available` el disponible y `limit` el cupo
   (tarjetas y líneas). En una tarjeta, `current` es lo adeudado.
 - `balances.refreshed_at` es la última lectura del banco. **El GET nunca toca
@@ -12357,7 +12358,9 @@ Un valor inválido responde `400` con `code: parameter_invalid` y `param`.
 
 - `amount` nunca lleva signo; `direction` dice si entró o salió. Es el contrato
   habitual de las APIs bancarias, así que si ya integraste una no cambias nada.
-  Entero en CLP; con decimales en otras monedas.
+  Va en la unidad mínima de la moneda, como lo entregan las APIs bancarias:
+  pesos en CLP y centavos en USD y EUR (US$642,43 llega como `64243`).
+  `balance_after` usa la misma unidad.
 - `status`: `pending` mientras el banco no lo contabiliza, `posted` cuando sí,
   `removed` si el banco lo revirtió. `posted_movement_id` enlazará una
   pendiente con la posteada que la reemplazó cuando llegue la sincronización
@@ -19198,7 +19201,7 @@ Tipo: object
 - `name` (string; ej: `Cuenta Corriente`)
 - `number_mask` (string, nullable; ej: `5678`): Últimos 4 dígitos. El número completo nunca sale.
 - `currency` (string; ej: `CLP`)
-- `balances` (object)
+- `balances` (object): En la unidad mínima de la moneda de la cuenta: pesos en CLP, centavos en USD y EUR.
   - `current` (number, nullable; ej: `1250000`): Saldo contable. En una tarjeta, lo adeudado.
   - `available` (number, nullable; ej: `1200000`)
   - `limit` (number, nullable): Cupo (tarjetas y líneas).
@@ -19231,7 +19234,7 @@ Tipo: object
 - `id` (string; ej: `move_Qm8102938475612`)
 - `account_id` (string; ej: `bacc_7Hk2938475610293`)
 - `company_id` (string; ej: `ment_3672486436546233854`)
-- `amount` (number; ej: `450000`): Sin signo. Entero en CLP.
+- `amount` (number; ej: `450000`): Sin signo, en la unidad mínima de la moneda: pesos en CLP, centavos en USD y EUR.
 - `direction` (string; valores: `inbound`, `outbound`)
 - `currency` (string; ej: `CLP`)
 - `status` (string; valores: `pending`, `posted`, `removed`)
@@ -19239,7 +19242,7 @@ Tipo: object
 - `transaction_date` (string (date), nullable)
 - `post_date` (string (date), nullable)
 - `description` (string): La glosa tal cual la entrega el banco.
-- `balance_after` (number, nullable): Saldo de la cuenta tras el movimiento, cuando la fuente lo entrega (cartolas).
+- `balance_after` (number, nullable): Saldo de la cuenta tras el movimiento, cuando la fuente lo entrega (cartolas). Misma unidad que amount.
 - `counterparty` (`Counterparty`)
 - `category` (string, nullable; valores: `customer_payment`, `supplier_payment`, `payroll`, `taxes`, `bank_fees`, `internal_transfer`, `card_settlement`): Clasificación Tupana del movimiento. `null` si no se clasificó o no se identificó.
 - `card` (object, nullable): Solo en movimientos de una cuenta de crédito.
