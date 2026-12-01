@@ -5883,8 +5883,11 @@ window.addEventListener('message', (event) => {
     | `event` | Para qué |
     |---------|----------|
     | `open` | El widget cargó |
-    | `success` | El flujo terminó. Cierra el modal. **No** es la fuente de verdad |
-    | `exit` | El usuario cerró antes de terminar |
+    | `success` | El flujo terminó. Trae `connection_id` y, en un banco, `stays_open: true`. **No** es la fuente de verdad |
+    | `exit` | El usuario cerró, o apretó **Listo** al final |
+
+    Los campos de cada evento están en
+    [Crear sesión](https://docs.tupana.ai/api-reference/v2/connect/create-session#eventos-del-widget).
 
 > **Importante:** `success` y `exit` solo mueven tu
     interfaz. La conexión existe cuando tu backend recibe
@@ -5910,18 +5913,27 @@ window.addEventListener('message', (event) => {
 
 #### Body de la sesión
 
-| Campo | Requerido | Qué hace |
-|-------|-----------|----------|
-| `capabilities` | | `invoicing`, `sii_data`, `banking`. Default `["invoicing"]` |
-| `tax_id` | | RUT de la empresa. El widget salta ese paso |
-| `app_name` | | El nombre que ve el usuario adentro |
-| `external_customer_id` | | Tu id de cliente. Vuelve en el webhook |
-| `environment` | | `sandbox` o `production`. Default: el de la API key |
-| `return_url` | | A dónde vuelve al terminar |
-| `theme_config` | | `accent_color` (`#RRGGBB`), `logo_url` y `bank_layout` (`"grid"` por defecto o `"list"`) para el selector de bancos. Si no lo mandas, usa tu marca de la consola |
-| `refresh_frequency` | | Solo bancos. `standard` (cada 3 horas) o `daily` (una vez al día) para los bancos de esta sesión. Ver [Frecuencia de los bancos](#frecuencia-de-los-bancos) |
-| `refresh_frequency_by_institution` | | Solo bancos. `{"cl_banco_de_chile": "daily"}`, con el `code` de `GET /v2/institutions/`. Gana sobre `refresh_frequency` |
-| `show_frequency_choice` | | Solo bancos. `true` o `false`: si tu usuario elige la frecuencia al terminar. Sin él, manda la consola |
+Todos los campos son opcionales. La referencia completa, con tipos, valores,
+defaults y errores, está en [Crear sesión](https://docs.tupana.ai/api-reference/v2/connect/create-session#parámetros).
+
+| Campo | Qué hace |
+|-------|----------|
+| `capabilities` | `invoicing`, `sii_data`, `banking`. Default `["invoicing"]` |
+| `tax_id` | RUT de la empresa. El widget salta ese paso |
+| `app_name` | El nombre que ve el usuario adentro |
+| `external_customer_id` | Tu id de cliente. Vuelve en el webhook |
+| `environment` | `sandbox` o `production`. Default: el de la API key |
+| `return_url` | Se guarda con la sesión; el widget no redirige solo |
+| `theme_config` | `accent_color` (`#RRGGBB`), `logo_url` y `bank_layout` (`"grid"` por defecto o `"list"`). Si no lo mandas, usa tu marca de la consola |
+| `products` | Solo bancos. `movements` (saldos y movimientos) y/o `credit_cards`. Default `["movements"]` |
+| `refresh_frequency` | Solo bancos. `3hours` (cada 3 horas) o `daily` (una vez al día). Ver [Frecuencia de los bancos](#frecuencia-de-los-bancos) |
+| `refresh_frequency_by_institution` | Solo bancos. `{"cl_banco_de_chile": "daily"}`, con el `code` de `GET /v2/institutions/`. Gana sobre `refresh_frequency` |
+| `ask_user` | Qué elige tu usuario: `"products"` y/o `"refresh_frequency"`. Default `[]`: no se pregunta nada |
+
+> **Info:** Por defecto el widget no le pregunta nada a tu usuario: conecta solo saldos y
+movimientos y el banco se actualiza cada 3 horas. Lo que mandas queda fijo; tu
+usuario solo elige lo que pongas en `ask_user`. Ver
+[Qué se le pregunta a tu usuario](https://docs.tupana.ai/api-reference/v2/connect/create-session#qué-se-le-pregunta-a-tu-usuario-ask_user).
 
 #### Tu marca en el widget
 
@@ -5936,8 +5948,11 @@ sesión nueva sale con tu marca. Si una sesión trae su propio `app_name` o
 |-----------|-----------|----------|
 | `token` | Sí | El `client_token` |
 | `tax_id` | | RUT. Si viene acá y en la sesión, gana la URL |
-| `rut` | | Alias de `tax_id` |
+| `bank` | | Código del banco (`cl_banco_santander`…): abre directo en ese banco |
 | `frequency_choice` | | `0` esconde el paso de frecuencia al final de un banco. Solo esconde: para fijar la frecuencia de un cliente usa la sesión |
+
+Todos los parámetros de la URL y los eventos están en
+[Crear sesión](https://docs.tupana.ai/api-reference/v2/connect/create-session#abrir-el-widget).
 
 > **Importante:** El `client_token` es de un solo uso y dura 30 minutos. Créalo cuando el
 usuario va a conectar, no antes. Una API key de sandbox no abre producción.
@@ -5950,44 +5965,60 @@ distinto: su frecuencia es por empresa (cada 24, 12 o 3 horas) y se cambia en
 
 | Frecuencia | Cuándo se lee el banco |
 |------------|------------------------|
-| `standard` | Cada 3 horas: 00, 03, 06, 09, 12, 15, 18 y 21 (hora de Chile) |
+| `3hours` | Cada 3 horas: 00, 03, 06, 09, 12, 15, 18 y 21 (hora de Chile) |
 | `daily` | Una vez al día, entre las 00:00 y las 06:59 (hora de Chile) |
 
-Un banco nuevo parte con lo primero
-que esté definido, en este orden:
+Un banco nuevo parte con lo primero que esté definido, en este orden:
 
-1. Lo que elige tu usuario en el paso opcional al final del widget.
+1. Lo que elige tu usuario en el paso opcional al final del widget (solo con
+   `"refresh_frequency"` en `ask_user`).
 2. `refresh_frequency_by_institution` de la sesión, para ese banco.
 3. `refresh_frequency` de la sesión.
-4. La frecuencia de ese banco en la consola, en **Personalización**.
-5. La frecuencia por defecto de tu cuenta, en **Conexiones**.
+4. La frecuencia de ese banco en la consola, en **Personaliza tu widget**.
+5. La frecuencia por defecto de tu cuenta en la consola.
+6. Cada 3 horas.
 
 Un banco que la empresa ya tenía conectado conserva su frecuencia. Después la
 cambias con `PUT /v2/connections/{connection_id}/refresh-frequency/`.
 
-El paso al final muestra **Cada 3 horas** y **Una vez al día**, ya marcada la
-que corresponde y sin precios; tu usuario puede terminar sin tocarla. Lo
-escondes para toda tu cuenta en **Personalización**, por cliente con
-`show_frequency_choice: false`, o desde tu front con `&frequency_choice=0` en
-la URL del widget. Nunca aparece al conectar el SII.
+Lo que mandas en `refresh_frequency` queda fijo y tu usuario no ve ningún paso.
+Si quieres que la elija, agrega `"refresh_frequency"` a `ask_user`: al final del
+widget ve **Cada 3 horas** y **Una vez al día**, ya marcada la que mandaste (o
+la de tu consola) y sin precios; puede terminar sin tocarla. Sin `ask_user`, el
+paso aparece solo si encendiste **Dejar que tu cliente elija la frecuencia al
+terminar** en la consola (apagado por defecto). Desde tu front lo escondes
+siempre con `&frequency_choice=0` en la URL del widget. Nunca aparece al
+conectar el SII.
 
 Para que tu usuario alcance a ver ese paso, cierra tu modal con el evento
 `exit` (cuando aprieta **Listo**), no con `success`. En un banco, `success`
 llega con `stays_open: true`.
 
+Frecuencia fija, sin preguntar:
+
 ```json
 {
   "capabilities": ["banking"],
   "tax_id": "99.000.000-K",
-  "refresh_frequency": "standard",
-  "refresh_frequency_by_institution": { "cl_banco_de_chile": "daily" },
-  "show_frequency_choice": true
+  "refresh_frequency": "3hours",
+  "refresh_frequency_by_institution": { "cl_banco_de_chile": "daily" }
+}
+```
+
+Tu usuario elige, con una vez al día marcada:
+
+```json
+{
+  "capabilities": ["banking"],
+  "tax_id": "99.000.000-K",
+  "refresh_frequency": "daily",
+  "ask_user": ["refresh_frequency"]
 }
 ```
 
 > **Importante:** Si mandas `refresh_frequency`, `refresh_frequency_by_institution` o
-`show_frequency_choice` en una sesión sin `banking` (solo SII), la API responde
-`400`.
+`"refresh_frequency"` en `ask_user` en una sesión sin `banking` (solo SII), la
+API responde `400`.
 
 ### Reautorizar un banco
 
@@ -6024,10 +6055,11 @@ _3. Respaldo XML/PDF y migración a Tupana: 1 día hábil, aviso por correo._
 
 **Banco**
 
-    Antes de elegir el banco, el widget pregunta **¿Qué quieres conectar?**:
-    **Saldos y movimientos** (cuentas corrientes y vista) o **Tarjetas de
-    crédito**. Si elige tarjetas, el selector muestra solo los bancos con carga
-    diaria de tarjetas. Ver
+    Por defecto se conectan **Saldos y movimientos** (cuentas corrientes y
+    vista), sin preguntar. Si la sesión ofrece `credit_cards`, se conectan
+    también las tarjetas en los bancos que las leen para ese RUT. Solo si
+    pones `"products"` en `ask_user`, junto a la clave el widget pregunta
+    **¿Qué quieres conectar?** con saldos y movimientos marcado. Ver
     [Tarjetas de crédito](https://docs.tupana.ai/api-reference/v2/banking/guides/credit-cards).
 
 _1. Elige el banco._
@@ -6125,43 +6157,287 @@ que la deja `inactive` y suelta la clave.
 
 Fuente: https://docs.tupana.ai/api-reference/v2/connect/create-session · Sección: API Facturación / Conexiones
 
-> Crea la sesión de corta duración con la que tu frontend abre el widget de Tupana Connect. La llama tu backend con tu API key; al navegador solo llega el client_token.
+> Crea la sesión de corta duración con la que tu frontend abre el widget de Tupana Connect. Referencia completa: parámetros, qué se le pregunta al usuario (ask_user), frecuencia de los bancos, consola, URL del widget, eventos y errores.
 
 Endpoint: `POST /connect-sessions/` (detalle completo en la Parte 2).
 
+> **Info:** **Por defecto el widget no le pregunta nada a tu usuario.** Si no mandas nada
+más que `capabilities: ["banking"]`, conecta solo saldos y movimientos y el
+banco se actualiza cada 3 horas. Lo que mandas en la sesión queda fijo; tu
+usuario solo elige lo que pongas en [`ask_user`](#qué-se-le-pregunta-a-tu-usuario-ask_user).
+
 Es el primer paso de [Tupana Connect](https://docs.tupana.ai/api-reference/v2/connect/tupana-connect):
 tu backend crea la sesión con su API key y le pasa al frontend solo el
-`client_token`. Tu API key nunca va al navegador y la clave del SII de tu
-usuario nunca pasa por tu código.
+`client_token`. Tu API key nunca va al navegador y la clave del SII o del banco
+de tu usuario nunca pasa por tu código.
+
+```bash
+curl -X POST "https://api.tupana.ai/v2/connect-sessions/" \
+  -H "Authorization: Api-Key TU_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "capabilities": ["banking"],
+    "app_name": "Mi ERP",
+    "tax_id": "78.152.641-K",
+    "external_customer_id": "cus_912"
+  }'
+```
+
+```json
+{
+  "connect_session_id": "cses_4829301923847120394",
+  "client_token": "cst_9f2b7c1e4d8a…",
+  "products": ["movements"],
+  "ask_user": [],
+  "expires_at": "2026-12-01T19:45:00+00:00"
+}
+```
+
+### Parámetros
+
+Todos son opcionales. Lo que no mandas toma el valor de tu consola y, si
+tampoco está ahí, el de Tupana (columna **Default**).
+
+| Parámetro | Tipo | Valores | Default | Qué hace |
+|-----------|------|---------|---------|----------|
+| `capabilities` | array de string | `invoicing`, `sii_data`, `banking` | `["invoicing"]` | Qué conecta tu usuario. `invoicing`: emitir documentos al SII (pide la clave del representante o su certificado). `sii_data`: leer el registro de compras y ventas y las boletas de honorarios (clave de la empresa). `banking`: leer cuentas, saldos, movimientos y tarjetas. Puedes pedir varias. Una lista vacía responde `400` |
+| `environment` | string | `sandbox`, `production` | El de tu API key | Ambiente de la sesión. Una key de sandbox no abre producción (`403`) y en sandbox solo se conecta la empresa de prueba |
+| `tax_id` | string | RUT con dígito verificador | Ninguno | RUT de la empresa (o de la persona, en un banco de personas). El widget no lo vuelve a pedir. Se valida el dígito verificador |
+| `app_name` | string | Hasta 120 caracteres | El nombre de tu marca en la consola, si no `"Tu aplicación"` | El nombre que ve tu usuario dentro del widget |
+| `external_customer_id` | string | Hasta 120 caracteres | Vacío | Tu id de cliente. Vuelve en los webhooks de la conexión |
+| `return_url` | string (URL) | Hasta 500 caracteres | Vacío | Se guarda con la sesión. El widget no redirige solo: cierra tu modal o ventana con los [eventos](#eventos-del-widget) |
+| `theme_config` | objeto | Ver [theme_config](#theme_config) | Tu marca de la consola | Color, logo y forma del selector de bancos |
+| `products` | array de string | `movements`, `credit_cards` | `["movements"]` | Solo bancos. Qué se conecta de cada banco: `movements` (saldos y movimientos de cuentas corrientes y vista) y/o `credit_cards` (tarjetas de crédito, solo en los bancos que las leen para ese RUT). Lo que mandas se conecta sin preguntar, salvo que pongas `"products"` en `ask_user` |
+| `refresh_frequency` | string | `3hours`, `daily` | Tu consola, si no `3hours` | Solo bancos. Cada cuánto se leen los bancos de esta sesión. Queda fija, salvo que pongas `"refresh_frequency"` en `ask_user` |
+| `refresh_frequency_by_institution` | objeto `{code: frecuencia}` | Códigos de [`GET /v2/institutions/`](https://docs.tupana.ai/api-reference/v2/institutions/list) y `3hours` o `daily` | Tu consola | Solo bancos. Frecuencia por banco, por ejemplo `{"cl_banco_de_chile": "daily"}`. Gana sobre `refresh_frequency` para ese banco |
+| `ask_user` | array de string | `products`, `refresh_frequency` | `[]` | Qué elige tu usuario dentro del widget. Ver [ask_user](#qué-se-le-pregunta-a-tu-usuario-ask_user) |
+
+Algunos códigos de banco: `cl_banco_de_chile`, `cl_banco_santander`,
+`cl_banco_bci`, `cl_banco_bci_360`, `cl_banco_estado`, `cl_banco_itau`,
+`cl_banco_scotiabank`, `cl_banco_security`, `cl_banco_bice`,
+`cl_banco_falabella` y `cl_banco_internacional`. La lista vigente siempre está
+en `GET /v2/institutions/`.
+
+#### theme_config
+
+| Llave | Tipo | Default | Qué hace |
+|-------|------|---------|----------|
+| `accent_color` | string `#RRGGBB` | El color de tu marca en la consola, si no el verde de Tupana | Color de botones y selección |
+| `logo_url` | string (URL) | El logo de tu marca en la consola, si no ninguno | Logo arriba del widget |
+| `bank_layout` | string | `"grid"` | Cómo se muestran los bancos: `"grid"` (cajas) o `"list"` (filas) |
+
+Cada llave que mandas gana sobre la de la consola; las que no mandas siguen
+saliendo de tu marca. Así puedes mostrar otra marca a un cliente sin tocar las
+demás sesiones.
+
+### Qué se le pregunta a tu usuario (ask_user)
+
+La regla es una sola: **lo que mandas queda fijo** y tu usuario solo elige lo
+que pongas en `ask_user`.
+
+| Mandas | Selector de productos | Paso de frecuencia al final |
+|--------|----------------------|-----------------------------|
+| Nada (solo `capabilities: ["banking"]`) | No: conecta saldos y movimientos | No: cada 3 horas, o lo que diga tu consola |
+| `"products": ["movements", "credit_cards"]` | No: conecta ambos | No |
+| `"products": ["movements", "credit_cards"]`, `"ask_user": ["products"]` | Sí, con saldos y movimientos marcado | No |
+| `"refresh_frequency": "3hours"` | No | No: queda cada 3 horas |
+| `"refresh_frequency": "daily"`, `"ask_user": ["refresh_frequency"]` | No | Sí, con **Una vez al día** ya marcada |
+| `"ask_user": ["products", "refresh_frequency"]` | Sí | Sí |
+
+Detalles:
+
+- El selector de productos solo aparece en un banco que lee tarjetas para ese
+  RUT. En los demás no hay nada que elegir y se conectan saldos y movimientos.
+- En un banco de personas (RUT de persona natural) no hay selector: se conecta
+  lo que el banco ofrece y el widget lo informa.
+- En el paso de frecuencia viene marcada la frecuencia que corresponde (la que
+  mandaste o la de tu consola). Tu usuario puede terminar sin tocarla y nunca
+  ve precios.
+- Si no mandas `ask_user`, el paso de frecuencia aparece solo si encendiste
+  **Dejar que tu cliente elija la frecuencia al terminar** en la consola
+  (apagado por defecto). Si mandas `ask_user`, manda `ask_user`.
+- `"refresh_frequency"` en `ask_user` exige `banking` en `capabilities`.
+
+#### Ejemplo: todo fijo, sin preguntas
+
+Conecta saldos y movimientos, cada 3 horas, con la empresa ya elegida. Tu
+usuario solo pone la clave de su banco.
+
+```json
+{
+  "capabilities": ["banking"],
+  "products": ["movements"],
+  "refresh_frequency": "3hours",
+  "tax_id": "78.152.641-K",
+  "app_name": "Mi ERP"
+}
+```
+
+```json
+{
+  "connect_session_id": "cses_4829301923847120394",
+  "client_token": "cst_9f2b7c1e4d8a…",
+  "products": ["movements"],
+  "ask_user": [],
+  "expires_at": "2026-12-01T19:45:00+00:00"
+}
+```
+
+#### Ejemplo: tu usuario elige
+
+Ofreces cuentas y tarjetas y dejas que tu usuario elija qué conecta y cada
+cuánto se actualiza, con una vez al día marcada.
+
+```json
+{
+  "capabilities": ["banking"],
+  "products": ["movements", "credit_cards"],
+  "refresh_frequency": "daily",
+  "ask_user": ["products", "refresh_frequency"],
+  "tax_id": "78.152.641-K",
+  "app_name": "Mi ERP"
+}
+```
+
+```json
+{
+  "connect_session_id": "cses_4829301923847120395",
+  "client_token": "cst_1a7d3e9b5c2f…",
+  "products": ["movements", "credit_cards"],
+  "ask_user": ["products", "refresh_frequency"],
+  "expires_at": "2026-12-01T19:45:00+00:00"
+}
+```
+
+### Frecuencia de los bancos
+
+Solo bancos. El SII tiene su propia frecuencia por empresa y se cambia en
+`/v1/sync-settings/`.
+
+| Valor | Cuándo se lee el banco |
+|-------|------------------------|
+| `3hours` | Cada 3 horas: 00, 03, 06, 09, 12, 15, 18 y 21 (hora de Chile) |
+| `daily` | Una vez al día, entre las 00:00 y las 06:59 (hora de Chile) |
+
+Un banco nuevo parte con lo primero que esté definido:
+
+1. Lo que elige tu usuario en el paso del final (solo si está en `ask_user`).
+2. `refresh_frequency_by_institution` de la sesión, para ese banco.
+3. `refresh_frequency` de la sesión.
+4. La frecuencia de ese banco en la consola (**Bancos con otra frecuencia**).
+5. La **frecuencia por defecto de tu cuenta** en la consola.
+6. Cada 3 horas.
+
+Un banco que la empresa ya tenía conectado conserva su frecuencia. Después la
+cambias con `PUT /v2/connections/{connection_id}/refresh-frequency/` y la ves
+en `refresh_frequency` de [Listar conexiones](https://docs.tupana.ai/api-reference/v2/connections/list).
+
+### Lo que configuras en la consola
+
+En la consola de developers, en **Personaliza tu widget**, defines lo que usan
+todas tus sesiones cuando el request no dice otra cosa. El orden siempre es
+**request > consola > Tupana**.
+
+| Sección | Qué defines | Si la sesión lo manda | Default de Tupana |
+|---------|-------------|-----------------------|-------------------|
+| **Marca** (0,5 UF + IVA al mes) | Nombre, color y logo (PNG, JPG o WebP, hasta 500 KB) | `app_name` y `theme_config` ganan | "Tu aplicación", verde de Tupana, sin logo |
+| **Frecuencia de actualización de los bancos** | Frecuencia por defecto de tu cuenta y bancos con otra frecuencia | `refresh_frequency` y `refresh_frequency_by_institution` ganan | Cada 3 horas |
+| **Frecuencia de actualización de los bancos** | Dejar que tu cliente elija la frecuencia al terminar | `ask_user` gana | Apagado |
+
+### Respuesta
+
+`201 Created`:
+
+| Campo | Qué es |
+|-------|--------|
+| `connect_session_id` | Id de la sesión, con prefijo `cses_` |
+| `client_token` | El token con que abres el widget. Se muestra una sola vez, sirve una vez y dura 30 minutos |
+| `products` | Lo que ofrece la sesión: `movements` y/o `credit_cards` |
+| `ask_user` | Lo que el widget le va a preguntar de verdad a tu usuario, ya resuelto con tu consola. `[]` si no pregunta nada |
+| `expires_at` | Cuándo vence el token (ISO 8601) |
 
 ### Abrir el widget
 
 Con el token abres `https://developers.tupana.ai/connect?token=…` en un iframe
-o en una ventana. El token dura 30 minutos y sirve una sola vez: créalo justo
-cuando tu usuario hace clic en "Conectar empresa".
+o en una ventana. Créalo justo cuando tu usuario hace clic en "Conectar".
 
 ```html
 <iframe src="https://developers.tupana.ai/connect?token=cst_9f2b…"
         width="460" height="660" frameborder="0"></iframe>
 ```
 
+| Parámetro de la URL | Valores | Qué hace |
+|---------------------|---------|----------|
+| `token` | El `client_token` | Requerido |
+| `tax_id` | RUT | Rellena el RUT. Si viene acá y en la sesión, gana la URL |
+| `bank` | Código de banco (`cl_banco_santander`…) | Abre directo en ese banco, sin el selector |
+| `holder` | `business`, `individual` | Con `bank`: cuenta de empresa (default) o de persona natural |
+| `kind` | `company`, `representative`, `fee_receipts`, `market_invoicer` | Abre directo en esa clave: SII de la empresa, del representante, boletas de honorarios o facturador de mercado |
+| `frequency_choice` | `0` | Esconde el paso de frecuencia aunque la sesión lo pida. Solo esconde: para fijar la frecuencia usa la sesión |
+| `embed` | `1` | Fondo transparente y aviso `resize` con la altura, para ajustar tu iframe |
+
+### Eventos del widget
+
+El widget te avisa por `postMessage` con `source: "tupana-connect"`. Revisa
+siempre que `event.origin` sea `https://developers.tupana.ai`.
+
+| `event` | Cuándo | Campos |
+|---------|--------|--------|
+| `open` | El widget cargó | |
+| `success` | El flujo terminó | `connection_id` (`cred_…`), `enrollment_id` (`cenr_…`, en el SII), `accounts_count` (en un banco) y `stays_open: true` en un banco |
+| `exit` | Tu usuario cerró, o apretó **Listo** al final | |
+| `resize` | Cambió la altura (solo con `embed=1`) | `height` en píxeles |
+| `market_invoicer_activated` | Se activó la emisión tras migrar desde un facturador de mercado | `connection_id` |
+
+```js
+window.addEventListener('message', (event) => {
+  if (event.origin !== 'https://developers.tupana.ai') return;
+  if (event.data.source !== 'tupana-connect') return;
+  if (event.data.event === 'success') saveConnection(event.data.connection_id);
+  if (event.data.event === 'exit') closeModal();
+});
+```
+
+En un banco, `success` llega con `stays_open: true`: el widget sigue abierto
+(por ejemplo, con el paso de frecuencia) y tu modal se cierra con `exit`.
+
 ### Confirmar la conexión
 
-El widget te avisa por `postMessage` con `event: "success"` cuando el usuario
-termina, pero eso solo sirve para cerrar tu modal. La conexión es real cuando
-tu backend recibe el webhook `connection.active`; si la clave estaba mala,
-llega `connection.requires_action`. Después la ves en
+`success` solo sirve para mover tu interfaz. La conexión es real cuando tu
+backend recibe el webhook `connection.active`; si la clave estaba mala, llega
+`connection.requires_action`. En un banco, el webhook trae en `products` lo que
+quedó activo, con los mismos nombres que usaste (`movements`,
+`credit_cards`). Después la ves en
 [Listar conexiones](https://docs.tupana.ai/api-reference/v2/connections/list) con su `company_id`.
 
-### Frecuencia de los bancos por cliente
+### Errores
 
-Con `capabilities: ["banking"]` puedes fijar cada cuánto se leen los bancos de
-ese cliente: `refresh_frequency` (`standard` cada 3 horas o `daily` una vez al
-día), `refresh_frequency_by_institution` (por banco) y `show_frequency_choice`
-(si tu usuario la elige al terminar). Son solo para bancos: en una sesión solo
-del SII responden `400`, y la frecuencia del SII se cambia en
-`/v1/sync-settings/`. Ver
-[Frecuencia de los bancos](https://docs.tupana.ai/api-reference/v2/connect/tupana-connect#frecuencia-de-los-bancos).
+Los errores vienen en el [formato de la API v2](https://docs.tupana.ai/api-reference/v2/errors).
+
+| Status | `code` | Mensaje | Cuándo |
+|--------|--------|---------|--------|
+| 400 | `bad_request` | capabilities debe ser una lista con al menos un valor. | `capabilities` vacío o que no es lista |
+| 400 | `bad_request` | Capabilities no soportadas: … | Un valor fuera de `invoicing`, `sii_data`, `banking` |
+| 400 | `bad_request` | environment debe ser sandbox o production. | `environment` inválido |
+| 400 | `bad_request` | products debe ser una lista con al menos un valor. | `products` vacío o que no es lista |
+| 400 | `bad_request` | products no soportados: …. Usa movements y/o credit_cards. | Un producto desconocido |
+| 400 | `bad_request` | ask_user debe ser una lista con "products" y/o "refresh_frequency". | `ask_user` que no es lista de textos |
+| 400 | `bad_request` | ask_user no reconoce: …. Los valores posibles son "products" y "refresh_frequency". | Un valor desconocido en `ask_user` |
+| 400 | `bad_request` | ask_user con "refresh_frequency" es solo para bancos: agrega "banking" a capabilities. … | `ask_user: ["refresh_frequency"]` sin `banking` |
+| 400 | `bad_request` | refresh_frequency y refresh_frequency_by_institution son solo para bancos: agrega "banking" a capabilities. … | Frecuencia en una sesión solo del SII |
+| 400 | `bad_request` | La frecuencia debe ser 3hours (cada 3 horas) o daily (una vez al día). | Frecuencia inválida |
+| 400 | `bad_request` | refresh_frequency_by_institution debe ser un objeto {institución: frecuencia}. | No es un objeto |
+| 400 | `bad_request` | Instituciones desconocidas: …. Usa el code de GET /v2/institutions/. | Código de banco que no existe |
+| 400 | [`rut_invalid`](https://docs.tupana.ai/api-reference/errors/rut_invalid) | Ese RUT no es válido. | `tax_id` con dígito verificador malo |
+| 400 | [`sandbox_key_real_company`](https://docs.tupana.ai/api-reference/errors/sandbox_key_real_company) | En sandbox solo puedes conectar la empresa de prueba. Para conectar tu empresa real usa una API key de producción. | `tax_id` real en una sesión de sandbox |
+| 402 | [`card_required`](https://docs.tupana.ai/api-reference/errors/card_required) | Para conectar empresas en producción inscribe tu tarjeta. No se te cobra nada hasta que termine tu prueba gratis. | Sesión de producción sin tarjeta inscrita. Trae `reason` (`no_card` o `payment_failed`) y `settings_url` |
+| 403 | `forbidden` | Una API key de sandbox no puede abrir sesiones de producción. | `environment: "production"` con una key de sandbox |
+
+Si el cobro de tu plan falló, el `402` dice "No pudimos cobrar tu plan
+Developers. Actualiza tu tarjeta para conectar empresas en producción." con
+`reason: "payment_failed"`.
+
+> **Nota:** `accounts` (por `movements`) y `standard` (por `3hours`) se siguen aceptando.
 
 ---
 
@@ -11709,10 +11985,13 @@ Tupana Connect además carga los movimientos de la
 tarjeta todos los días: ver
 [Ciclo de vida de un movimiento de tarjeta](https://docs.tupana.ai/api-reference/v2/banking/guides/card-movement-lifecycle#bancos-con-carga-diaria-de-tarjetas).
 
-En los bancos que soportan tarjetas, Tupana Connect le pregunta al usuario
-**¿Qué quieres conectar?**: **Saldos y movimientos** o **Tarjetas de
-crédito**. Puede conectar solo las tarjetas. En los demás bancos esa opción no
-aparece.
+Para conectar tarjetas, crea la sesión con `"products": ["movements",
+"credit_cards"]`: en los bancos que las soportan se conectan ambas cosas sin
+preguntar. Si quieres que tu usuario elija, agrega `"ask_user": ["products"]` y
+Tupana Connect le pregunta **¿Qué quieres conectar?**: **Saldos y
+movimientos** o **Tarjetas de crédito** (puede conectar solo las tarjetas). En
+los demás bancos esa opción no aparece. Ver
+[Crear sesión](https://docs.tupana.ai/api-reference/v2/connect/create-session#qué-se-le-pregunta-a-tu-usuario-ask_user).
 
 En las conexiones de personas (Banco Santander, Banco de Chile, BICE y Banco
 Falabella), la tarjeta viene incluida en la conexión del banco, sin costo
@@ -12071,7 +12350,8 @@ curl https://api.tupana.ai/v2/connections/cred_5028174639201/products/ \
 ```
 
 - `active`, `paused` y `available`: los productos de la conexión, `accounts`
-  (saldos y movimientos) y `credit_cards`. Ver
+  (saldos y movimientos, lo que en Tupana Connect se pide como `movements`) y
+  `credit_cards`. Ver
   [Tarjetas de crédito](https://docs.tupana.ai/api-reference/v2/banking/guides/credit-cards).
 - `addons` y `available_addons`: los adicionales activos y los que se pueden
   activar, como `reconciliation_suggestions`. En una conexión creada desde la
@@ -12122,7 +12402,8 @@ fecha de los movimientos del mes anterior). Un mes sin movimientos no se cobra.
 ### Productos
 
 `active` deja exactamente esos productos encendidos (`accounts` y/o
-`credit_cards`, al menos uno) y pausa el resto de `available`. Un producto
+`credit_cards`, al menos uno; `movements` vale lo mismo que `accounts`) y pausa
+el resto de `available`. Un producto
 pausado deja de leerse y de cobrarse; lo que ya se leyó no se borra.
 
 ```bash
@@ -17561,31 +17842,54 @@ Esquema: `Error`
 
 **Crear sesión de Tupana Connect**
 
-Crea una sesión de corta duración para abrir el widget de Tupana Connect. La llama tu backend con tu API key; al frontend solo le pasas el `client_token`, que dura 30 minutos y sirve una sola vez. La conexión queda confirmada cuando recibes el webhook `connection.active`, no con el evento `success` del widget.
+Crea una sesión de corta duración para abrir el widget de Tupana Connect. La llama tu backend con tu API key; al frontend solo le pasas el `client_token`, que dura 30 minutos y sirve una sola vez. Por defecto el widget no le pregunta nada a tu usuario: conecta solo saldos y movimientos y el banco se actualiza cada 3 horas. Lo que mandas queda fijo; tu usuario solo elige lo que pongas en `ask_user`. La conexión queda confirmada cuando recibes el webhook `connection.active`, no con el evento `success` del widget.
 
 URL completa: `POST https://api.tupana.ai/v2/connect-sessions/`
 
 Cuerpo (`application/json`): object
 
 - `capabilities` (array de string; default: `["invoicing"]`): Qué podrá hacer la conexión: `invoicing` emite documentos, `sii_data` lee el registro de compras y ventas, `banking` lee cuentas y movimientos. Puedes pedir varias.
-- `tax_id` (string; ej: `78.152.641-K`): RUT de la empresa a conectar. Si lo mandas, el widget no lo vuelve a pedir.
-- `app_name` (string; ej: `Mi ERP`; máx. largo 120): Nombre de tu app, se muestra dentro del widget.
+- `tax_id` (string; ej: `78.152.641-K`): RUT de la empresa a conectar (o de la persona, en un banco de personas). Si lo mandas, el widget no lo vuelve a pedir. Con dígito verificador malo responde 400 `rut_invalid`.
+- `app_name` (string; ej: `Mi ERP`; máx. largo 120): Nombre de tu app, se muestra dentro del widget. Sin él, el nombre de tu marca en la consola; si no hay, "Tu aplicación".
 - `external_customer_id` (string; ej: `cust_8841`; máx. largo 120): Tu identificador del cliente. Vuelve en los webhooks de la conexión.
-- `return_url` (string (uri); ej: `https://mi-erp.cl/integraciones/tupana`): Si abres el widget en una ventana en vez de un iframe, adónde vuelve al terminar.
-- `environment` (string; valores: `sandbox`, `production`): Por defecto sigue al ambiente de tu API key. Una key de sandbox solo puede abrir sesiones sandbox.
-- `refresh_frequency` (string; valores: `standard`, `daily`): Cada cuánto se leen los bancos que se conecten en esta sesión: `standard` cada 3 horas (00, 03, 06, 09, 12, 15, 18 y 21, hora de Chile) o `daily` una vez al día entre las 00:00 y las 06:59. Sin él, manda lo que configuraste en la consola. Solo bancos (requiere `banking` en `capabilities`): con solo capacidades del SII responde 400. La frecuencia del SII es otra y se cambia en `/v1/sync-settings/`.
-- `refresh_frequency_by_institution` (object): Frecuencia por banco, con el `code` de `GET /v2/institutions/`. Gana sobre `refresh_frequency` para ese banco. Solo bancos (requiere `banking` en `capabilities`): con solo capacidades del SII responde 400. La frecuencia del SII es otra y se cambia en `/v1/sync-settings/`.
-- `show_frequency_choice` (boolean): Si el usuario final ve, al terminar de conectar su banco, el paso opcional para elegir la frecuencia (sin precios). Sin él, manda el interruptor de la consola (encendido por defecto). Solo bancos (requiere `banking` en `capabilities`): con solo capacidades del SII responde 400. La frecuencia del SII es otra y se cambia en `/v1/sync-settings/`.
+- `return_url` (string (uri); ej: `https://mi-erp.cl/integraciones/tupana`; máx. largo 500): Se guarda con la sesión. El widget no redirige solo: cierra tu modal o ventana con los eventos `success` y `exit`.
+- `theme_config` (object): Cómo se ve el widget en esta sesión. Cada llave que mandas gana sobre tu marca de la consola; las que no mandas siguen saliendo de ella.
+  - `accent_color` (string; ej: `#047857`): Color de botones y selección. Default: el de tu marca en la consola, si no el verde de Tupana.
+  - `logo_url` (string (uri)): Logo arriba del widget. Default: el de tu marca en la consola, si no ninguno.
+  - `bank_layout` (string; valores: `grid`, `list`; default: `"grid"`): Cómo se muestran los bancos: `grid` (cajas) o `list` (filas).
+- `environment` (string; valores: `sandbox`, `production`): Por defecto sigue al ambiente de tu API key. Una key de sandbox no puede abrir sesiones de producción (403) y en sandbox solo se conecta la empresa de prueba.
+- `refresh_frequency` (string; valores: `3hours`, `daily`): Cada cuánto se leen los bancos que se conecten en esta sesión: `3hours` cada 3 horas (00, 03, 06, 09, 12, 15, 18 y 21, hora de Chile) o `daily` una vez al día entre las 00:00 y las 06:59. Queda fija, salvo que pongas `"refresh_frequency"` en `ask_user`. Sin él, manda lo que configuraste en la consola y, si no, cada 3 horas. `standard` se sigue aceptando como `3hours`. Solo bancos (requiere `banking` en `capabilities`): con solo capacidades del SII responde 400. La frecuencia del SII es otra y se cambia en `/v1/sync-settings/`.
+- `refresh_frequency_by_institution` (object): Frecuencia por banco, con el `code` de `GET /v2/institutions/`. Gana sobre `refresh_frequency` para ese banco. Un código que no existe responde 400. Solo bancos (requiere `banking` en `capabilities`): con solo capacidades del SII responde 400. La frecuencia del SII es otra y se cambia en `/v1/sync-settings/`.
+- `products` (array de string; default: `["movements"]`): Qué se conecta de cada banco: `movements` (saldos y movimientos de cuentas corrientes y vista) y/o `credit_cards` (tarjetas de crédito, solo en los bancos que las leen para ese RUT). Lo que mandas se conecta sin preguntar, salvo que pongas `"products"` en `ask_user`. `accounts` se sigue aceptando como `movements`.
+- `ask_user` (array de string; default: `[]`): Qué elige tu usuario dentro del widget. `products`: el selector de productos (solo en un banco que lee tarjetas para ese RUT, con `movements` marcado). `refresh_frequency`: el paso del final con la frecuencia que mandaste ya marcada; requiere `banking` en `capabilities`. Lo que no está en `ask_user` queda fijo. Un valor desconocido responde 400.
+
+Ejemplo de cuerpo:
+
+```json
+{
+  "capabilities": [
+    "banking"
+  ],
+  "products": [
+    "movements"
+  ],
+  "refresh_frequency": "3hours",
+  "tax_id": "78.152.641-K",
+  "app_name": "Mi ERP"
+}
+```
 
 Respuesta `201`: Sesión creada
 
 Esquema: object
 
-Respuesta `400`: Payload inválido (capability desconocida, lista vacía, ambiente no permitido para la key)
+Respuesta `400`: Payload inválido: capability, producto, `ask_user` o frecuencia desconocidos; listas vacías; frecuencia en una sesión sin `banking`; RUT inválido (`rut_invalid`) o RUT real en sandbox (`sandbox_key_real_company`).
 
 Esquema: object
 
-Respuesta `402`: Developer sin tarjeta registrada abriendo Connect en producción
+Respuesta `402`: `card_required`: sesión de producción sin tarjeta inscrita (`reason: no_card`) o con el cobro del plan fallido (`reason: payment_failed`). Trae `settings_url`.
+
+Respuesta `403`: Una API key de sandbox no puede abrir sesiones de producción.
 
 ### GET /v2/connections/
 

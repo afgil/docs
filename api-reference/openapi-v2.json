@@ -4911,7 +4911,7 @@
         ],
         "summary": "Crear sesión de Tupana Connect",
         "operationId": "createConnectSession_v2",
-        "description": "Crea una sesión de corta duración para abrir el widget de Tupana Connect. La llama tu backend con tu API key; al frontend solo le pasas el `client_token`, que dura 30 minutos y sirve una sola vez. La conexión queda confirmada cuando recibes el webhook `connection.active`, no con el evento `success` del widget.",
+        "description": "Crea una sesión de corta duración para abrir el widget de Tupana Connect. La llama tu backend con tu API key; al frontend solo le pasas el `client_token`, que dura 30 minutos y sirve una sola vez. Por defecto el widget no le pregunta nada a tu usuario: conecta solo saldos y movimientos y el banco se actualiza cada 3 horas. Lo que mandas queda fijo; tu usuario solo elige lo que pongas en `ask_user`. La conexión queda confirmada cuando recibes el webhook `connection.active`, no con el evento `success` del widget.",
         "requestBody": {
           "required": false,
           "content": {
@@ -4937,13 +4937,13 @@
                   "tax_id": {
                     "type": "string",
                     "example": "78.152.641-K",
-                    "description": "RUT de la empresa a conectar. Si lo mandas, el widget no lo vuelve a pedir."
+                    "description": "RUT de la empresa a conectar (o de la persona, en un banco de personas). Si lo mandas, el widget no lo vuelve a pedir. Con dígito verificador malo responde 400 `rut_invalid`."
                   },
                   "app_name": {
                     "type": "string",
                     "maxLength": 120,
                     "example": "Mi ERP",
-                    "description": "Nombre de tu app, se muestra dentro del widget."
+                    "description": "Nombre de tu app, se muestra dentro del widget. Sin él, el nombre de tu marca en la consola; si no hay, \"Tu aplicación\"."
                   },
                   "external_customer_id": {
                     "type": "string",
@@ -4955,7 +4955,34 @@
                     "type": "string",
                     "format": "uri",
                     "example": "https://mi-erp.cl/integraciones/tupana",
-                    "description": "Si abres el widget en una ventana en vez de un iframe, adónde vuelve al terminar."
+                    "description": "Se guarda con la sesión. El widget no redirige solo: cierra tu modal o ventana con los eventos `success` y `exit`.",
+                    "maxLength": 500
+                  },
+                  "theme_config": {
+                    "type": "object",
+                    "description": "Cómo se ve el widget en esta sesión. Cada llave que mandas gana sobre tu marca de la consola; las que no mandas siguen saliendo de ella.",
+                    "properties": {
+                      "accent_color": {
+                        "type": "string",
+                        "pattern": "^#[0-9A-Fa-f]{6}$",
+                        "example": "#047857",
+                        "description": "Color de botones y selección. Default: el de tu marca en la consola, si no el verde de Tupana."
+                      },
+                      "logo_url": {
+                        "type": "string",
+                        "format": "uri",
+                        "description": "Logo arriba del widget. Default: el de tu marca en la consola, si no ninguno."
+                      },
+                      "bank_layout": {
+                        "type": "string",
+                        "enum": [
+                          "grid",
+                          "list"
+                        ],
+                        "default": "grid",
+                        "description": "Cómo se muestran los bancos: `grid` (cajas) o `list` (filas)."
+                      }
+                    }
                   },
                   "environment": {
                     "type": "string",
@@ -4963,41 +4990,107 @@
                       "sandbox",
                       "production"
                     ],
-                    "description": "Por defecto sigue al ambiente de tu API key. Una key de sandbox solo puede abrir sesiones sandbox."
+                    "description": "Por defecto sigue al ambiente de tu API key. Una key de sandbox no puede abrir sesiones de producción (403) y en sandbox solo se conecta la empresa de prueba."
                   },
                   "refresh_frequency": {
                     "type": "string",
                     "enum": [
-                      "standard",
+                      "3hours",
                       "daily"
                     ],
-                    "description": "Cada cuánto se leen los bancos que se conecten en esta sesión: `standard` cada 3 horas (00, 03, 06, 09, 12, 15, 18 y 21, hora de Chile) o `daily` una vez al día entre las 00:00 y las 06:59. Sin él, manda lo que configuraste en la consola. Solo bancos (requiere `banking` en `capabilities`): con solo capacidades del SII responde 400. La frecuencia del SII es otra y se cambia en `/v1/sync-settings/`."
+                    "description": "Cada cuánto se leen los bancos que se conecten en esta sesión: `3hours` cada 3 horas (00, 03, 06, 09, 12, 15, 18 y 21, hora de Chile) o `daily` una vez al día entre las 00:00 y las 06:59. Queda fija, salvo que pongas `\"refresh_frequency\"` en `ask_user`. Sin él, manda lo que configuraste en la consola y, si no, cada 3 horas. `standard` se sigue aceptando como `3hours`. Solo bancos (requiere `banking` en `capabilities`): con solo capacidades del SII responde 400. La frecuencia del SII es otra y se cambia en `/v1/sync-settings/`."
                   },
                   "refresh_frequency_by_institution": {
                     "type": "object",
                     "additionalProperties": {
                       "type": "string",
                       "enum": [
-                        "standard",
+                        "3hours",
                         "daily"
                       ]
                     },
                     "example": {
                       "cl_banco_de_chile": "daily"
                     },
-                    "description": "Frecuencia por banco, con el `code` de `GET /v2/institutions/`. Gana sobre `refresh_frequency` para ese banco. Solo bancos (requiere `banking` en `capabilities`): con solo capacidades del SII responde 400. La frecuencia del SII es otra y se cambia en `/v1/sync-settings/`."
+                    "description": "Frecuencia por banco, con el `code` de `GET /v2/institutions/`. Gana sobre `refresh_frequency` para ese banco. Un código que no existe responde 400. Solo bancos (requiere `banking` en `capabilities`): con solo capacidades del SII responde 400. La frecuencia del SII es otra y se cambia en `/v1/sync-settings/`."
                   },
-                  "show_frequency_choice": {
-                    "type": "boolean",
-                    "description": "Si el usuario final ve, al terminar de conectar su banco, el paso opcional para elegir la frecuencia (sin precios). Sin él, manda el interruptor de la consola (encendido por defecto). Solo bancos (requiere `banking` en `capabilities`): con solo capacidades del SII responde 400. La frecuencia del SII es otra y se cambia en `/v1/sync-settings/`."
+                  "products": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "movements",
+                        "credit_cards"
+                      ]
+                    },
+                    "default": [
+                      "movements"
+                    ],
+                    "example": [
+                      "movements"
+                    ],
+                    "description": "Qué se conecta de cada banco: `movements` (saldos y movimientos de cuentas corrientes y vista) y/o `credit_cards` (tarjetas de crédito, solo en los bancos que las leen para ese RUT). Lo que mandas se conecta sin preguntar, salvo que pongas `\"products\"` en `ask_user`. `accounts` se sigue aceptando como `movements`."
+                  },
+                  "ask_user": {
+                    "type": "array",
+                    "items": {
+                      "type": "string",
+                      "enum": [
+                        "products",
+                        "refresh_frequency"
+                      ]
+                    },
+                    "default": [],
+                    "example": [
+                      "refresh_frequency"
+                    ],
+                    "description": "Qué elige tu usuario dentro del widget. `products`: el selector de productos (solo en un banco que lee tarjetas para ese RUT, con `movements` marcado). `refresh_frequency`: el paso del final con la frecuencia que mandaste ya marcada; requiere `banking` en `capabilities`. Lo que no está en `ask_user` queda fijo. Un valor desconocido responde 400."
+                  }
+                }
+              },
+              "examples": {
+                "todo_fijo": {
+                  "summary": "Todo fijo, sin preguntas",
+                  "value": {
+                    "capabilities": [
+                      "banking"
+                    ],
+                    "products": [
+                      "movements"
+                    ],
+                    "refresh_frequency": "3hours",
+                    "tax_id": "78.152.641-K",
+                    "app_name": "Mi ERP"
                   }
                 },
-                "example": {
-                  "capabilities": [
-                    "invoicing"
-                  ],
-                  "app_name": "Mi ERP",
-                  "external_customer_id": "cust_8841"
+                "usuario_elige": {
+                  "summary": "Tu usuario elige productos y frecuencia",
+                  "value": {
+                    "capabilities": [
+                      "banking"
+                    ],
+                    "products": [
+                      "movements",
+                      "credit_cards"
+                    ],
+                    "refresh_frequency": "daily",
+                    "ask_user": [
+                      "products",
+                      "refresh_frequency"
+                    ],
+                    "tax_id": "78.152.641-K",
+                    "app_name": "Mi ERP"
+                  }
+                },
+                "facturacion": {
+                  "summary": "Conectar el SII para emitir",
+                  "value": {
+                    "capabilities": [
+                      "invoicing"
+                    ],
+                    "app_name": "Mi ERP",
+                    "external_customer_id": "cust_8841"
+                  }
                 }
               }
             }
@@ -5019,7 +5112,33 @@
                     "client_token": {
                       "type": "string",
                       "example": "cst_9f2b7c1e4d8a...",
-                      "description": "Token para abrir el widget: `https://developers.tupana.ai/connect?token=…`. Se muestra una sola vez."
+                      "description": "Token para abrir el widget: `https://developers.tupana.ai/connect?token=…`. Se muestra una sola vez, sirve una vez y dura 30 minutos."
+                    },
+                    "products": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "movements",
+                          "credit_cards"
+                        ]
+                      },
+                      "example": [
+                        "movements"
+                      ],
+                      "description": "Lo que ofrece la sesión."
+                    },
+                    "ask_user": {
+                      "type": "array",
+                      "items": {
+                        "type": "string",
+                        "enum": [
+                          "products",
+                          "refresh_frequency"
+                        ]
+                      },
+                      "example": [],
+                      "description": "Lo que el widget le va a preguntar de verdad a tu usuario, ya resuelto con tu consola. `[]` si no pregunta nada."
                     },
                     "expires_at": {
                       "type": "string",
@@ -5032,7 +5151,7 @@
             }
           },
           "400": {
-            "description": "Payload inválido (capability desconocida, lista vacía, ambiente no permitido para la key)",
+            "description": "Payload inválido: capability, producto, `ask_user` o frecuencia desconocidos; listas vacías; frecuencia en una sesión sin `banking`; RUT inválido (`rut_invalid`) o RUT real en sandbox (`sandbox_key_real_company`).",
             "content": {
               "application/json": {
                 "schema": {
@@ -5040,7 +5159,7 @@
                   "properties": {
                     "error": {
                       "type": "string",
-                      "example": "capabilities debe ser una lista con al menos un valor."
+                      "example": "ask_user no reconoce: product. Los valores posibles son \"products\" y \"refresh_frequency\"."
                     }
                   }
                 }
@@ -5048,7 +5167,10 @@
             }
           },
           "402": {
-            "description": "Developer sin tarjeta registrada abriendo Connect en producción"
+            "description": "`card_required`: sesión de producción sin tarjeta inscrita (`reason: no_card`) o con el cobro del plan fallido (`reason: payment_failed`). Trae `settings_url`."
+          },
+          "403": {
+            "description": "Una API key de sandbox no puede abrir sesiones de producción."
           }
         }
       }
@@ -5184,6 +5306,15 @@
                               "inactive"
                             ],
                             "description": "`requires_action`: la clave dejó de servir o el banco pidió reconectar; el usuario final reconecta con Tupana Connect. `degraded`: alguna cuenta del banco quedó detenida. `inactive`: desactivada con DELETE. `pending`: conector propio leyendo por primera vez."
+                          },
+                          "refresh_frequency": {
+                            "type": "string",
+                            "nullable": true,
+                            "enum": [
+                              "3hours",
+                              "daily"
+                            ],
+                            "description": "Solo bancos: cada cuánto se lee (`3hours` o `daily`). `null` en la conexión tributaria."
                           },
                           "last_verified_at": {
                             "type": "string",
