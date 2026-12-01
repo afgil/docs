@@ -164,6 +164,10 @@ escondes para toda tu cuenta en **Personalización**, por cliente con
 `show_frequency_choice: false`, o desde tu front con `&frequency_choice=0` en
 la URL del widget. Nunca aparece al conectar el SII.
 
+Para que tu usuario alcance a ver ese paso, cierra tu modal con el evento
+`exit` (cuando aprieta **Listo**), no con `success`. En un banco, `success`
+llega con `stays_open: true`.
+
 ```json
 {
   "capabilities": ["banking"],
