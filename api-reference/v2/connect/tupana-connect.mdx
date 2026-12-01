@@ -138,15 +138,19 @@ usuario va a conectar, no antes. Una API key de sandbox no abre producción.
 
 Solo para conexiones de **banco** (`capabilities` con `banking`). El SII es
 distinto: su frecuencia es por empresa (cada 24, 12 o 3 horas) y se cambia en
-`/v1/sync-settings/`, con su propia cuota de lecturas a pedido. Nada de esta
-sección la toca.
+`/v1/sync-settings/`. Nada de esta sección la toca.
 
 | Frecuencia | Cuándo se lee el banco |
 |------------|------------------------|
 | `standard` | Cada 3 horas: 00, 03, 06, 09, 12, 15, 18 y 21 (hora de Chile) |
 | `daily` | Una vez al día, entre las 00:00 y las 06:59 (hora de Chile) |
 
-No hay actualización a pedido de un banco. Un banco nuevo parte con lo primero
+**Banco Internacional se actualiza solo cada 3 horas**: no tiene la opción
+de una vez al día, ninguna frecuencia por defecto lo cambia y pedirla
+explícitamente (`refresh_frequency_by_institution` o `PUT
+/v2/connections/{connection_id}/refresh-frequency/`) responde `400`.
+
+Un banco nuevo parte con lo primero
 que esté definido, en este orden:
 
 1. Lo que elige tu usuario en el paso opcional al final del widget.
