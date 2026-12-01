@@ -4985,7 +4985,7 @@
                     "example": {
                       "cl_banco_de_chile": "daily"
                     },
-                    "description": "Frecuencia por banco, con el `code` de `GET /v2/institutions/`. Gana sobre `refresh_frequency` para ese banco. Banco Internacional (`cl_banco_internacional`) se actualiza solo cada 3 horas: `daily` para él responde 400. Solo bancos (requiere `banking` en `capabilities`): con solo capacidades del SII responde 400. La frecuencia del SII es otra y se cambia en `/v1/sync-settings/`."
+                    "description": "Frecuencia por banco, con el `code` de `GET /v2/institutions/`. Gana sobre `refresh_frequency` para ese banco. Solo bancos (requiere `banking` en `capabilities`): con solo capacidades del SII responde 400. La frecuencia del SII es otra y se cambia en `/v1/sync-settings/`."
                   },
                   "show_frequency_choice": {
                     "type": "boolean",

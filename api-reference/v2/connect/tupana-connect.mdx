@@ -145,11 +145,6 @@ distinto: su frecuencia es por empresa (cada 24, 12 o 3 horas) y se cambia en
 | `standard` | Cada 3 horas: 00, 03, 06, 09, 12, 15, 18 y 21 (hora de Chile) |
 | `daily` | Una vez al día, entre las 00:00 y las 06:59 (hora de Chile) |
 
-**Banco Internacional se actualiza solo cada 3 horas**: no tiene la opción
-de una vez al día, ninguna frecuencia por defecto lo cambia y pedirla
-explícitamente (`refresh_frequency_by_institution` o `PUT
-/v2/connections/{connection_id}/refresh-frequency/`) responde `400`.
-
 Un banco nuevo parte con lo primero
 que esté definido, en este orden:
 
