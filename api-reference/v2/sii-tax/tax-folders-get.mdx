@@ -1,0 +1,8 @@
+---
+title: 'Obtener una carpeta tributaria (API v2)'
+sidebarTitle: 'Obtener una carpeta tributaria'
+description: 'Estado de una carpeta tributaria, su código y clave en el SII, la ruta del PDF y los datos de la empresa.'
+openapi: "api-reference/openapi-v2.json GET /tax-folders/{id}/"
+---
+
+Consulta este endpoint hasta que `status` sea `completed` o `failed`. `sii_folder` trae el código y la clave que el receptor ingresa en el SII, con su propio RUT y clave, para abrir la carpeta.

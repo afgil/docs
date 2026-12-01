@@ -1,0 +1,12 @@
+---
+title: 'Estado del F29 de cada mes (API v2)'
+sidebarTitle: 'Estado del F29 por mes'
+description: 'El estado del F29 de cada uno de los últimos 24 meses de una empresa: declarado, sin declarar o sin revisar.'
+openapi: "api-reference/openapi-v2.json GET /f29-periods/"
+---
+
+| `status` | Significado |
+|---|---|
+| `declared` | Tupana tiene el F29 del mes; `declaration_id` apunta a él. |
+| `not_declared` | El SII respondió que no hay un F29 declarado para ese mes (todavía). |
+| `not_checked` | Aún no se lee ese mes, o la última lectura falló. |

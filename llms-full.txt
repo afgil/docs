@@ -101,7 +101,7 @@ Tupana es una plataforma chilena de facturación electrónica con API REST. Emit
 | Cobrar con link de pago y emitir el DTE al pagar | [Link de pago](https://docs.tupana.ai/guias/link-de-pago) |
 | Ceder facturas a un factoring | [Cesiones](https://docs.tupana.ai/guias/cesiones) |
 | Facturación recurrente | [Documentos programados](https://docs.tupana.ai/api-reference/v2/scheduled-documents/create) |
-| Libros de compra y venta, sincronización y folios del SII | [API Consultas](https://docs.tupana.ai/api-reference/v2/consultas/introduction) |
+| Libros de compra y venta, F29 declarados, carpeta tributaria, sincronización y folios del SII | [API SII](https://docs.tupana.ai/api-reference/v2/consultas/introduction) |
 | Datos públicos de empresas chilenas | [Bases de datos gratuitas](https://docs.tupana.ai/api-reference/v2/free-databases/introduction) |
 | Boletas de honorarios | [API Boleta de Honorarios](https://docs.tupana.ai/api-reference/v2/honorary/introduction) |
 
@@ -1190,6 +1190,10 @@ curl -X POST https://api.tupana.ai/v2/sync-requests/ \
 ```
 
 Responde `201` con `status: "pending"` y nunca bloquea esperando al SII. Al terminar, Tupana hace un POST a tu `webhook_url` (evento `sync_request.completed`) con el resultado por tipo; también puedes consultar [`GET /v2/sync-requests/{id}/`](https://docs.tupana.ai/api-reference/v2/sync/request-get). Hay un máximo de 10 solicitudes a demanda por empresa al mes.
+
+### 6. F29 declarados y carpeta tributaria
+
+Con la misma clave del SII de la empresa también puedes leer los F29 que ya declaró (hasta 24 meses, se leen una vez a la semana) y pedir su carpeta tributaria electrónica, con PDF y datos de socios, representantes, actividades y capital. La carpeta se genera para un receptor (`receiver_rut` y `receiver_email`): revisa cómo funciona en [F29 y carpeta tributaria](https://docs.tupana.ai/api-reference/v2/sii-tax/introduction).
 
 ### Webhooks útiles para lectura
 
@@ -5382,6 +5386,10 @@ Fuente: https://docs.tupana.ai/changelog · Sección: Guía de Usuario / Novedad
 > Historial completo de cambios de la API de facturación electrónica de Tupana para Chile: API v1 y v2, emisión de DTE al SII, webhooks, sandbox, Tupana Connect, cesiones, recaudación, folios, libros del SII, servidor MCP y SDKs.
 
 Aquí registramos cada cambio de la API de Tupana que se nota desde tu integración: endpoints nuevos, campos, eventos de webhook, tipos de documento, límites y cambios de comportamiento. Las fechas son las de salida a producción. Suscríbete por RSS para enterarte de cada novedad.
+
+  - La pestaña "API Consultas" ahora se llama **API SII**. Las URLs de las páginas no cambian.
+  - Nuevos endpoints de [F29 declarados](https://docs.tupana.ai/api-reference/v2/sii-tax/introduction): `GET /v2/f29-declarations/` (con folio, versión, monto y líneas principales), `GET /v2/f29-declarations/{id}/` (todos los códigos del formulario) y `GET /v2/f29-periods/` (estado de cada uno de los últimos 24 meses). Se leen una vez a la semana con la clave del SII de la empresa, hasta 24 meses hacia atrás.
+  - Nueva [carpeta tributaria](https://docs.tupana.ai/api-reference/v2/sii-tax/introduction#carpeta-tributaria): `POST /v2/tax-folders/` la pide al SII para un receptor (`receiver_rut` y `receiver_email`) y `GET /v2/tax-folders/{id}/` trae su estado, el PDF y los datos de socios, representantes, actividades y capital.
 
   - Nuevo endpoint de [desglose diario de boletas](https://docs.tupana.ai/api-reference/v2/book-daily-summaries/list) (`/v1/book-daily-summaries/` y `/v2/book-daily-summaries/`): las boletas electrónicas (39), boletas exentas (41) y comprobantes de pago electrónico (48) del libro de ventas, día por día, con cantidad de documentos y montos. Es el detalle que el SII muestra al abrir la línea de resumen mensual. Se filtra por rango de fechas (`date_gte`, `date_lte`), por período (`period`) o por tipo de documento; todos los filtros son opcionales. Se sincroniza junto con el resumen de libros y usa el mismo permiso `book_summary:access`.
 
@@ -14508,35 +14516,39 @@ Para registrar la cuenta bancaria del destinatario (`POST /v2/master-entities/{i
 
 ---
 
-## API de consultas al SII: libros, sincronización y folios
+## API SII: libros, F29, carpeta tributaria, sincronización y folios
 
-Fuente: https://docs.tupana.ai/api-reference/v2/consultas/introduction · Sección: API Consultas / Introducción
+Fuente: https://docs.tupana.ai/api-reference/v2/consultas/introduction · Sección: API SII / Introducción
 
-> Consulta por API los libros de compra y venta del SII, el estado de sincronización y los folios (CAF) de las empresas conectadas a Tupana.
+> Consulta por API los libros de compra y venta del SII, los F29 declarados, la carpeta tributaria, el estado de sincronización y los folios (CAF) de las empresas conectadas a Tupana.
 
-## Consultas
+## API SII
 
-Los endpoints de **Consultas** te dan lectura del estado tributario de una
+Los endpoints de la **API SII** te dan lectura del estado tributario de una
 entidad, sin emitir nada:
 
-- **Libros SII** — el resumen del Registro de Compras y Ventas (RCV) del SII
+- **Libros SII**: el resumen del Registro de Compras y Ventas (RCV) del SII
   por período (`book-summaries`), su detalle documento por documento
   (`book-documents`) y el desglose diario de boletas y comprobantes de pago
   (`book-daily-summaries`).
-- **Sincronización** — dispara y consulta la sincronización de datos con el SII
+- **F29**: los F29 que la empresa ya declaró en el SII, hasta 24 meses hacia
+  atrás (`f29-declarations`, `f29-periods`). Ver [F29 y carpeta tributaria](https://docs.tupana.ai/api-reference/v2/sii-tax/introduction).
+- **Carpeta tributaria**: la carpeta tributaria electrónica de la empresa, con
+  su PDF y sus socios, representantes, actividades y capital (`tax-folders`).
+- **Sincronización**: dispara y consulta la sincronización de datos con el SII
   (`sync-requests`, `sync-status`).
-- **Folios** — disponibilidad y solicitudes de folios (CAF), y consultas de
+- **Folios**: disponibilidad y solicitudes de folios (CAF), y consultas de
   folios ya usados.
 
 > **Nota:** Todos los identificadores son **public IDs** con prefijo (`ment_…`, `docu_…`,
-`syre_…`, `fir_…`, `foqu_…`). Las respuestas de lista usan el envelope único
+`syre_…`, `fir_…`, `foqu_…`, `f2fo_…`, `ufb_…`). Las respuestas de lista usan el envelope único
 `{ data, meta, links }`.
 
 ---
 
 ## Resumen del libro de compras y ventas del SII (API v2)
 
-Fuente: https://docs.tupana.ai/api-reference/v2/book-summaries/list · Sección: API Consultas / Libros SII
+Fuente: https://docs.tupana.ai/api-reference/v2/book-summaries/list · Sección: API SII / Libros SII
 
 > Obtén el resumen mensual del Registro de Compras y Ventas (RCV) del SII de una empresa chilena por API.
 
@@ -14546,7 +14558,7 @@ Endpoint: `GET /book-summaries/` (detalle completo en la Parte 2).
 
 ## Detalle del libro de compras y ventas del SII (API v2)
 
-Fuente: https://docs.tupana.ai/api-reference/v2/book-documents/list · Sección: API Consultas / Libros SII
+Fuente: https://docs.tupana.ai/api-reference/v2/book-documents/list · Sección: API SII / Libros SII
 
 > Lista los documentos del Registro de Compras y Ventas (RCV) del SII de una empresa, documento por documento.
 
@@ -14598,7 +14610,7 @@ Las facturas exentas (DTE 34) no tienen neto: `net_amount` es 0 y todo el monto 
 
 ## Desglose diario de boletas del libro de ventas del SII (API v2)
 
-Fuente: https://docs.tupana.ai/api-reference/v2/book-daily-summaries/list · Sección: API Consultas / Libros SII
+Fuente: https://docs.tupana.ai/api-reference/v2/book-daily-summaries/list · Sección: API SII / Libros SII
 
 > Obtén por API las boletas electrónicas y comprobantes de pago electrónico de una empresa chilena día por día, tal como los muestra el Registro de Compras y Ventas del SII.
 
@@ -14639,9 +14651,210 @@ Usa la misma habilitación que el resumen de libros: si `meta.is_enabled` es `fa
 
 ---
 
+## F29 declarados y carpeta tributaria por API
+
+Fuente: https://docs.tupana.ai/api-reference/v2/sii-tax/introduction · Sección: API SII / F29
+
+> Lee los F29 que una empresa ya declaró en el SII (hasta 24 meses) y pide su carpeta tributaria electrónica con PDF, socios, representantes, actividades y capital.
+
+Con la API SII puedes leer dos cosas más de las empresas que conectaste:
+
+- **F29 declarados**: los formularios 29 que la empresa ya presentó en el SII, con folio, versión, monto y todos sus códigos.
+- **Carpeta tributaria**: la carpeta tributaria electrónica de la empresa, con su PDF y los datos de socios, representantes legales, actividades económicas y capital.
+
+### Requisito: la clave del SII de la empresa
+
+Las dos lecturas usan la **clave del SII de la empresa** (Lectura SII). Conéctala con [Tupana Connect](https://docs.tupana.ai/api-reference/v2/connect/tupana-connect) pidiendo la capability `sii_data`, igual que para los libros (ver [Leer datos del SII](https://docs.tupana.ai/guias/lectura-sii)). Sin esa clave no hay historial de F29, y `POST /v2/tax-folders/` responde `422` con el código `no_active_credentials`.
+
+Usa una API key con el permiso `book_summary:access` (o `*`). Cada key solo lee las empresas que conectó.
+
+### F29 declarados
+
+Tupana lee **una vez a la semana** los F29 que la empresa declaró en el SII, hasta **24 meses cerrados** hacia atrás. Un período que ya está declarado no se vuelve a pedir; un mes que el SII informa sin declarar se revisa de nuevo cada semana mientras es reciente (los últimos 3 meses) y una vez al mes después.
+
+Tus consultas nunca entran al SII: devuelven lo que Tupana ya tiene guardado.
+
+| Endpoint | Qué trae |
+|---|---|
+| [`GET /v2/f29-declarations/`](https://docs.tupana.ai/api-reference/v2/sii-tax/f29-declarations-list) | Los F29 declarados, del más nuevo al más antiguo. Por defecto, la última versión de cada período; con `versions=all`, también las rectificatorias. |
+| [`GET /v2/f29-declarations/{id}/`](https://docs.tupana.ai/api-reference/v2/sii-tax/f29-declarations-get) | Una declaración con todos los códigos del formulario. |
+| [`GET /v2/f29-periods/`](https://docs.tupana.ai/api-reference/v2/sii-tax/f29-periods) | El estado de cada uno de los últimos 24 meses: `declared`, `not_declared` o `not_checked`. |
+
+```bash
+curl "https://api.tupana.ai/v2/f29-declarations/?master_entity_id=ment_4829301923847&period_from=202601" \
+  -H "Authorization: Api-Key $TUPANA_API_KEY"
+```
+
+Cada declaración trae `summary` con las líneas principales (total débitos, total créditos, IVA determinado, remanente, retenciones, PPM y total a pagar) y, en el detalle, `codes` con todos los códigos tal como los devuelve el SII. Una rectificatoria llega como una versión mayor del mismo período: guarda cada declaración por su `id`.
+
+> **Nota:** La frecuencia de lectura del SII es independiente de la de los bancos. Los libros se sincronizan según el plan de la empresa (cada 24, 12 o 3 horas) y el historial de F29 se lee una vez a la semana; los movimientos bancarios tienen su propia frecuencia.
+
+### Carpeta tributaria
+
+La carpeta tributaria electrónica la genera el SII **para alguien**: una persona o institución (por ejemplo, un banco que evalúa un crédito) a la que se le envía el acceso. Por eso, al pedirla indicas el receptor:
+
+| Campo | Qué es |
+|---|---|
+| `receiver_rut` | RUT de la persona o institución para la que el SII genera la carpeta. |
+| `receiver_email` | Correo donde el SII le envía al receptor el acceso a la carpeta. |
+| `institution_name` | Opcional. Nombre de la institución receptora que se informa al SII. |
+
+> **Importante:** **Usa un correo que el receptor de verdad controle.** `receiver_email` es la dirección donde el SII le envía al receptor el aviso de que tiene acceso a la carpeta, con su código. Si el correo no es del receptor, el aviso del SII llega a otra persona.
+
+> **Importante:** **Avísale a tu cliente antes de pedirla.** La carpeta se genera a nombre de la empresa de tu cliente y queda compartida con el receptor que indiques. Cuéntale antes a quién se le va a enviar y a qué correo, para que no le extrañe.
+
+#### Cómo funciona
+
+1. Pides la carpeta con `POST /v2/tax-folders/`. Responde `202` con `status: "processing"`; nunca bloquea esperando al SII.
+2. El SII genera la carpeta para el receptor y le envía el acceso a `receiver_email`. Para abrirla en el SII, el receptor entra con su propio RUT y clave e ingresa el código y la clave de la carpeta (vienen en `sii_folder`).
+3. Tupana descarga el PDF desde Mi SII y lee los datos de la empresa. Consulta `GET /v2/tax-folders/{id}/` hasta que `status` sea `completed` (normalmente en menos de 2 minutos) o `failed`.
+4. Descarga el PDF con `GET /v2/tax-folders/{id}/pdf/` y lee los socios, representantes, actividades y capital en `data`.
+
+```bash
+curl -X POST https://api.tupana.ai/v2/tax-folders/ \
+  -H "Authorization: Api-Key $TUPANA_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "master_entity_id": "ment_4829301923847",
+    "receiver_rut": "99.000.000-K",
+    "receiver_email": "creditos@ejemplo.cl"
+  }'
+```
+
+```json
+{
+  "id": "ufb_1234567890",
+  "master_entity_id": "ment_4829301923847",
+  "status": "processing",
+  "receiver": {"rut": "99000000-K", "email": "creditos@ejemplo.cl", "institution_name": "Tupana"},
+  "requested_at": "2026-12-01T14:30:00Z",
+  "generated_at": null,
+  "sii_folder": null,
+  "pdf_url": null,
+  "data": null,
+  "error": null
+}
+```
+
+#### Qué trae `data`
+
+| Campo | Contenido |
+|---|---|
+| `taxpayer` | RUT, razón social, subtipo de contribuyente, fecha de inicio de actividades y glosa de la actividad. |
+| `capital` | Capital enterado y por enterar, en pesos. |
+| `activities` | Actividades económicas registradas en el SII, con su código. |
+| `partners` | Socios con su participación en el capital y en las utilidades, aporte enterado y fechas. Viene vacío cuando el SII no los publica, lo que es común en las SpA. |
+| `legal_representatives` | Representantes legales con sus fechas de inicio y término. |
+| `read_at` | Cuándo se leyeron estos datos desde Mi SII. |
+
+#### Actualizarla
+
+La carpeta refleja la situación de la empresa al momento de generarla. Para tener una más nueva, pide otra con `POST /v2/tax-folders/`. Puedes pedir hasta **5 carpetas por empresa cada 24 horas**; si ya hay una en proceso para el mismo receptor, la API te devuelve esa en vez de crear otra. Cada carpeta que pidas genera un nuevo aviso del SII al receptor.
+
+#### Errores
+
+| Código | Cuándo |
+|---|---|
+| `parameter_missing` (400) | Falta `receiver_rut` o `receiver_email`; `param` indica cuál. |
+| `parameter_invalid` (400) | El RUT no es válido (se revisa el dígito verificador) o el correo no tiene formato válido. |
+| `no_active_credentials` (422) | La empresa no tiene una clave del SII de empresa vigente. |
+| `rate_limited` (429) | Ya se pidieron 5 carpetas para la empresa en las últimas 24 horas. |
+
+Si la carpeta queda en `failed`, el motivo viene en `error`; vuelve a pedirla en unos minutos.
+
+---
+
+## Listar F29 declarados en el SII (API v2)
+
+Fuente: https://docs.tupana.ai/api-reference/v2/sii-tax/f29-declarations-list · Sección: API SII / F29
+
+> Lista los F29 que una empresa ya declaró en el SII, con folio, versión, monto y sus líneas principales, hasta 24 meses hacia atrás.
+
+Endpoint: `GET /f29-declarations/` (detalle completo en la Parte 2).
+
+Tupana lee los F29 declarados una vez a la semana con la clave del SII de la empresa (Lectura SII), hasta 24 meses cerrados hacia atrás. Esta consulta devuelve lo que ya está guardado y nunca entra al SII. Ver [F29 y carpeta tributaria](https://docs.tupana.ai/api-reference/v2/sii-tax/introduction).
+
+---
+
+## Obtener un F29 declarado con todos sus códigos (API v2)
+
+Fuente: https://docs.tupana.ai/api-reference/v2/sii-tax/f29-declarations-get · Sección: API SII / F29
+
+> Una declaración de F29 con todos los códigos del formulario, tal como los devuelve el SII.
+
+Endpoint: `GET /f29-declarations/{id}/` (detalle completo en la Parte 2).
+
+`codes` trae cada código del formulario declarado: `value` es un entero en los montos y texto en el resto (por ejemplo, tasas). `label` es el nombre de la línea cuando Tupana lo conoce.
+
+---
+
+## Estado del F29 de cada mes (API v2)
+
+Fuente: https://docs.tupana.ai/api-reference/v2/sii-tax/f29-periods · Sección: API SII / F29
+
+> El estado del F29 de cada uno de los últimos 24 meses de una empresa: declarado, sin declarar o sin revisar.
+
+Endpoint: `GET /f29-periods/` (detalle completo en la Parte 2).
+
+| `status` | Significado |
+|---|---|
+| `declared` | Tupana tiene el F29 del mes; `declaration_id` apunta a él. |
+| `not_declared` | El SII respondió que no hay un F29 declarado para ese mes (todavía). |
+| `not_checked` | Aún no se lee ese mes, o la última lectura falló. |
+
+---
+
+## Pedir la carpeta tributaria de una empresa (API v2)
+
+Fuente: https://docs.tupana.ai/api-reference/v2/sii-tax/tax-folders-create · Sección: API SII / Carpeta tributaria
+
+> Pide al SII la carpeta tributaria electrónica de una empresa para un receptor y recibe su PDF y sus datos de socios, representantes, actividades y capital.
+
+Endpoint: `POST /tax-folders/` (detalle completo en la Parte 2).
+
+El SII genera cada carpeta **para un receptor**: `receiver_rut` es la persona o institución que la va a revisar y `receiver_email` el correo donde el SII le envía el acceso. Detalle del flujo en [F29 y carpeta tributaria](https://docs.tupana.ai/api-reference/v2/sii-tax/introduction#carpeta-tributaria).
+
+> **Importante:** **Usa un correo que el receptor de verdad controle.** `receiver_email` es la dirección donde el SII le envía al receptor el aviso de que tiene acceso a la carpeta, con su código.
+
+> **Importante:** **Avísale a tu cliente antes de pedirla.** La carpeta se genera a nombre de la empresa de tu cliente y queda compartida con el receptor que indiques. Cuéntale antes a quién se le va a enviar y a qué correo.
+
+---
+
+## Obtener una carpeta tributaria (API v2)
+
+Fuente: https://docs.tupana.ai/api-reference/v2/sii-tax/tax-folders-get · Sección: API SII / Carpeta tributaria
+
+> Estado de una carpeta tributaria, su código y clave en el SII, la ruta del PDF y los datos de la empresa.
+
+Endpoint: `GET /tax-folders/{id}/` (detalle completo en la Parte 2).
+
+Consulta este endpoint hasta que `status` sea `completed` o `failed`. `sii_folder` trae el código y la clave que el receptor ingresa en el SII, con su propio RUT y clave, para abrir la carpeta.
+
+---
+
+## Listar las carpetas tributarias de una empresa (API v2)
+
+Fuente: https://docs.tupana.ai/api-reference/v2/sii-tax/tax-folders-list · Sección: API SII / Carpeta tributaria
+
+> Las carpetas tributarias que pediste por la API para una empresa, de la más nueva a la más antigua.
+
+Endpoint: `GET /tax-folders/` (detalle completo en la Parte 2).
+
+---
+
+## Descargar el PDF de una carpeta tributaria (API v2)
+
+Fuente: https://docs.tupana.ai/api-reference/v2/sii-tax/tax-folders-pdf · Sección: API SII / Carpeta tributaria
+
+> El PDF de una carpeta tributaria lista, tal como lo entrega Mi SII.
+
+Endpoint: `GET /tax-folders/{id}/pdf/` (detalle completo en la Parte 2).
+
+---
+
 ## Estado de sincronización con el SII (API v2)
 
-Fuente: https://docs.tupana.ai/api-reference/v2/sync/status · Sección: API Consultas / Sincronización
+Fuente: https://docs.tupana.ai/api-reference/v2/sync/status · Sección: API SII / Sincronización
 
 > Cuándo se sincronizaron por última vez los datos del SII de una empresa en Tupana.
 
@@ -14651,7 +14864,7 @@ Endpoint: `GET /sync-status/` (detalle completo en la Parte 2).
 
 ## Listar solicitudes de sincronización con el SII (API v2)
 
-Fuente: https://docs.tupana.ai/api-reference/v2/sync/request-list · Sección: API Consultas / Sincronización
+Fuente: https://docs.tupana.ai/api-reference/v2/sync/request-list · Sección: API SII / Sincronización
 
 > Lista las solicitudes recientes de sincronización a demanda de datos del SII.
 
@@ -14661,7 +14874,7 @@ Endpoint: `GET /sync-requests/` (detalle completo en la Parte 2).
 
 ## Sincronizar datos del SII a demanda (API v2)
 
-Fuente: https://docs.tupana.ai/api-reference/v2/sync/request-create · Sección: API Consultas / Sincronización
+Fuente: https://docs.tupana.ai/api-reference/v2/sync/request-create · Sección: API SII / Sincronización
 
 > Pide a Tupana una sincronización inmediata de los libros y documentos del SII de una empresa.
 
@@ -14671,7 +14884,7 @@ Endpoint: `POST /sync-requests/` (detalle completo en la Parte 2).
 
 ## Detalle de una solicitud de sincronización con el SII (API v2)
 
-Fuente: https://docs.tupana.ai/api-reference/v2/sync/request-get · Sección: API Consultas / Sincronización
+Fuente: https://docs.tupana.ai/api-reference/v2/sync/request-get · Sección: API SII / Sincronización
 
 > Estado y resultado de una sincronización a demanda de datos del SII.
 
@@ -14681,7 +14894,7 @@ Endpoint: `GET /sync-requests/{id}/` (detalle completo en la Parte 2).
 
 ## Folios disponibles y timbrajes (API v2)
 
-Fuente: https://docs.tupana.ai/api-reference/v2/folios/availability · Sección: API Consultas / Folios
+Fuente: https://docs.tupana.ai/api-reference/v2/folios/availability · Sección: API SII / Folios
 
 > Consulta los folios (CAF) disponibles y el historial de timbrajes del SII de una empresa.
 
@@ -14691,7 +14904,7 @@ Endpoint: `GET /folios/` (detalle completo en la Parte 2).
 
 ## Listar pedidos de timbraje de folios (API v2)
 
-Fuente: https://docs.tupana.ai/api-reference/v2/folios/request-list · Sección: API Consultas / Folios
+Fuente: https://docs.tupana.ai/api-reference/v2/folios/request-list · Sección: API SII / Folios
 
 > Lista los pedidos de timbraje de folios (CAF) al SII.
 
@@ -14701,7 +14914,7 @@ Endpoint: `GET /folio-requests/` (detalle completo en la Parte 2).
 
 ## Solicitar timbraje de folios al SII (API v2)
 
-Fuente: https://docs.tupana.ai/api-reference/v2/folios/request-create · Sección: API Consultas / Folios
+Fuente: https://docs.tupana.ai/api-reference/v2/folios/request-create · Sección: API SII / Folios
 
 > Pide al SII nuevos folios (CAF) para emitir documentos tributarios electrónicos con tu propio facturador.
 
@@ -14711,7 +14924,7 @@ Endpoint: `POST /folio-requests/` (detalle completo en la Parte 2).
 
 ## Consultar un pedido de folios y retirar el CAF (API v2)
 
-Fuente: https://docs.tupana.ai/api-reference/v2/folios/request-get · Sección: API Consultas / Folios
+Fuente: https://docs.tupana.ai/api-reference/v2/folios/request-get · Sección: API SII / Folios
 
 > Estado de un pedido de timbraje y descarga del CAF entregado por el SII.
 
@@ -14721,7 +14934,7 @@ Endpoint: `GET /folio-requests/{id}/` (detalle completo en la Parte 2).
 
 ## Listar consultas de folios al SII (API v2)
 
-Fuente: https://docs.tupana.ai/api-reference/v2/folios/query-list · Sección: API Consultas / Folios
+Fuente: https://docs.tupana.ai/api-reference/v2/folios/query-list · Sección: API SII / Folios
 
 > Lista las lecturas de folios solicitadas al SII.
 
@@ -14731,7 +14944,7 @@ Endpoint: `GET /folio-queries/` (detalle completo en la Parte 2).
 
 ## Pedir una lectura de folios al SII (API v2)
 
-Fuente: https://docs.tupana.ai/api-reference/v2/folios/query-create · Sección: API Consultas / Folios
+Fuente: https://docs.tupana.ai/api-reference/v2/folios/query-create · Sección: API SII / Folios
 
 > Solicita al SII una lectura de los folios timbrados de una empresa.
 
@@ -14741,7 +14954,7 @@ Endpoint: `POST /folio-queries/` (detalle completo en la Parte 2).
 
 ## Resultado de una consulta de folios al SII (API v2)
 
-Fuente: https://docs.tupana.ai/api-reference/v2/folios/query-get · Sección: API Consultas / Folios
+Fuente: https://docs.tupana.ai/api-reference/v2/folios/query-get · Sección: API SII / Folios
 
 > Resultado de una lectura de folios del SII.
 
@@ -14751,7 +14964,7 @@ Endpoint: `GET /folio-queries/{id}/` (detalle completo en la Parte 2).
 
 ## Activar el facturador de mercado (API v2)
 
-Fuente: https://docs.tupana.ai/api-reference/v2/market-invoicer/enrollment-create · Sección: API Consultas / Facturador de mercado
+Fuente: https://docs.tupana.ai/api-reference/v2/market-invoicer/enrollment-create · Sección: API SII / Facturador de mercado
 
 > Pasa una empresa del facturador gratuito del SII al facturador de mercado de Tupana. Tupana rinde la certificación ante el SII.
 
@@ -14786,7 +14999,7 @@ curl -X POST https://api.tupana.ai/v2/market-invoicer-enrollments/ \
 
 ## Listar enrolamientos al facturador de mercado (API v2)
 
-Fuente: https://docs.tupana.ai/api-reference/v2/market-invoicer/enrollment-list · Sección: API Consultas / Facturador de mercado
+Fuente: https://docs.tupana.ai/api-reference/v2/market-invoicer/enrollment-list · Sección: API SII / Facturador de mercado
 
 > Empresas enroladas al facturador de mercado y su estado.
 
@@ -14796,7 +15009,7 @@ Endpoint: `GET /market-invoicer-enrollments/` (detalle completo en la Parte 2).
 
 ## Consultar el estado de la activación (API v2)
 
-Fuente: https://docs.tupana.ai/api-reference/v2/market-invoicer/enrollment-get · Sección: API Consultas / Facturador de mercado
+Fuente: https://docs.tupana.ai/api-reference/v2/market-invoicer/enrollment-get · Sección: API SII / Facturador de mercado
 
 > Estado del enrolamiento al facturador de mercado y avance de cada etapa de la certificación ante el SII.
 
@@ -18304,6 +18517,475 @@ Esquema: `ErrorV2`
 }
 ```
 
+### GET /v2/f29-declarations/
+
+**Listar F29 declarados**
+
+Lista los F29 que la empresa ya declaró en el SII, del más nuevo al más antiguo. Por defecto trae la última versión de cada período; con `versions=all` trae también las rectificatorias. Solo devuelve lo que Tupana ya leyó del SII: la lectura es semanal, con la clave del SII de la empresa (Lectura SII), hasta 24 meses cerrados hacia atrás. Una consulta nunca entra al SII.
+
+URL completa: `GET https://api.tupana.ai/v2/f29-declarations/`
+
+Parámetros:
+
+- `master_entity_id` (query, string; requerido): Public ID de la empresa (`ment_...`), el `company_id` que recibiste en `connection.active`.
+- `period` (query, string): Un solo período, formato `YYYYMM`.
+- `period_from` (query, string): Desde este período (inclusive), `YYYYMM`.
+- `period_to` (query, string): Hasta este período (inclusive), `YYYYMM`.
+- `versions` (query, string; valores: `latest`, `all`): `latest` (por defecto): la última versión de cada período. `all`: todas las versiones, incluidas las rectificatorias.
+- `page` (query, integer): Página (desde 1).
+- `page_size` (query, integer): Filas por página. Por defecto 25, máximo 100.
+
+Respuesta `200`: F29 declarados de la empresa
+
+Esquema: object
+
+```json
+{
+  "data": [
+    {
+      "id": "f2fo_1234567890",
+      "master_entity_id": "ment_4829301923847",
+      "period": "2026-10",
+      "period_year": 2026,
+      "period_month": 10,
+      "folio": "8812345678",
+      "version": 0,
+      "total_amount": 1145500,
+      "summary": {
+        "total_debits": 1900000,
+        "total_credits": 950000,
+        "vat_determined": 950000,
+        "credit_remainder_next_period": 0,
+        "single_tax_withholding": 45000,
+        "fee_withholding": 30500,
+        "ppm_determined": 120000,
+        "total_determined": 1145500,
+        "total_due": 1145500,
+        "total_due_with_surcharge": 0
+      },
+      "pdf_url": null,
+      "synced_at": "2026-11-23T09:12:00Z"
+    }
+  ],
+  "meta": {
+    "page": 1,
+    "page_size": 25,
+    "total": 1,
+    "total_pages": 1
+  },
+  "links": {
+    "next": null,
+    "prev": null
+  }
+}
+```
+
+Respuesta `400`: `master_entity_id` faltante, o `period`, `period_from`, `period_to` o `versions` inválidos (`parameter_invalid` con `param`).
+
+Esquema: `ErrorV2`
+
+Respuesta `403`: Sin acceso a la empresa, o la API key no tiene el permiso `book_summary:access`.
+
+Esquema: `ErrorV2`
+
+### GET /v2/f29-declarations/{id}/
+
+**Obtener un F29 declarado**
+
+Una declaración con todos los códigos del formulario, tal como los devuelve el SII. Solo devuelve lo que Tupana ya leyó del SII: la lectura es semanal, con la clave del SII de la empresa (Lectura SII), hasta 24 meses cerrados hacia atrás. Una consulta nunca entra al SII.
+
+URL completa: `GET https://api.tupana.ai/v2/f29-declarations/{id}/`
+
+Parámetros:
+
+- `id` (path, string; requerido): Public ID de la declaración.
+
+Respuesta `200`: La declaración con todos sus códigos
+
+Esquema: `F29DeclarationDetail`
+
+```json
+{
+  "id": "f2fo_1234567890",
+  "master_entity_id": "ment_4829301923847",
+  "period": "2026-10",
+  "period_year": 2026,
+  "period_month": 10,
+  "folio": "8812345678",
+  "version": 0,
+  "total_amount": 1145500,
+  "summary": {
+    "total_debits": 1900000,
+    "total_credits": 950000,
+    "vat_determined": 950000,
+    "credit_remainder_next_period": 0,
+    "single_tax_withholding": 45000,
+    "fee_withholding": 30500,
+    "ppm_determined": 120000,
+    "total_determined": 1145500,
+    "total_due": 1145500,
+    "total_due_with_surcharge": 0
+  },
+  "pdf_url": null,
+  "synced_at": "2026-11-23T09:12:00Z",
+  "codes": [
+    {
+      "code": "538",
+      "label": "L24 TOTAL DEBITOS",
+      "value": 1900000
+    },
+    {
+      "code": "91",
+      "label": "L148 TOTAL A PAGAR EN PLAZO LEGAL",
+      "value": 1145500
+    }
+  ]
+}
+```
+
+Respuesta `403`: La declaración es de una empresa a la que no tienes acceso.
+
+Esquema: `ErrorV2`
+
+Respuesta `404`: No existe una declaración con ese ID.
+
+Esquema: `ErrorV2`
+
+### GET /v2/f29-periods/
+
+**Estado del F29 por mes**
+
+El estado de cada uno de los últimos 24 meses cerrados, del más nuevo al más antiguo: `declared`, `not_declared` o `not_checked`. Sirve para mostrar qué meses faltan por declarar. Solo devuelve lo que Tupana ya leyó del SII: la lectura es semanal, con la clave del SII de la empresa (Lectura SII), hasta 24 meses cerrados hacia atrás. Una consulta nunca entra al SII.
+
+URL completa: `GET https://api.tupana.ai/v2/f29-periods/`
+
+Parámetros:
+
+- `master_entity_id` (query, string; requerido): Public ID de la empresa (`ment_...`), el `company_id` que recibiste en `connection.active`.
+
+Respuesta `200`: Un elemento por mes
+
+Esquema: object
+
+```json
+{
+  "data": [
+    {
+      "period": "2026-11",
+      "status": "not_declared",
+      "declaration_id": null,
+      "folio": null,
+      "checked_at": "2026-11-30T09:00:00Z"
+    },
+    {
+      "period": "2026-10",
+      "status": "declared",
+      "declaration_id": "f2fo_1234567890",
+      "folio": "8812345678",
+      "checked_at": "2026-11-23T09:12:00Z"
+    }
+  ],
+  "meta": {
+    "page": null,
+    "page_size": null,
+    "total": 24,
+    "total_pages": null
+  },
+  "links": {
+    "next": null,
+    "prev": null
+  }
+}
+```
+
+Respuesta `400`: `master_entity_id` faltante o inválido.
+
+Esquema: `ErrorV2`
+
+Respuesta `403`: Sin acceso a la empresa, o la API key no tiene el permiso `book_summary:access`.
+
+Esquema: `ErrorV2`
+
+### GET /v2/tax-folders/
+
+**Listar carpetas tributarias**
+
+Las carpetas tributarias que pediste por la API para una empresa, de la más nueva a la más antigua.
+
+URL completa: `GET https://api.tupana.ai/v2/tax-folders/`
+
+Parámetros:
+
+- `master_entity_id` (query, string; requerido): Public ID de la empresa (`ment_...`), el `company_id` que recibiste en `connection.active`.
+- `page` (query, integer): Página (desde 1).
+- `page_size` (query, integer): Filas por página. Por defecto 25, máximo 100.
+
+Respuesta `200`: Carpetas de la empresa
+
+Esquema: object
+
+```json
+{
+  "data": [
+    {
+      "id": "ufb_1234567890",
+      "master_entity_id": "ment_4829301923847",
+      "status": "completed",
+      "receiver": {
+        "rut": "99000000-K",
+        "email": "creditos@ejemplo.cl",
+        "institution_name": "Tupana"
+      },
+      "requested_at": "2026-12-01T14:30:00Z",
+      "generated_at": "2026-12-01T14:31:10-03:00",
+      "sii_folder": {
+        "code": "33646236",
+        "key": "A1B2C3D4"
+      },
+      "pdf_url": "/v2/tax-folders/ufb_1234567890/pdf/",
+      "data": {
+        "taxpayer": {
+          "rut": "99000000-K",
+          "name": "EMPRESA DEMO SPA",
+          "subtype": "SOCIEDAD POR ACCIONES",
+          "activity_start_date": "2020-01-15",
+          "activity_description": "SERVICIOS DE CONSULTORIA"
+        },
+        "capital": {
+          "paid_in": 1000000,
+          "to_be_paid_in": 0
+        },
+        "activities": [
+          {
+            "code": "620200",
+            "description": "ACTIVIDADES DE CONSULTORIA DE INFORMATICA"
+          }
+        ],
+        "partners": [
+          {
+            "rut": "11111111-1",
+            "name": "ANA PEREZ",
+            "capital_share_pct": 100.0,
+            "profit_share_pct": 100.0,
+            "paid_in_contribution": 1000000,
+            "joined_date": "2020-01-15",
+            "end_date": null,
+            "active": true
+          }
+        ],
+        "legal_representatives": [
+          {
+            "rut": "11111111-1",
+            "name": "ANA PEREZ",
+            "start_date": "2020-01-15",
+            "end_date": null
+          }
+        ],
+        "read_at": "2026-12-01T14:31:20Z"
+      },
+      "error": null
+    }
+  ],
+  "meta": {
+    "page": 1,
+    "page_size": 25,
+    "total": 1,
+    "total_pages": 1
+  },
+  "links": {
+    "next": null,
+    "prev": null
+  }
+}
+```
+
+Respuesta `400`: `master_entity_id` faltante o inválido.
+
+Esquema: `ErrorV2`
+
+Respuesta `403`: Sin acceso a la empresa, o la API key no tiene el permiso `book_summary:access`.
+
+Esquema: `ErrorV2`
+
+### POST /v2/tax-folders/
+
+**Pedir una carpeta tributaria**
+
+Le pide al SII la carpeta tributaria electrónica de la empresa, generada para un receptor. Es asíncrono: responde `202` con `status: "processing"` y nunca bloquea esperando al SII. Consulta `GET /v2/tax-folders/{id}/` hasta que el estado sea `completed` (normalmente menos de 2 minutos) o `failed`.
+
+El SII genera cada carpeta **para alguien**: `receiver_rut` es el RUT de la persona o institución que la va a revisar y `receiver_email` es el correo donde el SII le envía el acceso. Con la carpeta lista, Tupana descarga el PDF desde Mi SII y lee los datos de la empresa (socios, representantes, actividades y capital).
+
+**Ojo con el receptor.** `receiver_email` es el correo donde el SII le envía al receptor el acceso a la carpeta (su código; el receptor la abre en el SII con su propio RUT y clave), así que usa un correo que el receptor de verdad controle. La carpeta se genera a nombre de la empresa de tu cliente: avísale antes de pedirla a quién se le va a enviar y a qué correo.
+
+Requiere la clave del SII de la empresa (Lectura SII). Máximo 5 carpetas por empresa cada 24 horas; si ya hay una en proceso para el mismo receptor, se devuelve esa en vez de crear otra.
+
+URL completa: `POST https://api.tupana.ai/v2/tax-folders/`
+
+Cuerpo (`application/json`): object
+
+- `master_entity_id` (string; requerido; ej: `ment_4829301923847`): Public ID de la empresa (`ment_...`).
+- `receiver_rut` (string; requerido; ej: `99.000.000-K`): RUT de la persona o institución para la que el SII genera la carpeta (por ejemplo, el banco o la persona que evalúa un crédito). Se valida el dígito verificador.
+- `receiver_email` (string (email); requerido; ej: `creditos@ejemplo.cl`): Correo donde el SII le envía al receptor el acceso a la carpeta. Usa un correo que el receptor de verdad controle. La carpeta se genera a nombre de la empresa de tu cliente, así que avísale antes a quién se le enviará y a qué correo.
+- `institution_name` (string; ej: `Banco Ejemplo`): Nombre de la institución receptora que se informa al SII. Opcional; por defecto `Tupana`.
+
+Ejemplo de cuerpo:
+
+```json
+{
+  "master_entity_id": "ment_4829301923847",
+  "receiver_rut": "99.000.000-K",
+  "receiver_email": "creditos@ejemplo.cl"
+}
+```
+
+Respuesta `202`: Carpeta pedida; el SII la genera en segundo plano
+
+Esquema: `TaxFolder`
+
+```json
+{
+  "id": "ufb_1234567890",
+  "master_entity_id": "ment_4829301923847",
+  "status": "processing",
+  "receiver": {
+    "rut": "99000000-K",
+    "email": "creditos@ejemplo.cl",
+    "institution_name": "Tupana"
+  },
+  "requested_at": "2026-12-01T14:30:00Z",
+  "generated_at": null,
+  "sii_folder": null,
+  "pdf_url": null,
+  "data": null,
+  "error": null
+}
+```
+
+Respuesta `400`: Falta `receiver_rut` o `receiver_email` (`parameter_missing`), o vienen inválidos (`parameter_invalid`); `param` indica cuál.
+
+Esquema: `ErrorV2`
+
+Respuesta `403`: Sin acceso a la empresa, o la API key no tiene el permiso `book_summary:access`.
+
+Esquema: `ErrorV2`
+
+Respuesta `422`: La empresa no tiene una clave del SII de empresa vigente (`no_active_credentials`). Conéctala con Tupana Connect.
+
+Esquema: `ErrorV2`
+
+Respuesta `429`: Ya se pidieron 5 carpetas para la empresa en las últimas 24 horas (`rate_limited`).
+
+Esquema: `ErrorV2`
+
+### GET /v2/tax-folders/{id}/
+
+**Obtener una carpeta tributaria**
+
+Estado de la carpeta, código y clave en el SII, ruta del PDF y datos de la empresa. Consulta este endpoint hasta que `status` sea `completed` o `failed`.
+
+URL completa: `GET https://api.tupana.ai/v2/tax-folders/{id}/`
+
+Parámetros:
+
+- `id` (path, string; requerido): Public ID de la carpeta.
+
+Respuesta `200`: La carpeta
+
+Esquema: `TaxFolder`
+
+```json
+{
+  "id": "ufb_1234567890",
+  "master_entity_id": "ment_4829301923847",
+  "status": "completed",
+  "receiver": {
+    "rut": "99000000-K",
+    "email": "creditos@ejemplo.cl",
+    "institution_name": "Tupana"
+  },
+  "requested_at": "2026-12-01T14:30:00Z",
+  "generated_at": "2026-12-01T14:31:10-03:00",
+  "sii_folder": {
+    "code": "33646236",
+    "key": "A1B2C3D4"
+  },
+  "pdf_url": "/v2/tax-folders/ufb_1234567890/pdf/",
+  "data": {
+    "taxpayer": {
+      "rut": "99000000-K",
+      "name": "EMPRESA DEMO SPA",
+      "subtype": "SOCIEDAD POR ACCIONES",
+      "activity_start_date": "2020-01-15",
+      "activity_description": "SERVICIOS DE CONSULTORIA"
+    },
+    "capital": {
+      "paid_in": 1000000,
+      "to_be_paid_in": 0
+    },
+    "activities": [
+      {
+        "code": "620200",
+        "description": "ACTIVIDADES DE CONSULTORIA DE INFORMATICA"
+      }
+    ],
+    "partners": [
+      {
+        "rut": "11111111-1",
+        "name": "ANA PEREZ",
+        "capital_share_pct": 100.0,
+        "profit_share_pct": 100.0,
+        "paid_in_contribution": 1000000,
+        "joined_date": "2020-01-15",
+        "end_date": null,
+        "active": true
+      }
+    ],
+    "legal_representatives": [
+      {
+        "rut": "11111111-1",
+        "name": "ANA PEREZ",
+        "start_date": "2020-01-15",
+        "end_date": null
+      }
+    ],
+    "read_at": "2026-12-01T14:31:20Z"
+  },
+  "error": null
+}
+```
+
+Respuesta `403`: La carpeta es de una empresa a la que no tienes acceso.
+
+Esquema: `ErrorV2`
+
+Respuesta `404`: No existe una carpeta con ese ID.
+
+Esquema: `ErrorV2`
+
+### GET /v2/tax-folders/{id}/pdf/
+
+**Descargar el PDF de una carpeta tributaria**
+
+El PDF de la carpeta, tal como lo entrega Mi SII. Solo cuando `status` es `completed`.
+
+URL completa: `GET https://api.tupana.ai/v2/tax-folders/{id}/pdf/`
+
+Parámetros:
+
+- `id` (path, string; requerido): Public ID de la carpeta.
+
+Respuesta `200`: PDF de la carpeta
+
+Esquema: string (binary)
+
+Respuesta `403`: La carpeta es de una empresa a la que no tienes acceso.
+
+Esquema: `ErrorV2`
+
+Respuesta `404`: No existe la carpeta o todavía no está lista.
+
+Esquema: `ErrorV2`
+
 ### Esquemas de Tupana API — v2
 
 #### `BookSummaryItem`
@@ -19493,6 +20175,128 @@ Tipo: object
   - `retryable` (boolean)
   - `doc_url` (string (uri); requerido)
   - `request_id` (string; requerido; ej: `req_8f3a9c2b1e7d4`)
+
+#### `F29Declaration`
+
+Tipo: object
+
+- `id` (string; ej: `f2fo_1234567890`): Public ID de la declaración.
+- `master_entity_id` (string; ej: `ment_4829301923847`)
+- `period` (string; ej: `2026-10`): Período tributario `YYYY-MM`.
+- `period_year` (integer; ej: `2026`)
+- `period_month` (integer; ej: `10`)
+- `folio` (string; ej: `8812345678`): Folio que el SII le dio a la declaración.
+- `version` (integer; ej: `0`): `0` es la declaración original; `1` o más son rectificatorias.
+- `total_amount` (integer; ej: `1145500`): Monto de la declaración tal como lo informa el SII, en pesos.
+- `summary` (object): Líneas principales del formulario, en pesos.
+  - `total_debits` (integer; ej: `1900000`): Código 538, total débitos.
+  - `total_credits` (integer; ej: `950000`): Código 537, total créditos.
+  - `vat_determined` (integer; ej: `950000`): Código 89, IVA determinado.
+  - `credit_remainder_next_period` (integer; ej: `0`): Código 77, remanente de crédito fiscal para el período siguiente.
+  - `single_tax_withholding` (integer; ej: `45000`): Código 48, impuesto único retenido a los trabajadores.
+  - `fee_withholding` (integer; ej: `30500`): Código 151, retención de boletas de honorarios.
+  - `ppm_determined` (integer; ej: `120000`): Código 62, PPM neto determinado.
+  - `total_determined` (integer; ej: `1145500`): Código 547, total determinado.
+  - `total_due` (integer; ej: `1145500`): Código 91, total a pagar dentro del plazo legal.
+  - `total_due_with_surcharge` (integer; ej: `0`): Código 94, total a pagar con recargo.
+- `pdf_url` (string, nullable): URL firmada del PDF de la declaración (válida 1 hora) cuando Tupana lo tiene; si no, `null`.
+- `synced_at` (string (date-time)): Última vez que Tupana leyó esta declaración del SII.
+
+#### `F29DeclarationDetail`
+
+Tipo: object
+
+- `id` (string; ej: `f2fo_1234567890`): Public ID de la declaración.
+- `master_entity_id` (string; ej: `ment_4829301923847`)
+- `period` (string; ej: `2026-10`): Período tributario `YYYY-MM`.
+- `period_year` (integer; ej: `2026`)
+- `period_month` (integer; ej: `10`)
+- `folio` (string; ej: `8812345678`): Folio que el SII le dio a la declaración.
+- `version` (integer; ej: `0`): `0` es la declaración original; `1` o más son rectificatorias.
+- `total_amount` (integer; ej: `1145500`): Monto de la declaración tal como lo informa el SII, en pesos.
+- `summary` (object): Líneas principales del formulario, en pesos.
+  - `total_debits` (integer; ej: `1900000`): Código 538, total débitos.
+  - `total_credits` (integer; ej: `950000`): Código 537, total créditos.
+  - `vat_determined` (integer; ej: `950000`): Código 89, IVA determinado.
+  - `credit_remainder_next_period` (integer; ej: `0`): Código 77, remanente de crédito fiscal para el período siguiente.
+  - `single_tax_withholding` (integer; ej: `45000`): Código 48, impuesto único retenido a los trabajadores.
+  - `fee_withholding` (integer; ej: `30500`): Código 151, retención de boletas de honorarios.
+  - `ppm_determined` (integer; ej: `120000`): Código 62, PPM neto determinado.
+  - `total_determined` (integer; ej: `1145500`): Código 547, total determinado.
+  - `total_due` (integer; ej: `1145500`): Código 91, total a pagar dentro del plazo legal.
+  - `total_due_with_surcharge` (integer; ej: `0`): Código 94, total a pagar con recargo.
+- `pdf_url` (string, nullable): URL firmada del PDF de la declaración (válida 1 hora) cuando Tupana lo tiene; si no, `null`.
+- `synced_at` (string (date-time)): Última vez que Tupana leyó esta declaración del SII.
+- `codes` (array de object): Todos los códigos del formulario declarado, tal como los devuelve el SII.
+  - `code` (string; ej: `538`)
+  - `label` (string, nullable; ej: `L24 TOTAL DEBITOS`): Nombre de la línea; `null` en códigos sin nombre conocido.
+  - `value` (integer | string; ej: `1900000`): Entero en los montos; texto en el resto.
+    - Opción 1: integer
+    - Opción 2: string
+
+#### `F29Period`
+
+Tipo: object
+
+- `period` (string; ej: `2026-10`)
+- `status` (string; valores: `declared`, `not_declared`, `not_checked`): `declared`: Tupana tiene el F29 del mes. `not_declared`: el SII respondió que no hay F29 declarado (todavía). `not_checked`: aún no se lee, o la lectura falló.
+- `declaration_id` (string, nullable; ej: `f2fo_1234567890`)
+- `folio` (string, nullable; ej: `8812345678`)
+- `checked_at` (string (date-time), nullable): Última vez que el SII respondió por ese mes.
+
+#### `TaxFolder`
+
+Tipo: object
+
+- `id` (string; ej: `ufb_1234567890`): Public ID de la carpeta. Con él consultas el estado.
+- `master_entity_id` (string; ej: `ment_4829301923847`)
+- `status` (string; valores: `processing`, `completed`, `failed`): `processing`: el SII la está generando. `completed`: el PDF está listo. `failed`: revisa `error` y pídela de nuevo.
+- `receiver` (object): Para quién se generó la carpeta.
+  - `rut` (string; ej: `99000000-K`)
+  - `email` (string; ej: `creditos@ejemplo.cl`)
+  - `institution_name` (string; ej: `Tupana`)
+- `requested_at` (string (date-time))
+- `generated_at` (string (date-time), nullable)
+- `sii_folder` (object, nullable): Código y clave de la carpeta en el SII. El receptor los ingresa en el SII, con su propio RUT y clave, para abrirla. `null` hasta que esté lista.
+  - `code` (string; ej: `33646236`)
+  - `key` (string, nullable; ej: `A1B2C3D4`)
+- `pdf_url` (string, nullable; ej: `/v2/tax-folders/ufb_1234567890/pdf/`): Ruta del PDF (`GET /v2/tax-folders/{id}/pdf/`, con la misma API key). `null` hasta que esté lista.
+- `data` (`TaxFolderData`)
+- `error` (string, nullable): Por qué falló. Solo cuando `status` es `failed`.
+
+#### `TaxFolderData`
+
+Datos de la carpeta tributaria de la empresa, leídos desde Mi SII junto con la carpeta. `null` si no se pudieron leer.
+
+Tipo: object, nullable
+
+- `taxpayer` (object)
+  - `rut` (string; ej: `99000000-K`)
+  - `name` (string; ej: `EMPRESA DEMO SPA`)
+  - `subtype` (string; ej: `SOCIEDAD POR ACCIONES`)
+  - `activity_start_date` (string (date), nullable; ej: `2020-01-15`)
+  - `activity_description` (string; ej: `SERVICIOS DE CONSULTORIA`)
+- `capital` (object)
+  - `paid_in` (integer; ej: `1000000`): Capital enterado, en pesos.
+  - `to_be_paid_in` (integer; ej: `0`): Capital por enterar, en pesos.
+- `activities` (array de object): Actividades económicas registradas en el SII.
+  - `code` (string; ej: `620200`)
+  - `description` (string; ej: `ACTIVIDADES DE CONSULTORIA DE INFORMATICA`)
+- `partners` (array de object): Socios como los tiene el SII. Viene vacío cuando el SII no los publica (es común en las SpA).
+  - `rut` (string; ej: `11111111-1`)
+  - `name` (string; ej: `ANA PEREZ`)
+  - `capital_share_pct` (number; ej: `100.0`)
+  - `profit_share_pct` (number; ej: `100.0`)
+  - `paid_in_contribution` (integer; ej: `1000000`)
+  - `joined_date` (string (date), nullable)
+  - `end_date` (string (date), nullable)
+  - `active` (boolean)
+- `legal_representatives` (array de object)
+  - `rut` (string; ej: `11111111-1`)
+  - `name` (string; ej: `ANA PEREZ`)
+  - `start_date` (string (date), nullable)
+  - `end_date` (string (date), nullable)
+- `read_at` (string (date-time)): Cuándo se leyeron estos datos desde Mi SII.
 
 ## Tupana API - Recaudación (OpenAPI 1.0.0)
 

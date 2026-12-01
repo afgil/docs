@@ -1,25 +1,29 @@
 ---
-title: 'API de consultas al SII: libros, sincronización y folios'
-sidebarTitle: 'Consultas — Introducción'
-description: 'Consulta por API los libros de compra y venta del SII, el estado de sincronización y los folios (CAF) de las empresas conectadas a Tupana.'
+title: 'API SII: libros, F29, carpeta tributaria, sincronización y folios'
+sidebarTitle: 'API SII: introducción'
+description: 'Consulta por API los libros de compra y venta del SII, los F29 declarados, la carpeta tributaria, el estado de sincronización y los folios (CAF) de las empresas conectadas a Tupana.'
 ---
 
-# Consultas
+# API SII
 
-Los endpoints de **Consultas** te dan lectura del estado tributario de una
+Los endpoints de la **API SII** te dan lectura del estado tributario de una
 entidad, sin emitir nada:
 
-- **Libros SII** — el resumen del Registro de Compras y Ventas (RCV) del SII
+- **Libros SII**: el resumen del Registro de Compras y Ventas (RCV) del SII
   por período (`book-summaries`), su detalle documento por documento
   (`book-documents`) y el desglose diario de boletas y comprobantes de pago
   (`book-daily-summaries`).
-- **Sincronización** — dispara y consulta la sincronización de datos con el SII
+- **F29**: los F29 que la empresa ya declaró en el SII, hasta 24 meses hacia
+  atrás (`f29-declarations`, `f29-periods`). Ver [F29 y carpeta tributaria](/api-reference/v2/sii-tax/introduction).
+- **Carpeta tributaria**: la carpeta tributaria electrónica de la empresa, con
+  su PDF y sus socios, representantes, actividades y capital (`tax-folders`).
+- **Sincronización**: dispara y consulta la sincronización de datos con el SII
   (`sync-requests`, `sync-status`).
-- **Folios** — disponibilidad y solicitudes de folios (CAF), y consultas de
+- **Folios**: disponibilidad y solicitudes de folios (CAF), y consultas de
   folios ya usados.
 
 <Note>
 Todos los identificadores son **public IDs** con prefijo (`ment_…`, `docu_…`,
-`syre_…`, `fir_…`, `foqu_…`). Las respuestas de lista usan el envelope único
+`syre_…`, `fir_…`, `foqu_…`, `f2fo_…`, `ufb_…`). Las respuestas de lista usan el envelope único
 `{ data, meta, links }`.
 </Note>
