@@ -109,6 +109,9 @@ window.addEventListener('message', (event) => {
 | `environment` | | `sandbox` o `production`. Default: el de la API key |
 | `return_url` | | A dónde vuelve al terminar |
 | `theme_config` | | `accent_color` (`#RRGGBB`), `logo_url` y `bank_layout` (`"grid"` por defecto o `"list"`) para el selector de bancos. Si no lo mandas, usa tu marca de la consola |
+| `refresh_frequency` | | Solo bancos. `standard` (cada 3 horas) o `daily` (una vez al día) para los bancos de esta sesión. Ver [Frecuencia de los bancos](#frecuencia-de-los-bancos) |
+| `refresh_frequency_by_institution` | | Solo bancos. `{"cl_banco_de_chile": "daily"}`, con el `code` de `GET /v2/institutions/`. Gana sobre `refresh_frequency` |
+| `show_frequency_choice` | | Solo bancos. `true` o `false`: si tu usuario elige la frecuencia al terminar. Sin él, manda la consola |
 
 ### Tu marca en el widget
 
@@ -124,10 +127,57 @@ sesión nueva sale con tu marca. Si una sesión trae su propio `app_name` o
 | `token` | Sí | El `client_token` |
 | `tax_id` | | RUT. Si viene acá y en la sesión, gana la URL |
 | `rut` | | Alias de `tax_id` |
+| `frequency_choice` | | `0` esconde el paso de frecuencia al final de un banco. Solo esconde: para fijar la frecuencia de un cliente usa la sesión |
 
 <Warning>
 El `client_token` es de un solo uso y dura 30 minutos. Créalo cuando el
 usuario va a conectar, no antes. Una API key de sandbox no abre producción.
+</Warning>
+
+## Frecuencia de los bancos
+
+Solo para conexiones de **banco** (`capabilities` con `banking`). El SII es
+distinto: su frecuencia es por empresa (cada 24, 12 o 3 horas) y se cambia en
+`/v1/sync-settings/`, con su propia cuota de lecturas a pedido. Nada de esta
+sección la toca.
+
+| Frecuencia | Cuándo se lee el banco |
+|------------|------------------------|
+| `standard` | Cada 3 horas: 00, 03, 06, 09, 12, 15, 18 y 21 (hora de Chile) |
+| `daily` | Una vez al día, entre las 00:00 y las 06:59 (hora de Chile) |
+
+No hay actualización a pedido de un banco. Un banco nuevo parte con lo primero
+que esté definido, en este orden:
+
+1. Lo que elige tu usuario en el paso opcional al final del widget.
+2. `refresh_frequency_by_institution` de la sesión, para ese banco.
+3. `refresh_frequency` de la sesión.
+4. La frecuencia de ese banco en la consola, en **Personalización**.
+5. La frecuencia por defecto de tu cuenta, en **Conexiones**.
+
+Un banco que la empresa ya tenía conectado conserva su frecuencia. Después la
+cambias con `PUT /v2/connections/{connection_id}/refresh-frequency/`.
+
+El paso al final muestra **Cada 3 horas** y **Una vez al día**, ya marcada la
+que corresponde y sin precios; tu usuario puede terminar sin tocarla. Lo
+escondes para toda tu cuenta en **Personalización**, por cliente con
+`show_frequency_choice: false`, o desde tu front con `&frequency_choice=0` en
+la URL del widget. Nunca aparece al conectar el SII.
+
+```json
+{
+  "capabilities": ["banking"],
+  "tax_id": "99.000.000-K",
+  "refresh_frequency": "standard",
+  "refresh_frequency_by_institution": { "cl_banco_de_chile": "daily" },
+  "show_frequency_choice": true
+}
+```
+
+<Warning>
+Si mandas `refresh_frequency`, `refresh_frequency_by_institution` o
+`show_frequency_choice` en una sesión sin `banking` (solo SII), la API responde
+`400`.
 </Warning>
 
 ## Reautorizar un banco
