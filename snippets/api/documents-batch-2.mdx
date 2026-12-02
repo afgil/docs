@@ -232,6 +232,44 @@ Este campo solo tiene efecto si tu empresa usa el **PDF propio** (PDF personaliz
 }
 ```
 
+**email_delivery (Object):**
+
+- **Descripción:** Destinatarios del correo automático de **este** documento. Se envía dentro de cada elemento de `documents` (mismo nivel que `header`, `details`, etc.).
+- **`to`** (obligatorio): entre 1 y 10 direcciones que reciben el correo.
+- **`cc`** (opcional): hasta 10 direcciones en copia.
+- **Reemplaza a los contactos guardados:** si envías `email_delivery`, el correo sale **solo** a esas direcciones. No se usan los contactos guardados del receptor, sus usuarios ni sus grupos de destinatarios.
+- **No toca los contactos del cliente:** las direcciones se guardan con el documento. No se agregan a los contactos del receptor, así que el siguiente documento al mismo RUT no les llega, salvo que las vuelvas a enviar.
+- **Copias de la empresa:** las copias (CC y CCO) de la configuración de correos automáticos de tu empresa se mantienen; el `cc` de la request se suma a ellas.
+- **Agrupación:** los documentos de un mismo lote con el mismo receptor y los mismos destinatarios viajan en un solo correo. Si cambian los destinatarios, sale un correo aparte.
+- **Si no lo envías:** el correo sale a los contactos guardados del receptor, como siempre.
+- **Borradores:** al emitir un borrador por `id`, un `email_delivery` nuevo reemplaza al anterior, `null` lo quita y, si omites la llave, se conserva el que tenía.
+- **Lectura:** vuelve en la respuesta del batch (creación y estado) como `email_delivery` (`null` si no se envió).
+
+<Warning>
+`email_delivery` no enciende el envío: el correo sale solo si tu empresa tiene activos los **correos automáticos** (y los de notas de crédito, para una nota de crédito). Con los correos automáticos apagados, las direcciones se guardan pero no se envía nada.
+</Warning>
+
+<Note>
+`document_receiver.contact` se comporta distinto: si es un correo, se **suma** a los contactos guardados del receptor y queda guardado como contacto del cliente. Usa `email_delivery` cuando quieras decidir exactamente a quién le llega cada documento.
+</Note>
+
+```json
+{
+  "documents": [
+    {
+      "dte_type": { "code": "33" },
+      "document_issuer": { "...": "..." },
+      "document_receiver": { "...": "..." },
+      "details": [ { "...": "..." } ],
+      "email_delivery": {
+        "to": ["pagos@cliente.cl"],
+        "cc": ["jefe@cliente.cl"]
+      }
+    }
+  ]
+}
+```
+
 
 
 ## Consideraciones Especiales por Tipo de Documento

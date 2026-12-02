@@ -8,6 +8,11 @@ rss: true
 
 Aquí registramos cada cambio de la API de Tupana que se nota desde tu integración: endpoints nuevos, campos, eventos de webhook, tipos de documento, límites y cambios de comportamiento. Las fechas son las de salida a producción. Suscríbete por RSS para enterarte de cada novedad.
 
+<Update label="2 de diciembre de 2026" description="Correo automático por documento">
+  - Nuevo campo [`email_delivery`](/api-reference/v2/documents/batch) al crear documentos (`POST /v1/documents/batch/` y `POST /v2/documents/batch/`): `{"to": [...], "cc": [...]}` con los destinatarios del correo automático de ese documento. Si lo envías, el correo sale solo a esas direcciones, sin los contactos guardados del receptor, y no se agregan a los contactos del cliente. Las copias configuradas por la empresa se mantienen. Vuelve en la respuesta del batch.
+  - Sin `email_delivery` nada cambia: el correo automático sigue saliendo a los contactos guardados del receptor.
+</Update>
+
 <Update label="1 de diciembre de 2026" description="API SII: F29 y carpeta tributaria">
   - La pestaña "API Consultas" ahora se llama **API SII**. Las URLs de las páginas no cambian.
   - Nuevos endpoints de [F29 declarados](/api-reference/v2/sii-tax/introduction): `GET /v2/f29-declarations/` (con folio, versión, monto y líneas principales), `GET /v2/f29-declarations/{id}/` (todos los códigos del formulario) y `GET /v2/f29-periods/` (estado de cada uno de los últimos 24 meses). Se leen una vez a la semana con la clave del SII de la empresa, hasta 24 meses hacia atrás.

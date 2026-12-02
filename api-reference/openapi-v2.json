@@ -10728,6 +10728,43 @@
             "description": "Texto libre (máximo 1000 caracteres) que se imprime en un recuadro \"Información adicional\" al final del PDF, justo antes del timbre. No se envía al SII: no forma parte del XML. Solo se imprime si tu empresa usa el PDF propio (PDF personalizado de Tu Pana) o emite con el facturador de mercado; en cualquier otro caso (PDF oficial del SII) el texto se guarda y se devuelve en la API, pero no aparece en el PDF. Los saltos de línea se respetan. No se puede modificar una vez emitido el documento.",
             "example": "Orden de compra N° 4500123 - Centro de costo: Operaciones"
           },
+          "email_delivery": {
+            "type": "object",
+            "nullable": true,
+            "description": "Destinatarios del correo automático de este documento. Si lo envías, el correo sale **solo** a estas direcciones: no se usan los contactos guardados del receptor, sus usuarios ni sus grupos de destinatarios. Las direcciones se guardan con el documento y no se agregan a los contactos del cliente, así que no afectan a los documentos siguientes del mismo RUT. Las copias (CC y CCO) de la configuración de correos automáticos de la empresa se mantienen. Requiere que la empresa tenga activos los correos automáticos; si están apagados, las direcciones se guardan pero no se envía ningún correo. Si no envías `email_delivery`, el correo sale a los contactos guardados del receptor, como siempre.",
+            "required": [
+              "to"
+            ],
+            "properties": {
+              "to": {
+                "type": "array",
+                "minItems": 1,
+                "maxItems": 10,
+                "items": {
+                  "type": "string",
+                  "format": "email"
+                },
+                "description": "Direcciones que reciben el correo (entre 1 y 10)."
+              },
+              "cc": {
+                "type": "array",
+                "maxItems": 10,
+                "items": {
+                  "type": "string",
+                  "format": "email"
+                },
+                "description": "Direcciones en copia (hasta 10). Se suman a las copias configuradas por la empresa."
+              }
+            },
+            "example": {
+              "to": [
+                "pagos@cliente.cl"
+              ],
+              "cc": [
+                "jefe@cliente.cl"
+              ]
+            }
+          },
           "commissions": {
             "type": "array",
             "maxItems": 20,
@@ -10890,7 +10927,7 @@
           },
           "contact": {
             "type": "string",
-            "description": "Contacto"
+            "description": "Contacto del receptor. Si es un correo, se suma a los destinatarios del correo automático y queda guardado como contacto del cliente. Para elegir exactamente a quién le llega el correo de un documento usa `email_delivery`."
           },
           "business_activity": {
             "type": "string",
