@@ -5387,6 +5387,9 @@ Fuente: https://docs.tupana.ai/changelog · Sección: Guía de Usuario / Novedad
 
 Aquí registramos cada cambio de la API de Tupana que se nota desde tu integración: endpoints nuevos, campos, eventos de webhook, tipos de documento, límites y cambios de comportamiento. Las fechas son las de salida a producción. Suscríbete por RSS para enterarte de cada novedad.
 
+  - [`GET /v2/bank-accounts/{id}/movements/`](https://docs.tupana.ai/api-reference/v2/movements/list#movimientos-de-una-tarjeta-de-cr%C3%A9dito) ahora devuelve los movimientos de una tarjeta de crédito leída desde el banco, con la misma forma que los de cualquier cuenta y el bloque `card`. Antes venía vacío y había que pedirlos en `/v2/card-movements/`, que se mantiene igual.
+  - [`GET /v2/book-daily-summaries/`](https://docs.tupana.ai/api-reference/v2/book-daily-summaries/list) entrega **una fila por día y tipo de documento**, con los totales ya sumados y el detalle por canal en `channels`. Ya no hay que sumar las filas de un mismo día. Para seguir recibiendo una fila por canal, usa `group_by=channel`.
+
   - Nuevo campo [`email_delivery`](https://docs.tupana.ai/api-reference/v2/documents/batch) al crear documentos (`POST /v1/documents/batch/` y `POST /v2/documents/batch/`): `{"to": [...], "cc": [...]}` con los destinatarios del correo automático de ese documento. Si lo envías, el correo sale solo a esas direcciones, sin los contactos guardados del receptor, y no se agregan a los contactos del cliente. Las copias configuradas por la empresa se mantienen. Vuelve en la respuesta del batch.
   - Sin `email_delivery` nada cambia: el correo automático sigue saliendo a los contactos guardados del receptor.
 
@@ -12766,6 +12769,19 @@ Un valor inválido responde `400` con `code: parameter_invalid` y `param`.
   `internal_transfer`, `card_settlement`. `null` si todavía no se clasificó o
   no se identificó.
 
+### Movimientos de una tarjeta de crédito
+
+Una tarjeta es una cuenta más de [`/bank-accounts/`](https://docs.tupana.ai/api-reference/v2/bank-accounts/list)
+(`type: credit`, `subtype: credit_card`) y sus movimientos también salen acá,
+con la misma forma: cada compra es un movimiento `outbound` y cada pago a la
+tarjeta uno `inbound`. Además traen el bloque `card` con los últimos 4 dígitos,
+el comercio y las cuotas cuando las hay (`{"number": 3, "total": 6}`).
+`counterparty`, `category` y `balance_after` vienen en `null`.
+
+Filtran igual (`since`, `until`, `direction`, `search`). El detalle propio de
+la tarjeta (estado de cada movimiento, a qué estado de cuenta pertenece, monto
+en la moneda original) está en [`/card-movements/`](https://docs.tupana.ai/api-reference/v2/card-movements/list).
+
 > **Info:** Acá no hay nada de documentos tributarios ni de conciliación: ni facturas
 asociadas, ni estado contable. La API bancaria habla de dinero.
 
@@ -15013,15 +15029,17 @@ Todos son opcionales y se combinan entre sí:
 - `date_gte` y `date_lte`: rango de días de emisión (`YYYY-MM-DD`), ambos inclusive. Puede cruzar meses.
 - `period`: un período tributario completo (`YYYYMM`). Equivale al mes calendario de la fecha.
 - `dte_type_code`: uno o más tipos de documento, separados por coma.
+- `group_by=channel`: una fila por canal en vez de una por tipo de documento (ver abajo).
 
 Sin filtros, devuelve todos los días disponibles de la empresa, del más antiguo al más reciente, paginados.
 
 ### Cómo leerlo
 
 - **Solo vienen los días con documentos.** Un día sin boletas no trae fila.
-- **Una fila por día, tipo de documento y canal.** `channel_code` es el canal de la transacción que informa el SII. Si un día trae más de una fila para el mismo tipo, súmalas para obtener el total del día.
+- **Una fila por día y tipo de documento.** Los totales ya vienen sumados. Si el SII informa el mismo tipo en más de un canal de transacción, el detalle va en `channels`: una entrada por `channel_code` con sus propios montos.
+- **Una fila por canal, si la necesitas.** Con `group_by=channel` vuelve una fila por día, tipo y canal, con `channel_code` en cada fila y sin `channels`.
 - **La suma del mes calza con el resumen.** Los días de un tipo de documento suman la línea de ese tipo en `book-summaries` para el mismo período.
-- **Las filas no tienen `id`.** Se reemplazan en cada sincronización, porque el SII puede corregir días ya informados. Guárdalas por `(date, dte_type_code, channel_code)` y elimina los días del rango consultado que dejen de venir.
+- **Las filas no tienen `id`.** Se reemplazan en cada sincronización, porque el SII puede corregir días ya informados. Guárdalas por `(date, dte_type_code)` (o `(date, dte_type_code, channel_code)` con `group_by=channel`) y elimina los días del rango consultado que dejen de venir.
 - **No aplica al libro de compras.** El desglose existe solo para las ventas de la empresa.
 
 ### Habilitación
@@ -18102,6 +18120,7 @@ Parámetros:
 - `date_gte` (query, string (date)): Devuelve los días desde esta fecha, inclusive. Formato YYYY-MM-DD.
 - `date_lte` (query, string (date)): Devuelve los días hasta esta fecha, inclusive. Formato YYYY-MM-DD.
 - `dte_type_code` (query, string): Filtra por tipo de documento SII, separados por coma: `39` (boleta electrónica), `41` (boleta exenta electrónica), `48` (comprobante de pago electrónico). Si se omite, devuelve todos.
+- `group_by` (query, string; valores: `channel`): `channel`: una fila por día, tipo de documento y canal (con `channel_code`), en vez de una fila por día y tipo con el detalle en `channels`.
 - `page` (query, integer): Página (desde 1).
 - `page_size` (query, integer): Filas por página. Por defecto 25, máximo 100.
 
@@ -19416,13 +19435,20 @@ Tipo: object
 - `period` (string; ej: `202610`): Período tributario YYYYMM
 - `date` (string (date); ej: `2026-10-14`): Día de emisión de los documentos
 - `dte_type_code` (integer; valores: `39`, `41`, `48`; ej: `39`): Tipo de documento SII: 39 boleta electrónica, 41 boleta exenta electrónica, 48 comprobante de pago electrónico
-- `channel_code` (integer; ej: `9`): Canal de la transacción tal como lo informa el SII. Un mismo día puede traer una fila por canal: súmalas para obtener el total del día.
+- `channel_code` (integer; ej: `9`): Canal de la transacción que informa el SII. Solo con `group_by=channel`.
 - `total_docs` (integer; ej: `12`): Cantidad de documentos emitidos ese día
 - `net_amount` (integer; ej: `84034`): Monto neto del día
 - `exempt_amount` (integer; ej: `0`): Monto exento del día
 - `vat_amount` (integer; ej: `15966`): IVA del día
 - `total_amount` (integer; ej: `100000`): Monto total del día
 - `synced_at` (string (date-time)): Fecha y hora en que Tupana leyó este día desde el SII
+- `channels` (array de object): Detalle por canal de transacción del SII que suma la fila. No viene con `group_by=channel`.
+  - `channel_code` (integer)
+  - `total_docs` (integer; ej: `12`): Cantidad de documentos emitidos ese día
+  - `net_amount` (integer; ej: `84034`): Monto neto del día
+  - `exempt_amount` (integer; ej: `0`): Monto exento del día
+  - `vat_amount` (integer; ej: `15966`): IVA del día
+  - `total_amount` (integer; ej: `100000`): Monto total del día
 
 #### `CessionListItem`
 
