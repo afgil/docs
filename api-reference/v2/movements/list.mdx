@@ -82,6 +82,19 @@ Un valor inválido responde `400` con `code: parameter_invalid` y `param`.
   `internal_transfer`, `card_settlement`. `null` si todavía no se clasificó o
   no se identificó.
 
+## Movimientos de una tarjeta de crédito
+
+Una tarjeta es una cuenta más de [`/bank-accounts/`](/api-reference/v2/bank-accounts/list)
+(`type: credit`, `subtype: credit_card`) y sus movimientos también salen acá,
+con la misma forma: cada compra es un movimiento `outbound` y cada pago a la
+tarjeta uno `inbound`. Además traen el bloque `card` con los últimos 4 dígitos,
+el comercio y las cuotas cuando las hay (`{"number": 3, "total": 6}`).
+`counterparty`, `category` y `balance_after` vienen en `null`.
+
+Filtran igual (`since`, `until`, `direction`, `search`). El detalle propio de
+la tarjeta (estado de cada movimiento, a qué estado de cuenta pertenece, monto
+en la moneda original) está en [`/card-movements/`](/api-reference/v2/card-movements/list).
+
 <Info>
 Acá no hay nada de documentos tributarios ni de conciliación: ni facturas
 asociadas, ni estado contable. La API bancaria habla de dinero.

@@ -5857,6 +5857,18 @@
             }
           },
           {
+            "name": "group_by",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "channel"
+              ]
+            },
+            "description": "`channel`: una fila por día, tipo de documento y canal (con `channel_code`), en vez de una fila por día y tipo con el detalle en `channels`."
+          },
+          {
             "name": "page",
             "in": "query",
             "required": false,
@@ -9669,7 +9681,7 @@
           },
           "channel_code": {
             "type": "integer",
-            "description": "Canal de la transacción tal como lo informa el SII. Un mismo día puede traer una fila por canal: súmalas para obtener el total del día.",
+            "description": "Canal de la transacción que informa el SII. Solo con `group_by=channel`.",
             "example": 9
           },
           "total_docs": {
@@ -9701,6 +9713,43 @@
             "type": "string",
             "format": "date-time",
             "description": "Fecha y hora en que Tupana leyó este día desde el SII"
+          },
+          "channels": {
+            "type": "array",
+            "description": "Detalle por canal de transacción del SII que suma la fila. No viene con `group_by=channel`.",
+            "items": {
+              "type": "object",
+              "properties": {
+                "channel_code": {
+                  "type": "integer"
+                },
+                "total_docs": {
+                  "type": "integer",
+                  "description": "Cantidad de documentos emitidos ese día",
+                  "example": 12
+                },
+                "net_amount": {
+                  "type": "integer",
+                  "description": "Monto neto del día",
+                  "example": 84034
+                },
+                "exempt_amount": {
+                  "type": "integer",
+                  "description": "Monto exento del día",
+                  "example": 0
+                },
+                "vat_amount": {
+                  "type": "integer",
+                  "description": "IVA del día",
+                  "example": 15966
+                },
+                "total_amount": {
+                  "type": "integer",
+                  "description": "Monto total del día",
+                  "example": 100000
+                }
+              }
+            }
           }
         }
       },
