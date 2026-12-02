@@ -8,6 +8,11 @@ rss: true
 
 Aquí registramos cada cambio de la API de Tupana que se nota desde tu integración: endpoints nuevos, campos, eventos de webhook, tipos de documento, límites y cambios de comportamiento. Las fechas son las de salida a producción. Suscríbete por RSS para enterarte de cada novedad.
 
+<Update label="2 de diciembre de 2026" description="Tarjetas y desglose diario de boletas">
+  - [`GET /v2/bank-accounts/{id}/movements/`](/api-reference/v2/movements/list#movimientos-de-una-tarjeta-de-cr%C3%A9dito) ahora devuelve los movimientos de una tarjeta de crédito leída desde el banco, con la misma forma que los de cualquier cuenta y el bloque `card`. Antes venía vacío y había que pedirlos en `/v2/card-movements/`, que se mantiene igual.
+  - [`GET /v2/book-daily-summaries/`](/api-reference/v2/book-daily-summaries/list) entrega **una fila por día y tipo de documento**, con los totales ya sumados y el detalle por canal en `channels`. Ya no hay que sumar las filas de un mismo día. Para seguir recibiendo una fila por canal, usa `group_by=channel`.
+</Update>
+
 <Update label="2 de diciembre de 2026" description="Correo automático por documento">
   - Nuevo campo [`email_delivery`](/api-reference/v2/documents/batch) al crear documentos (`POST /v1/documents/batch/` y `POST /v2/documents/batch/`): `{"to": [...], "cc": [...]}` con los destinatarios del correo automático de ese documento. Si lo envías, el correo sale solo a esas direcciones, sin los contactos guardados del receptor, y no se agregan a los contactos del cliente. Las copias configuradas por la empresa se mantienen. Vuelve en la respuesta del batch.
   - Sin `email_delivery` nada cambia: el correo automático sigue saliendo a los contactos guardados del receptor.
