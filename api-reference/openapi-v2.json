@@ -6420,7 +6420,7 @@
               "type": "string",
               "format": "date"
             },
-            "description": "Desde esta `transaction_date`, inclusive."
+            "description": "Desde esta fecha, inclusive, sobre el campo que indique `date_field` (por defecto `transaction_date`)."
           },
           {
             "name": "until",
@@ -6430,7 +6430,21 @@
               "type": "string",
               "format": "date"
             },
-            "description": "Hasta esta `transaction_date`, inclusive."
+            "description": "Hasta esta fecha, inclusive, sobre el campo que indique `date_field` (por defecto `transaction_date`)."
+          },
+          {
+            "name": "date_field",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "transaction_date",
+                "post_date"
+              ],
+              "default": "transaction_date"
+            },
+            "description": "Fecha sobre la que corren `since` y `until`: `transaction_date` (cuándo se hizo la operación) o `post_date` (la fecha contable, la de la cartola). Un movimiento sin la fecha elegida (p. ej. un pendiente sin `post_date`) cuenta por la otra."
           },
           {
             "name": "direction",
@@ -6650,7 +6664,7 @@
               "type": "string",
               "format": "date"
             },
-            "description": "Desde esta `transaction_date`, inclusive."
+            "description": "Desde esta fecha, inclusive, sobre el campo que indique `date_field` (por defecto `transaction_date`)."
           },
           {
             "name": "until",
@@ -6660,7 +6674,21 @@
               "type": "string",
               "format": "date"
             },
-            "description": "Hasta esta `transaction_date`, inclusive."
+            "description": "Hasta esta fecha, inclusive, sobre el campo que indique `date_field` (por defecto `transaction_date`)."
+          },
+          {
+            "name": "date_field",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "transaction_date",
+                "post_date"
+              ],
+              "default": "transaction_date"
+            },
+            "description": "Fecha sobre la que corren `since` y `until`: `transaction_date` (cuándo se hizo la operación) o `post_date` (la fecha contable, la de la cartola). Un movimiento sin la fecha elegida (p. ej. un pendiente sin `post_date`) cuenta por la otra."
           },
           {
             "name": "direction",
@@ -7635,7 +7663,7 @@
             "name": "since",
             "in": "query",
             "required": false,
-            "description": "Desde esta `transaction_date`, inclusive.",
+            "description": "Desde esta fecha, inclusive, sobre el campo que indique `date_field` (por defecto `transaction_date`).",
             "schema": {
               "type": "string",
               "format": "date"
@@ -7645,11 +7673,25 @@
             "name": "until",
             "in": "query",
             "required": false,
-            "description": "Hasta esta `transaction_date`, inclusive.",
+            "description": "Hasta esta fecha, inclusive, sobre el campo que indique `date_field` (por defecto `transaction_date`).",
             "schema": {
               "type": "string",
               "format": "date"
             }
+          },
+          {
+            "name": "date_field",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "enum": [
+                "transaction_date",
+                "post_date"
+              ],
+              "default": "transaction_date"
+            },
+            "description": "Fecha sobre la que corren `since` y `until`: `transaction_date` (cuándo se hizo la operación) o `post_date` (la fecha contable, la de la cartola). Un movimiento sin la fecha elegida (p. ej. un pendiente sin `post_date`) cuenta por la otra."
           },
           {
             "name": "kind",

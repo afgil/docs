@@ -36,6 +36,6 @@ curl "https://api.tupana.ai/v2/movements/?company_id=ment_3672486436546233854&si
 
 - `company_id` es obligatorio; `account_id` acota a una cuenta.
 - `search` busca en la glosa, el RUT y la razón social de la contraparte.
-- Acepta los mismos filtros que el [listado por cuenta](/api-reference/v2/movements/list): `since`, `until`, `direction`, `status`, `min_amount` y `max_amount`.
+- Acepta los mismos filtros que el [listado por cuenta](/api-reference/v2/movements/list): `since`, `until`, `date_field`, `direction`, `status`, `min_amount` y `max_amount`.
 - `counterparty.name` es la razón social del maestro de entidades de Tupana. Si la contraparte no está en el maestro, es el nombre que trae el banco.
 - Para mantener una copia al día sin releer rangos, usa [`GET /v2/movements/sync/`](/api-reference/v2/movements/sync).
