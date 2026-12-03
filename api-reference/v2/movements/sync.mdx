@@ -23,7 +23,7 @@ curl "https://api.tupana.ai/v2/movements/sync/?cursor=Yzo0ODEyOjE3NjE2ODk..." \
   "added": [ { "id": "move_Qm8102938475612", "status": "posted", "...": "..." } ],
   "modified": [ { "id": "move_Qm8102938475001", "category": "customer_payment", "...": "..." } ],
   "removed": [
-    { "id": "move_Qm8102938474990", "account_id": "bacc_7Hk2938475610293", "removed_at": "2026-10-28T09:12:03Z" }
+    { "id": "move_Qm8102938474990", "account_id": "bacc_7Hk2938475610293", "removed_at": "2026-10-28T09:12:03Z", "replaced_by_id": "move_Lp3391827465501" }
   ],
   "next_cursor": "Yzo0ODEzOjE3NjE2ODk...",
   "has_more": false,
@@ -37,8 +37,11 @@ curl "https://api.tupana.ai/v2/movements/sync/?cursor=Yzo0ODEyOjE3NjE2ODk..." \
 - `modified`: movimientos que cambiaron algo visible después de creados: una
   pendiente que se posteó, una contraparte que se resolvió, una categoría nueva.
   Vienen completos; reemplaza tu copia.
-- `removed`: movimientos que el banco retiró o que fueron reemplazados por una
-  posteada (`posted_movement_id` en el detalle). Solo `id`, `account_id` y `removed_at`.
+- `removed`: movimientos que el banco retiró o que fueron reemplazados por otro
+  (una pendiente que se posteó con un id nuevo, o un duplicado que retiramos).
+  Solo `id`, `account_id`, `removed_at` y `replaced_by_id`: el movimiento que
+  quedó en su lugar, o `null` si ninguno lo reemplazó. Si tenías algo vinculado
+  al retirado (una conciliación, una etiqueta), pásalo al de `replaced_by_id`.
 
 Un movimiento aparece **una vez por página**: si en el mismo tramo se creó y se
 modificó, viene en `added`; si se retiró, solo en `removed`.
