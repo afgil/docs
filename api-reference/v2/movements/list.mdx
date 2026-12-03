@@ -49,10 +49,15 @@ Una cuenta de otra empresa responde `404`.
 
 | Parámetro | Qué hace |
 | --- | --- |
-| `since`, `until` | Rango de `transaction_date`, inclusivo, `YYYY-MM-DD`. |
+| `since`, `until` | Rango de fechas, inclusivo, `YYYY-MM-DD`, sobre el campo que diga `date_field`. |
+| `date_field` | `transaction_date` (por defecto): cuándo se hizo la operación. `post_date`: la fecha contable, la que trae la cartola. Un movimiento sin la fecha elegida (un pendiente no tiene `post_date`) cuenta por la otra. |
 | `direction` | `inbound` (entra dinero) o `outbound` (sale). |
 | `status` | `pending` o `posted`. |
 | `min_amount`, `max_amount` | Sobre el monto sin signo. |
+
+Para cuadrar con la cartola del banco, filtra con `date_field=post_date`: una
+transferencia hecha el sábado se contabiliza el lunes, y por `transaction_date`
+queda en otro día (o en otro mes, si cae a fin de mes).
 
 Un valor inválido responde `400` con `code: parameter_invalid` y `param`.
 `page` y `page_size` (tope 200) paginan; `?fields=` recorta los campos.

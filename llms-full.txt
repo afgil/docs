@@ -12678,7 +12678,7 @@ curl "https://api.tupana.ai/v2/movements/?company_id=ment_3672486436546233854&si
 
 - `company_id` es obligatorio; `account_id` acota a una cuenta.
 - `search` busca en la glosa, el RUT y la razón social de la contraparte.
-- Acepta los mismos filtros que el [listado por cuenta](https://docs.tupana.ai/api-reference/v2/movements/list): `since`, `until`, `direction`, `status`, `min_amount` y `max_amount`.
+- Acepta los mismos filtros que el [listado por cuenta](https://docs.tupana.ai/api-reference/v2/movements/list): `since`, `until`, `date_field`, `direction`, `status`, `min_amount` y `max_amount`.
 - `counterparty.name` es la razón social del maestro de entidades de Tupana. Si la contraparte no está en el maestro, es el nombre que trae el banco.
 - Para mantener una copia al día sin releer rangos, usa [`GET /v2/movements/sync/`](https://docs.tupana.ai/api-reference/v2/movements/sync).
 
@@ -12736,10 +12736,15 @@ Una cuenta de otra empresa responde `404`.
 
 | Parámetro | Qué hace |
 | --- | --- |
-| `since`, `until` | Rango de `transaction_date`, inclusivo, `YYYY-MM-DD`. |
+| `since`, `until` | Rango de fechas, inclusivo, `YYYY-MM-DD`, sobre el campo que diga `date_field`. |
+| `date_field` | `transaction_date` (por defecto): cuándo se hizo la operación. `post_date`: la fecha contable, la que trae la cartola. Un movimiento sin la fecha elegida (un pendiente no tiene `post_date`) cuenta por la otra. |
 | `direction` | `inbound` (entra dinero) o `outbound` (sale). |
 | `status` | `pending` o `posted`. |
 | `min_amount`, `max_amount` | Sobre el monto sin signo. |
+
+Para cuadrar con la cartola del banco, filtra con `date_field=post_date`: una
+transferencia hecha el sábado se contabiliza el lunes, y por `transaction_date`
+queda en otro día (o en otro mes, si cae a fin de mes).
 
 Un valor inválido responde `400` con `code: parameter_invalid` y `param`.
 `page` y `page_size` (tope 200) paginan; `?fields=` recorta los campos.
@@ -13288,7 +13293,8 @@ Una empresa o una cuenta que no es de tu integración responde `404`.
 | `account_id` | Acota a una tarjeta (`bacc_…`). |
 | `state` | Uno o más estados separados por coma: `pending`, `posted`, `billed`, `missing`, `reversed`. |
 | `include` | Suma los estados que por defecto no salen: `superseded`, `dropped` o `superseded,dropped`. |
-| `since`, `until` | Rango de `transaction_date`, inclusivo, `YYYY-MM-DD`. |
+| `since`, `until` | Rango de fechas, inclusivo, `YYYY-MM-DD`, sobre el campo que diga `date_field`. |
+| `date_field` | `transaction_date` (por defecto): cuándo se hizo la operación. `post_date`: la fecha contable, la que trae la cartola. Un movimiento sin la fecha elegida (un pendiente no tiene `post_date`) cuenta por la otra. |
 | `kind` | `purchase`, `installment`, `payment`, `refund`, `fee`, `interest`, `tax`, `advance` u `other`. |
 
 Sin `state` ni `include`, la lista trae solo los movimientos **vigentes**:
@@ -18236,8 +18242,9 @@ URL completa: `GET https://api.tupana.ai/v2/bank-accounts/{account_id}/movements
 Parámetros:
 
 - `account_id` (path, string; requerido)
-- `since` (query, string (date)): Desde esta `transaction_date`, inclusive.
-- `until` (query, string (date)): Hasta esta `transaction_date`, inclusive.
+- `since` (query, string (date)): Desde esta fecha, inclusive, sobre el campo que indique `date_field` (por defecto `transaction_date`).
+- `until` (query, string (date)): Hasta esta fecha, inclusive, sobre el campo que indique `date_field` (por defecto `transaction_date`).
+- `date_field` (query, string; valores: `transaction_date`, `post_date`; default: `"transaction_date"`): Fecha sobre la que corren `since` y `until`: `transaction_date` (cuándo se hizo la operación) o `post_date` (la fecha contable, la de la cartola). Un movimiento sin la fecha elegida (p. ej. un pendiente sin `post_date`) cuenta por la otra.
 - `direction` (query, string; valores: `inbound`, `outbound`)
 - `status` (query, string; valores: `pending`, `posted`)
 - `min_amount` (query, number): Sobre el monto sin signo.
@@ -18283,8 +18290,9 @@ Parámetros:
 - `company_id` (query, string; requerido): Tupana ID de la empresa (ment_…).
 - `account_id` (query, string): Acota a una cuenta (bacc_…).
 - `search` (query, string): Busca en la glosa, el RUT y la razón social de la contraparte.
-- `since` (query, string (date)): Desde esta `transaction_date`, inclusive.
-- `until` (query, string (date)): Hasta esta `transaction_date`, inclusive.
+- `since` (query, string (date)): Desde esta fecha, inclusive, sobre el campo que indique `date_field` (por defecto `transaction_date`).
+- `until` (query, string (date)): Hasta esta fecha, inclusive, sobre el campo que indique `date_field` (por defecto `transaction_date`).
+- `date_field` (query, string; valores: `transaction_date`, `post_date`; default: `"transaction_date"`): Fecha sobre la que corren `since` y `until`: `transaction_date` (cuándo se hizo la operación) o `post_date` (la fecha contable, la de la cartola). Un movimiento sin la fecha elegida (p. ej. un pendiente sin `post_date`) cuenta por la otra.
 - `direction` (query, string; valores: `inbound`, `outbound`)
 - `status` (query, string; valores: `pending`, `posted`)
 - `min_amount` (query, number): Sobre el monto sin signo.
@@ -18606,8 +18614,9 @@ Parámetros:
 - `account_id` (query, string): Acota a una tarjeta (`bacc_…`).
 - `state` (query, string): Uno o más estados separados por coma (`posted,billed`).
 - `include` (query, string): Suma estados que por defecto no salen: `superseded`, `dropped` o ambos separados por coma.
-- `since` (query, string (date)): Desde esta `transaction_date`, inclusive.
-- `until` (query, string (date)): Hasta esta `transaction_date`, inclusive.
+- `since` (query, string (date)): Desde esta fecha, inclusive, sobre el campo que indique `date_field` (por defecto `transaction_date`).
+- `until` (query, string (date)): Hasta esta fecha, inclusive, sobre el campo que indique `date_field` (por defecto `transaction_date`).
+- `date_field` (query, string; valores: `transaction_date`, `post_date`; default: `"transaction_date"`): Fecha sobre la que corren `since` y `until`: `transaction_date` (cuándo se hizo la operación) o `post_date` (la fecha contable, la de la cartola). Un movimiento sin la fecha elegida (p. ej. un pendiente sin `post_date`) cuenta por la otra.
 - `kind` (query, string; valores: `purchase`, `installment`, `payment`, `refund`, `fee`, `interest`, `tax`, `advance`, `other`): Tipo de movimiento.
 - `page` (query, integer; default: `1`)
 - `page_size` (query, integer; default: `50`)
