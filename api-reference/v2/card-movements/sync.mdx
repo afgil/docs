@@ -54,7 +54,7 @@ curl "https://api.tupana.ai/v2/card-movements/sync/?cursor=Yzo5MTIzOjE3NjE0NjQ..
     { "id": "cmov_Vx4810293847561", "state": "billed", "amount": "-41500.00", "...": "..." }
   ],
   "removed": [
-    { "id": "cmov_Vx4810293847502", "account_id": "bacc_Tc5520193847261", "removed_at": "2026-10-28T09:12:03Z" }
+    { "id": "cmov_Vx4810293847502", "account_id": "bacc_Tc5520193847261", "state": "superseded", "removed_at": "2026-10-28T09:12:03Z", "replaced_by_id": "cmov_Hd7718203948571" }
   ],
   "next_cursor": "Yzo5MTI0OjE3NjE2ODk...",
   "has_more": false,
@@ -69,9 +69,10 @@ curl "https://api.tupana.ai/v2/card-movements/sync/?cursor=Yzo5MTIzOjE3NjE0NjQ..
   cambiaron de monto o de glosa, quedaron `missing`, volvieron (`restored`) o
   quedaron `reversed`. Vienen completos; reemplaza tu copia.
 - `removed`: movimientos que pasaron a `dropped` o `superseded`. Solo `id`,
-  `account_id` y `removed_at`. Siguen consultables por id con su
-  [historia](/api-reference/v2/card-movements/events); en un `superseded`,
-  `superseded_by_id` apunta al que lo reemplazó.
+  `account_id`, `state`, `removed_at` y `replaced_by_id`: en un `superseded`,
+  el movimiento que lo reemplazó (el mismo `superseded_by_id` del detalle); en
+  un `dropped`, `null`. Siguen consultables por id con su
+  [historia](/api-reference/v2/card-movements/events).
 
 Un movimiento aparece **una vez por página**: si en el mismo tramo se creó y se
 modificó, viene en `added`; si se retiró, solo en `removed`.
