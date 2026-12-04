@@ -26,12 +26,14 @@ curl "https://api.tupana.ai/v2/bank-accounts/bacc_7Hk2938475610293/movements/?si
       "transaction_date": "2026-10-24",
       "post_date": "2026-10-25",
       "description": "TRANSFERENCIA DE COMERCIAL ANDINA SPA",
+      "comment": "Factura 6305",
       "balance_after": null,
       "counterparty": {
         "tax_id": "76.543.169-7",
         "name": "Comercial Andina SpA",
         "institution": { "code": "cl_banco_de_chile", "name": "Banco de Chile" },
-        "account_number_mask": "0912"
+        "account_number_mask": "0912",
+        "email": "pagos@comercialandina.cl"
       },
       "category": "customer_payment"
     }
@@ -74,6 +76,9 @@ Un valor inválido responde `400` con `code: parameter_invalid` y `param`.
   pendiente con la posteada que la reemplazó cuando llegue la sincronización
   por cursor; hoy viene `null`, igual que `balance_after`.
 - `description` es la glosa tal cual la entrega el banco. No la normalizamos.
+- `comment` es lo que escribió quien hizo la transferencia (por ejemplo
+  «Factura 6305»), tal cual lo entrega el banco. Viene `null` si el banco no lo
+  informa o la transferencia no traía comentario.
 
 ## Lo que Tupana agrega
 
@@ -82,6 +87,8 @@ Un valor inválido responde `400` con `code: parameter_invalid` y `param`.
   enmascarada de quien pagó o cobró, con el dato estructurado del banco o, si
   no viene, con lo que dice la glosa. `null` cuando no hay nada que resolver.
   El número de cuenta de la contraparte completo nunca sale.
+  `counterparty.email` es el correo de la contraparte cuando el banco lo
+  informa con la transferencia; si no, `null`.
 - `category`: qué es el dinero según la clasificación de Tupana:
   `customer_payment`, `supplier_payment`, `payroll`, `taxes`, `bank_fees`,
   `internal_transfer`, `card_settlement`. `null` si todavía no se clasificó o
