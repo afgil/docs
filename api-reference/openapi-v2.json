@@ -13741,6 +13741,12 @@
             "nullable": true,
             "example": "0912",
             "description": "Últimos 4 dígitos. El número completo nunca sale."
+          },
+          "email": {
+            "type": "string",
+            "nullable": true,
+            "example": "pagos@comercialandina.cl",
+            "description": "Correo de la contraparte, cuando el banco lo informa con la transferencia. `null` si no viene."
           }
         }
       },
@@ -13801,6 +13807,12 @@
           "description": {
             "type": "string",
             "description": "La glosa tal cual la entrega el banco."
+          },
+          "comment": {
+            "type": "string",
+            "nullable": true,
+            "example": "Factura 6305",
+            "description": "Lo que escribió quien hizo la transferencia (el comentario o mensaje), tal cual lo entrega el banco. `null` si el banco no lo informa o la transferencia no lo trae."
           },
           "balance_after": {
             "type": "number",
