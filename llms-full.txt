@@ -12713,12 +12713,14 @@ curl "https://api.tupana.ai/v2/bank-accounts/bacc_7Hk2938475610293/movements/?si
       "transaction_date": "2026-10-24",
       "post_date": "2026-10-25",
       "description": "TRANSFERENCIA DE COMERCIAL ANDINA SPA",
+      "comment": "Factura 6305",
       "balance_after": null,
       "counterparty": {
         "tax_id": "76.543.169-7",
         "name": "Comercial Andina SpA",
         "institution": { "code": "cl_banco_de_chile", "name": "Banco de Chile" },
-        "account_number_mask": "0912"
+        "account_number_mask": "0912",
+        "email": "pagos@comercialandina.cl"
       },
       "category": "customer_payment"
     }
@@ -12761,6 +12763,9 @@ Un valor inválido responde `400` con `code: parameter_invalid` y `param`.
   pendiente con la posteada que la reemplazó cuando llegue la sincronización
   por cursor; hoy viene `null`, igual que `balance_after`.
 - `description` es la glosa tal cual la entrega el banco. No la normalizamos.
+- `comment` es lo que escribió quien hizo la transferencia (por ejemplo
+  «Factura 6305»), tal cual lo entrega el banco. Viene `null` si el banco no lo
+  informa o la transferencia no traía comentario.
 
 ### Lo que Tupana agrega
 
@@ -12769,6 +12774,8 @@ Un valor inválido responde `400` con `code: parameter_invalid` y `param`.
   enmascarada de quien pagó o cobró, con el dato estructurado del banco o, si
   no viene, con lo que dice la glosa. `null` cuando no hay nada que resolver.
   El número de cuenta de la contraparte completo nunca sale.
+  `counterparty.email` es el correo de la contraparte cuando el banco lo
+  informa con la transferencia; si no, `null`.
 - `category`: qué es el dinero según la clasificación de Tupana:
   `customer_payment`, `supplier_payment`, `payroll`, `taxes`, `bank_fees`,
   `internal_transfer`, `card_settlement`. `null` si todavía no se clasificó o
@@ -20355,6 +20362,7 @@ Tipo: object, nullable
   - `code` (string; ej: `cl_banco_de_chile`)
   - `name` (string; ej: `Banco de Chile`)
 - `account_number_mask` (string, nullable; ej: `0912`): Últimos 4 dígitos. El número completo nunca sale.
+- `email` (string, nullable; ej: `pagos@comercialandina.cl`): Correo de la contraparte, cuando el banco lo informa con la transferencia. `null` si no viene.
 
 #### `Movement`
 
@@ -20371,6 +20379,7 @@ Tipo: object
 - `transaction_date` (string (date), nullable)
 - `post_date` (string (date), nullable)
 - `description` (string): La glosa tal cual la entrega el banco.
+- `comment` (string, nullable; ej: `Factura 6305`): Lo que escribió quien hizo la transferencia (el comentario o mensaje), tal cual lo entrega el banco. `null` si el banco no lo informa o la transferencia no lo trae.
 - `balance_after` (number, nullable): Saldo de la cuenta tras el movimiento, cuando la fuente lo entrega (cartolas). Misma unidad que amount.
 - `counterparty` (`Counterparty`)
 - `category` (string, nullable; valores: `customer_payment`, `supplier_payment`, `payroll`, `taxes`, `bank_fees`, `internal_transfer`, `card_settlement`): Clasificación Tupana del movimiento. `null` si no se clasificó o no se identificó.
