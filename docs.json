@@ -76,6 +76,7 @@
                   "user-guide/export-sale-modes",
                   "user-guide/transport-codes",
                   "user-guide/vat-withholding-codes",
+                  "user-guide/additional-taxes",
                   "user-guide/webhooks"
                 ]
               },
@@ -545,6 +546,7 @@
                   "user-guide/export-sale-modes",
                   "user-guide/transport-codes",
                   "user-guide/vat-withholding-codes",
+                  "user-guide/additional-taxes",
                   "user-guide/webhooks"
                 ]
               }

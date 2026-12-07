@@ -172,7 +172,8 @@ Lista de productos/servicios del documento. Cada elemento contiene:
 - `item_type_code` (String): Código del tipo de ítem
 - `unit` (String): Unidad de medida
 - `discount_percent` (Number): Porcentaje de descuento
-- `other_tax` (Number): Otros impuestos
+- `other_tax` (Number): No se emite; debe ir vacío o en `0` (otro valor en una factura, boleta o sus notas responde `422`). Para un impuesto adicional usa `additional_tax_code`.
+- `additional_tax_code` (String): Código SII del impuesto adicional (ILA) de la línea, p. ej. `"25"` para vinos. Solo factura 33 y sus notas. Ver [Impuestos adicionales](/user-guide/additional-taxes).
 
 **references (Array):**
 Referencias a otros documentos (solo para notas de crédito). Cada elemento contiene:
@@ -718,6 +719,12 @@ Sin este campo, `vat_withheld: true` retiene **todo** el IVA (código `15`), com
 Con retención parcial el comprador retiene solo la tasa del rubro y el resto del IVA lo paga el vendedor: `total_amount` = neto + IVA no retenido (con berries al 14%: neto $100.000 → total $105.000). Aplica también a las notas de crédito y débito sobre una factura de compra, que deben enviar el mismo código en sus líneas. Funciona con el facturador de mercado y con el facturador gratuito del SII.
 
 **La tabla completa de productos, códigos, tasas y unidades está en [Códigos de retención de IVA](/user-guide/vat-withholding-codes).** Usar estos códigos requiere que el SII haya autorizado a la empresa como agente retenedor del producto; si no, el SII rechaza el documento.
+
+<a id="impuestos-adicionales-ila"></a>
+
+### Impuestos adicionales: ILA y art. 37 (`details[].additional_tax_code`)
+
+En una factura afecta (DTE 33) y sus notas, cada línea puede llevar el código SII de su impuesto adicional: `"23"` oro, joyas y pieles finas (15%), `"44"` tapices, casas rodantes, caviar y armas de aire (15%), `"24"` licores (31,5%), `"25"` vinos (20,5%), `"26"` cervezas y otras bebidas alcohólicas (20,5%), `"27"` bebidas analcohólicas (10%) o `"271"` bebidas azucaradas (18%). La tasa y el monto los calcula Tupana: el impuesto se suma a `total_amount` y queda en `document_total.other_taxes_amount` (12 botellas de vino a $4.000: neto $48.000 + IVA $9.120 + ILA $9.840 = $66.960). La boleta todavía no los admite. **Detalle, ejemplos y errores en [Impuestos adicionales](/user-guide/additional-taxes).**
 
 
 ## Guía de Despacho (DTE 52)

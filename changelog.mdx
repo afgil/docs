@@ -8,6 +8,13 @@ rss: true
 
 Aquí registramos cada cambio de la API de Tupana que se nota desde tu integración: endpoints nuevos, campos, eventos de webhook, tipos de documento, límites y cambios de comportamiento. Las fechas son las de salida a producción. Suscríbete por RSS para enterarte de cada novedad.
 
+<Update label="7 de diciembre de 2026" description="Impuestos adicionales en la factura">
+  - Nuevo campo [`details[].additional_tax_code`](/user-guide/additional-taxes) en `POST /v1/documents/batch/` y `POST /v2/documents/batch/`: el código SII del impuesto adicional de la línea: ILA de bebidas (`24`, `25`, `26`, `27`, `271`) y artículos suntuarios del art. 37 (`23`, `44`), los mismos que ofrece el portal del SII. Por ejemplo `"25"` para vinos. Solo factura afecta (33) y sus notas. Tupana calcula la tasa y el monto, lo suma al total y lo informa en el XML y el PDF.
+  - La respuesta y los webhooks traen `additional_tax_code` en cada línea y `document_total.other_taxes_amount` con el total de impuestos adicionales.
+  - **Cambio de comportamiento:** `other_tax` nunca se emitió. Ahora un valor distinto de `0` en una factura, boleta o sus notas responde `422` e indica usar `additional_tax_code`. La factura de compra (46) y sus notas no cambian.
+  - Un `additional_tax_code` en una boleta responde `422` por ahora. Ver [Boletas](/user-guide/additional-taxes#boletas).
+</Update>
+
 <Update label="2 de diciembre de 2026" description="Tarjetas y desglose diario de boletas">
   - [`GET /v2/bank-accounts/{id}/movements/`](/api-reference/v2/movements/list#movimientos-de-una-tarjeta-de-cr%C3%A9dito) ahora devuelve los movimientos de una tarjeta de crédito leída desde el banco, con la misma forma que los de cualquier cuenta y el bloque `card`. Antes venía vacío y había que pedirlos en `/v2/card-movements/`, que se mantiene igual.
   - [`GET /v2/book-daily-summaries/`](/api-reference/v2/book-daily-summaries/list) entrega **una fila por día y tipo de documento**, con los totales ya sumados y el detalle por canal en `channels`. Ya no hay que sumar las filas de un mismo día. Para seguir recibiendo una fila por canal, usa `group_by=channel`.

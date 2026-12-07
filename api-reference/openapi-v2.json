@@ -11100,7 +11100,7 @@
           "other_tax": {
             "type": "number",
             "format": "float",
-            "description": "Otros impuestos"
+            "description": "No se emite. Debe ir vacío o en 0 (otro valor en una factura, boleta o sus notas responde 422). Para un impuesto adicional (ILA) usa `additional_tax_code`."
           },
           "item_type_code": {
             "type": "integer",
@@ -11110,6 +11110,11 @@
             "type": "string",
             "description": "Solo factura de compra (DTE 46) y sus notas de crédito y débito. Código de retención de IVA (CodImpAdic) del producto con cambio de sujeto: el parcial del rubro (p. ej. `48`, berries al 14%) o el total (p. ej. `481`). Exige `item_type_code: \"CPCS\"`, un `item_code` de la tabla y la unidad del producto. Si no se envía, la línea retiene el IVA completo (código 15), como siempre. Requiere que el SII haya autorizado a la empresa como agente retenedor del producto. Ver [Códigos de retención de IVA](/user-guide/vat-withholding-codes).",
             "example": "48"
+          },
+          "additional_tax_code": {
+            "type": "string",
+            "description": "Solo factura afecta (DTE 33) y sus notas de crédito y débito. Código SII del impuesto adicional de la línea (CodImpAdic): `23` oro, joyas y pieles finas 15%, `44` tapices, casas rodantes, caviar y armas de aire 15%, `24` licores 31,5%, `25` vinos 20,5%, `26` cervezas y otras bebidas alcohólicas 20,5%, `27` bebidas analcohólicas 10%, `271` bebidas azucaradas 18%. La tasa y el monto los calcula Tupana y el impuesto se suma al total. No se admite en boletas ni en líneas exentas. Ver [Impuestos adicionales](/user-guide/additional-taxes).",
+            "example": "25"
           },
           "line_number": {
             "type": "integer",
@@ -11440,6 +11445,11 @@
                           "type": "number",
                           "nullable": true,
                           "description": "Monto exento: suma de las líneas con is_exempt en true. total_amount = net_amount + iva_amount + exempt_amount."
+                        },
+                        "other_taxes_amount": {
+                          "type": "number",
+                          "nullable": true,
+                          "description": "Impuestos adicionales (ILA y art. 37) de las líneas con additional_tax_code, ya sumados en total_amount. total_amount = net_amount + iva_amount + exempt_amount + other_taxes_amount. Ver [Impuestos adicionales](/user-guide/additional-taxes)."
                         },
                         "total_amount": {
                           "type": "number",
@@ -11830,6 +11840,11 @@
                     "type": "number",
                     "nullable": true,
                     "description": "Monto exento: suma de las líneas con is_exempt en true. total_amount = net_amount + iva_amount + exempt_amount."
+                  },
+                  "other_taxes_amount": {
+                    "type": "number",
+                    "nullable": true,
+                    "description": "Impuestos adicionales (ILA y art. 37) de las líneas con additional_tax_code, ya sumados en total_amount. total_amount = net_amount + iva_amount + exempt_amount + other_taxes_amount. Ver [Impuestos adicionales](/user-guide/additional-taxes)."
                   },
                   "total_amount": {
                     "type": "number",

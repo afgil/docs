@@ -1,0 +1,151 @@
+---
+title: 'Impuestos adicionales (ILA y Art. 37) en la factura de venta'
+sidebarTitle: 'Impuestos adicionales'
+description: 'Qué enviar en details[].additional_tax_code para emitir una factura (DTE 33) con impuestos adicionales: ILA de bebidas alcohólicas y analcohólicas (art. 42) y artículos suntuarios (art. 37). Códigos, tasas, cálculo del total, notas de crédito y boletas.'
+---
+
+# Impuestos adicionales en la factura de venta
+
+Algunas ventas pagan, además del IVA, un impuesto adicional que se calcula sobre el mismo neto:
+
+- El **Impuesto Adicional a las Bebidas Alcohólicas y Analcohólicas (ILA)** (art. 42 del DL 825). Por
+  ejemplo, el vino paga **20,5%**.
+- El **impuesto a los artículos suntuarios** (art. 37 del DL 825): oro, joyas y pieles finas;
+  alfombras y tapices finos, casas rodantes, caviar y armas de aire o gas comprimido. Paga **15%**.
+
+Son los siete impuestos que ofrece también el portal de facturación del SII.
+
+Con la API indicas el código SII del impuesto en cada línea de `details` que lo lleva:
+
+| Campo | Valor |
+|---|---|
+| `additional_tax_code` | El código SII del impuesto de la tabla de abajo, p. ej. `"25"` para vinos |
+
+**La tasa y el monto no se envían:** los calculamos a partir del código. El ILA queda en el XML
+(`CodImpAdic` en la línea y el bloque `ImptoReten` en los totales), se suma al total del documento y
+aparece en el PDF.
+
+## Códigos y tasas
+
+| `additional_tax_code` | Impuesto | Tasa |
+|---|---|---|
+| `"23"` | Art. 37 a), b) y c): artículos de oro, platino y marfil; joyas y piedras preciosas; pieles finas | 15% |
+| `"44"` | Art. 37 e), i) y l): alfombras y tapices finos, casas rodantes autopropulsadas, conservas de caviar y armas de aire o gas comprimido | 15% |
+| `"24"` | Licores, piscos, whisky, aguardientes y destilados (incluye vinos licorosos o aromatizados similares al vermouth) | 31,5% |
+| `"25"` | Vinos (incluye gasificados, espumosos o champaña, generosos o asoleados, chichas y sidras) | 20,5% |
+| `"26"` | Cervezas y otras bebidas alcohólicas | 20,5% |
+| `"27"` | Bebidas analcohólicas, energizantes o hipertónicas, jarabes y aguas minerales con colorante, sabor o edulcorante | 10% |
+| `"271"` | Bebidas analcohólicas con elevado contenido de azúcares (más de 15 g por 240 ml) | 18% |
+
+Fuente: arts. 37 y 42 del DL 825 (Ley sobre Impuesto a las Ventas y Servicios) y tabla de códigos
+de impuestos adicionales del formato DTE del SII (v2.5, cap. 4).
+
+## Dónde aplica
+
+- **Factura afecta (DTE 33).** Solo en líneas afectas: una línea con `is_exempt: true` no puede
+  llevar código.
+- **Notas de crédito y débito (DTE 61 / 56) que referencian una factura 33.** Envía en sus líneas el
+  mismo código que la factura original. La nota de crédito de anulación que crea Tupana lo copia sola.
+- Cada línea lleva como máximo un código. Las líneas sin código no pagan ILA, aunque estén en la
+  misma factura.
+- Es un campo **solo de la API**: no está en la plataforma web ni en el MCP.
+- Se emite con el **facturador de mercado**. Las empresas que emiten por el **facturador gratuito
+  del SII (MiPyme)** todavía no pueden: el documento no se emite y queda con el error, para que nunca
+  salga una factura sin el impuesto.
+
+<Warning>
+**No uses `other_tax` para esto.** `other_tax` nunca se emitió: un valor distinto de `0` en una
+factura, boleta o en sus notas se rechaza con `422` y te indica usar `additional_tax_code`.
+</Warning>
+
+## Boletas
+
+La boleta no informa impuestos adicionales por línea: su total "se calcula como Monto neto + IVA +
+Monto Exento" (*Formato Boletas Electrónicas*, v4.2). Por ahora un `additional_tax_code` en una
+boleta (DTE 39 / 41) se rechaza con `422`.
+
+- **Comerciante minorista que vende al consumidor final:** esa venta no está afecta al ILA (art. 43,
+  inciso final, DL 825). Emite la boleta como siempre.
+- **Importador, productor, elaborador, envasador o distribuidora que vende al consumidor final:** la
+  venta sí está afecta y el ILA debe ir separado del IVA, cosa que la boleta no permite. El SII
+  autoriza a estos contribuyentes a emitir, en su lugar, una **factura electrónica (DTE 33)** con el
+  impuesto, sin sanción, y con los datos de giro y dirección del comprador (**Oficio Ordinario
+  N° 2405, de 10 de agosto de 2022**, conclusiones 4 a 6).
+- **Art. 37 a), b) y c) (oro, joyas, pieles finas):** el formato de boleta los informa en un subtotal
+  informativo que no cambia los totales. Todavía no está disponible en la API.
+
+## Ejemplo: factura con vino y un servicio de despacho
+
+```json
+{
+  "documents": [
+    {
+      "dte_type": { "code": "33" },
+      "date_issued": "2026-12-07",
+      "document_issuer": { "rut": "76.111.111-1" },
+      "document_receiver": {
+        "rut": "77.123.456-9",
+        "business_name": "Distribuidora de Bebidas SpA",
+        "business_activity": "Venta al por mayor de bebidas",
+        "address": "Los Leones 100",
+        "district": "Providencia",
+        "city": "Santiago"
+      },
+      "details": [
+        {
+          "item_name": "Vino Cabernet Sauvignon 750 cc",
+          "quantity": 12,
+          "unit_price": 4000,
+          "additional_tax_code": "25"
+        },
+        {
+          "item_name": "Despacho",
+          "quantity": 1,
+          "unit_price": 10000
+        }
+      ]
+    }
+  ]
+}
+```
+
+Montos del documento:
+
+| Concepto | Monto |
+|---|---|
+| Neto | $58.000 |
+| IVA (19%) | $11.020 |
+| ILA vinos (código 25, 20,5% sobre $48.000) | $9.840 |
+| **Total** (neto + IVA + ILA) | **$78.860** |
+
+El ILA se calcula por código sobre la suma de los netos de sus líneas y se redondea al peso.
+
+## En la respuesta y en los webhooks
+
+- Cada línea de `details` trae su `additional_tax_code` (vacío o `null` si no tiene).
+- `document_total.other_taxes_amount` trae el total de impuestos adicionales del documento (ya
+  sumado en `total_amount`).
+
+## Errores de validación
+
+Se responden con `422` antes de crear el documento, bajo `documents.<posición>.<campo>` (no se
+emite nada ni se consume folio). Por ejemplo:
+
+```json
+{
+  "documents": {
+    "0": {
+      "additional_tax_code": ["Línea 1: additional_tax_code '99' no existe; los códigos admitidos son 23, 24, 25, 26, 27, 44, 271."]
+    }
+  }
+}
+```
+
+| Caso | Campo | Mensaje (ejemplo) |
+|---|---|---|
+| Código en una boleta | `additional_tax_code` | `La boleta no permite separar el impuesto adicional (ILA): su formato no lo contempla (SII, Oficio N° 2405 de 2022). Si debes recargarlo, emite una factura (33) con additional_tax_code.` |
+| Código en otro tipo de documento (34, 46, 52, 110…) o en una nota que no referencia una 33 | `additional_tax_code` | `additional_tax_code sólo aplica a la factura afecta (33) y a sus notas de crédito (61) y débito (56).` |
+| Código que no existe | `additional_tax_code` | `Línea 1: additional_tax_code '99' no existe; los códigos admitidos son 23, 24, 25, 26, 27, 44, 271.` |
+| Línea exenta con código | `is_exempt` | `Línea 1: ILA Vinos se calcula sobre el neto afecto: la línea no puede ser exenta.` |
+| Código junto con `vat_withholding_code` | `additional_tax_code` | `Línea 1: Una línea no puede llevar additional_tax_code y vat_withholding_code.` |
+| `other_tax` distinto de `0` | `other_tax` | `other_tax no se emite. Para un impuesto adicional (ILA) informa su código SII en additional_tax_code (por ejemplo 25 para vinos); la tasa y el monto los calculamos nosotros.` |
