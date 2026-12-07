@@ -12012,6 +12012,24 @@ con un bloque `card`:
 `installments` (cuotas) viene `null` hasta que la fuente lo entregue. En
 movimientos de cuentas que no son de crédito, `card` es `null`.
 
+### Tarjetas bimoneda (pesos y dólares)
+
+Una tarjeta con línea en **pesos** y línea en **dólares** es **dos cuentas** de
+crédito. Un cargo internacional se lee en **ambas**:
+
+- en la línea en **dólares**, como cargo **provisional en USD** (aún por facturar);
+- en la línea en **pesos**, como cargo **facturado en CLP**, cuando entra al
+  estado de cuenta.
+
+Es **el mismo cargo en dos monedas**: son dos movimientos distintos, con dos id
+distintos, en dos cuentas distintas, y **no se fusionan** entre líneas. El campo
+`currency` y la cuenta (`account_id`) distinguen una línea de la otra.
+
+> **Importante:** Para el **gasto total** no sumes las dos líneas: contarías el mismo cargo dos
+veces. Usa solo los movimientos **facturados** (`provisional: false`), o una
+sola línea por moneda. El cargo provisional en dólares y su facturado en pesos
+son el mismo consumo.
+
 ### De dónde sale el dato
 
 Hoy las tarjetas entran por **cartola en PDF** (o por la integración con el
