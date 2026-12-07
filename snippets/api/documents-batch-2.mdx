@@ -173,7 +173,7 @@ Lista de productos/servicios del documento. Cada elemento contiene:
 - `unit` (String): Unidad de medida
 - `discount_percent` (Number): Porcentaje de descuento
 - `other_tax` (Number): No se emite; debe ir vacío o en `0` (otro valor en una factura, boleta o sus notas responde `422`). Para un impuesto adicional usa `additional_tax_code`.
-- `additional_tax_code` (String): Código SII del impuesto adicional (ILA) de la línea, p. ej. `"25"` para vinos. Solo factura 33 y sus notas. Ver [Impuestos adicionales (ILA)](/user-guide/additional-taxes).
+- `additional_tax_code` (String): Código SII del impuesto adicional (ILA) de la línea, p. ej. `"25"` para vinos. Solo factura 33 y sus notas. Ver [Impuestos adicionales](/user-guide/additional-taxes).
 
 **references (Array):**
 Referencias a otros documentos (solo para notas de crédito). Cada elemento contiene:
@@ -722,9 +722,9 @@ Con retención parcial el comprador retiene solo la tasa del rubro y el resto de
 
 <a id="impuestos-adicionales-ila"></a>
 
-### Impuestos adicionales a las bebidas (ILA) (`details[].additional_tax_code`)
+### Impuestos adicionales: ILA y art. 37 (`details[].additional_tax_code`)
 
-En una factura afecta (DTE 33) y sus notas, cada línea puede llevar el código SII de su impuesto adicional: `"24"` licores (31,5%), `"25"` vinos (20,5%), `"26"` cervezas y otras bebidas alcohólicas (20,5%), `"27"` bebidas analcohólicas (10%) o `"271"` bebidas azucaradas (18%). La tasa y el monto los calcula Tupana: el impuesto se suma a `total_amount` y queda en `document_total.other_taxes_amount` (12 botellas de vino a $4.000: neto $48.000 + IVA $9.120 + ILA $9.840 = $66.960). La boleta no admite el ILA. **Detalle, ejemplos y errores en [Impuestos adicionales (ILA)](/user-guide/additional-taxes).**
+En una factura afecta (DTE 33) y sus notas, cada línea puede llevar el código SII de su impuesto adicional: `"23"` oro, joyas y pieles finas (15%), `"44"` tapices, casas rodantes, caviar y armas de aire (15%), `"24"` licores (31,5%), `"25"` vinos (20,5%), `"26"` cervezas y otras bebidas alcohólicas (20,5%), `"27"` bebidas analcohólicas (10%) o `"271"` bebidas azucaradas (18%). La tasa y el monto los calcula Tupana: el impuesto se suma a `total_amount` y queda en `document_total.other_taxes_amount` (12 botellas de vino a $4.000: neto $48.000 + IVA $9.120 + ILA $9.840 = $66.960). La boleta todavía no los admite. **Detalle, ejemplos y errores en [Impuestos adicionales](/user-guide/additional-taxes).**
 
 
 ## Guía de Despacho (DTE 52)
