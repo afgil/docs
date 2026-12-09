@@ -60,6 +60,7 @@ La respuesta trae la `payment_url` a la que rediriges a tu cliente:
 
 - `recipient_id` es la empresa que recibe el dinero y emite el documento.
 - `external_id` es tu referencia (la reserva, el pedido); vuelve en el webhook.
+- `target_dte_type` puede ser `39` (boleta), `41` (boleta exenta), `33` (factura) u `80` (boleta de honorarios). Para la boleta de honorarios agrega `retention_type` y la dirección de quien paga: ver [Boleta de honorarios al pagar](/api-reference/payment-requests/create#boleta-de-honorarios-al-pagar-target_dte_type-80).
 - `skip_portal: true` lleva directo a Transbank, sin la pantalla de Tupana.
 - Con `auto_issue: false` emites tú después, con [Emitir DTE manualmente](/api-reference/payment-requests/issue).
 
@@ -70,7 +71,7 @@ Referencia completa: [Crear sesión de cobro](/api-reference/payment-requests/cr
 | Evento | Cuándo |
 |---|---|
 | `payment_request.paid` | El pago se confirmó. Es tu señal para entregar el servicio |
-| `payment_request.document_issued` | Se emitió el DTE (no aplica en cobro directo) |
+| `payment_request.document_issued` | El DTE quedó enviado a emisión; trae `issued_document_id` (no aplica en cobro directo) |
 | `payment_request.expired` | La sesión venció sin pago |
 
 No confíes en la redirección a `redirect_url` como prueba de pago: confirma con el webhook o con [Consultar estado de un cobro](/api-reference/payment-requests/get).

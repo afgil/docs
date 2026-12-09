@@ -12,7 +12,7 @@ Con un solo endpoint, Tupana:
 
 - **Procesa el pago** vía tarjeta de débito, crédito o transferencia bancaria (Transbank).
 - **Deposita el monto neto** al destinatario directamente.
-- **Emite el DTE** (boleta o factura electrónica) al confirmar el pago.
+- **Emite el DTE** (boleta, factura o boleta de honorarios electrónica) al confirmar el pago.
 - **Te notifica vía webhook** con el resultado.
 
 ## Flujo general
@@ -34,7 +34,7 @@ El mismo endpoint `POST /v2/payment-requests/` soporta dos escenarios:
 
 Los dos modos son mutuamente excluyentes — si envías `document_ids`, omite `amount`, `target_dte_type`, `dte_recipient` e `items`. En modo cobro directo:
 
-- El monto del cobro es la suma de los `amount_with_iva` de los documentos.
+- El monto del cobro es la suma de los `amount_with_iva` de los documentos. Una boleta de honorarios con retención del receptor se cobra por su líquido.
 - Todos los documentos deben pertenecer al `recipient_id`, compartir el mismo pagador (`receiver`), ser de un tipo cobrable (33, 34, 39, 41, 80, 110) y no estar pagados.
 - No hay emisión de DTE al confirmarse el pago — los documentos ya existen.
 

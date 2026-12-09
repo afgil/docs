@@ -135,7 +135,7 @@
                   "invalid_dte_type": {
                     "value": {
                       "error_code": "INVALID_TARGET_DTE_TYPE",
-                      "message": "target_dte_type must be one of [33, 39, 41]."
+                      "message": "target_dte_type must be one of ['33', '39', '41', '80']."
                     }
                   },
                   "cannot_mix_modes": {
@@ -752,16 +752,22 @@
           },
           "target_dte_type": {
             "type": "integer",
-            "description": "Tipo de DTE a emitir al confirmarse el pago. `39` = boleta afecta, `41` = boleta exenta, `33` = factura afecta. Requerido en modo emisión. **No permitido si envías `document_ids`**.",
-            "enum": [33, 39, 41],
+            "description": "Tipo de DTE a emitir al confirmarse el pago. `39` = boleta afecta, `41` = boleta exenta, `33` = factura afecta, `80` = boleta de honorarios. El destinatario debe poder emitirlo (si no, `RECIPIENT_CANNOT_ISSUE`). Requerido en modo emisión. **No permitido si envías `document_ids`**.",
+            "enum": [33, 39, 41, 80],
             "example": 39
           },
           "dte_recipient": {
             "$ref": "#/components/schemas/DteRecipient"
           },
+          "retention_type": {
+            "type": "string",
+            "description": "Solo con `target_dte_type` `80`: quién entera la retención de la boleta de honorarios al SII. `RETRECEPTOR` (por defecto): retiene quien paga y `amount` es el líquido. `RETCONTRIBUYENTE`: retiene el profesional y `amount` es el bruto.",
+            "enum": ["RETRECEPTOR", "RETCONTRIBUYENTE"],
+            "default": "RETRECEPTOR"
+          },
           "items": {
             "type": "array",
-            "description": "Ítems del DTE. La suma de `quantity × unit_price` debe coincidir con `amount`. Requerido en modo emisión. **No permitido si envías `document_ids`**.",
+            "description": "Ítems del DTE. Boletas (39, 41): precio que paga el cliente; la boleta se emite por `amount` en una sola línea. Factura (33): precios netos; `amount` debe ser neto + IVA. Boleta de honorarios (80): honorario bruto; `amount` es el líquido o el bruto según `retention_type`. Si `amount` no coincide con el documento, `AMOUNT_MISMATCH`. Requerido en modo emisión. **No permitido si envías `document_ids`**.",
             "items": { "$ref": "#/components/schemas/PaymentRequestItem" }
           },
           "document_ids": {
@@ -818,6 +824,21 @@
             "format": "email",
             "description": "Email al que se enviará el DTE. Opcional.",
             "example": "juan@ejemplo.com"
+          },
+          "address": {
+            "type": "string",
+            "description": "Dirección del receptor. Obligatoria para boleta de honorarios (`target_dte_type` `80`).",
+            "example": "Av. Providencia 1234"
+          },
+          "district": {
+            "type": "string",
+            "description": "Comuna del receptor. Obligatoria para boleta de honorarios (`target_dte_type` `80`).",
+            "example": "Providencia"
+          },
+          "city": {
+            "type": "string",
+            "description": "Ciudad del receptor. Opcional.",
+            "example": "Santiago"
           }
         }
       },
@@ -931,8 +952,8 @@
         "properties": {
           "sbif_code": {
             "type": "string",
-            "description": "Código SBIF del banco (3 dígitos). Identificador estable y recomendado para integraciones externas.\n\n| Código | Banco |\n|---|---|\n| `001` | Banco de Chile |\n| `009` | Banco Internacional |\n| `014` | Scotiabank Chile |\n| `016` | Banco de Crédito e Inversiones (BCI) |\n| `028` | Banco BICE |\n| `031` | HSBC Bank (Chile) |\n| `037` | Banco Santander-Chile |\n| `039` | Banco Itaú Chile |\n| `049` | Banco Security |\n| `051` | Banco Falabella |\n| `053` | Banco Ripley |\n| `055` | Banco Consorcio |\n| `059` | Banco BTG Pactual Chile |\n| `062` | Tanner Banco Digital |",
-            "enum": ["001", "009", "014", "016", "028", "031", "037", "039", "049", "051", "053", "055", "059", "062"],
+            "description": "Código SBIF del banco (3 dígitos). Identificador estable y recomendado para integraciones externas.\n\n| Código | Banco |\n|---|---|\n| `001` | Banco de Chile |\n| `009` | Banco Internacional |\n| `012` | BancoEstado (incluye CuentaRUT) |\n| `014` | Scotiabank Chile |\n| `016` | Banco de Crédito e Inversiones (BCI) |\n| `028` | Banco BICE |\n| `031` | HSBC Bank (Chile) |\n| `037` | Banco Santander-Chile |\n| `039` | Banco Itaú Chile |\n| `049` | Banco Security |\n| `051` | Banco Falabella |\n| `053` | Banco Ripley |\n| `055` | Banco Consorcio |\n| `059` | Banco BTG Pactual Chile |\n| `062` | Tanner Banco Digital |\n| `738` | Global66 |",
+            "enum": ["001", "009", "012", "014", "016", "028", "031", "037", "039", "049", "051", "053", "055", "059", "062", "738"],
             "example": "037"
           },
           "bank": {
@@ -964,8 +985,8 @@
         "properties": {
           "sbif_code": {
             "type": "string",
-            "description": "Código SBIF del banco (3 dígitos).\n\n| Código | Banco |\n|---|---|\n| `001` | Banco de Chile |\n| `009` | Banco Internacional |\n| `014` | Scotiabank Chile |\n| `016` | Banco de Crédito e Inversiones (BCI) |\n| `028` | Banco BICE |\n| `031` | HSBC Bank (Chile) |\n| `037` | Banco Santander-Chile |\n| `039` | Banco Itaú Chile |\n| `049` | Banco Security |\n| `051` | Banco Falabella |\n| `053` | Banco Ripley |\n| `055` | Banco Consorcio |\n| `059` | Banco BTG Pactual Chile |\n| `062` | Tanner Banco Digital |",
-            "enum": ["001", "009", "014", "016", "028", "031", "037", "039", "049", "051", "053", "055", "059", "062"],
+            "description": "Código SBIF del banco (3 dígitos).\n\n| Código | Banco |\n|---|---|\n| `001` | Banco de Chile |\n| `009` | Banco Internacional |\n| `012` | BancoEstado (incluye CuentaRUT) |\n| `014` | Scotiabank Chile |\n| `016` | Banco de Crédito e Inversiones (BCI) |\n| `028` | Banco BICE |\n| `031` | HSBC Bank (Chile) |\n| `037` | Banco Santander-Chile |\n| `039` | Banco Itaú Chile |\n| `049` | Banco Security |\n| `051` | Banco Falabella |\n| `053` | Banco Ripley |\n| `055` | Banco Consorcio |\n| `059` | Banco BTG Pactual Chile |\n| `062` | Tanner Banco Digital |\n| `738` | Global66 |",
+            "enum": ["001", "009", "012", "014", "016", "028", "031", "037", "039", "049", "051", "053", "055", "059", "062", "738"],
             "example": "037"
           },
           "bank": { "type": "integer", "example": 7 },

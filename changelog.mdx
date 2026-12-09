@@ -8,6 +8,13 @@ rss: true
 
 Aquí registramos cada cambio de la API de Tupana que se nota desde tu integración: endpoints nuevos, campos, eventos de webhook, tipos de documento, límites y cambios de comportamiento. Las fechas son las de salida a producción. Suscríbete por RSS para enterarte de cada novedad.
 
+<Update label="9 de diciembre de 2026" description="Recaudación: boleta de honorarios al pagar">
+  - El link de pago ahora emite **boleta de honorarios** al confirmarse el pago: [`target_dte_type: 80`](/api-reference/v2/payment-requests/create#boleta-de-honorarios-al-pagar-target_dte_type-80) en `POST /v1/payment-requests/` y `POST /v2/payment-requests/`. Nuevo campo opcional `retention_type` (`RETRECEPTOR` por defecto, o `RETCONTRIBUYENTE`) y `dte_recipient.address`, `district` y `city`; dirección y comuna son obligatorias para la boleta de honorarios.
+  - **Cambio de comportamiento:** el DTE de un cobro pagado se emite por el mismo camino que `POST /documents/batch/` (en sandbox, con folio `SANDBOX-…` y sin ir al SII). `payment_request.paid` llega apenas se confirma el pago, con `status` `paid`; cuando el documento queda enviado a emisión llega `payment_request.document_issued` con `issued_document_id`. Si la emisión falla, el pago se mantiene y puedes emitir con `PATCH /v2/payment-requests/{id}/`.
+  - **Cambio de comportamiento:** al crear el cobro se valida que el destinatario pueda emitir el `target_dte_type` (`RECIPIENT_CANNOT_ISSUE`) y que `amount` calce con el documento (`AMOUNT_MISMATCH`): en la factura (33) los `items` van en neto y `amount` es neto + IVA; en la boleta de honorarios, el líquido o el bruto según `retention_type`. Ver la [tabla de montos](/api-reference/v2/payment-requests/reference#qué-monto-cobrar-según-el-documento).
+  - La cuenta de depósito acepta **BancoEstado, incluida la CuentaRUT** (`sbif_code` `012`, `account_type` `current`), y Global66 (`738`). Ver [Registrar cuenta bancaria](/api-reference/v2/payment-requests/banking-info-create).
+</Update>
+
 <Update label="7 de diciembre de 2026" description="Impuestos adicionales en la factura">
   - Nuevo campo [`details[].additional_tax_code`](/user-guide/additional-taxes) en `POST /v1/documents/batch/` y `POST /v2/documents/batch/`: el código SII del impuesto adicional de la línea: ILA de bebidas (`24`, `25`, `26`, `27`, `271`) y artículos suntuarios del art. 37 (`23`, `44`), los mismos que ofrece el portal del SII. Por ejemplo `"25"` para vinos. Solo factura afecta (33) y sus notas. Tupana calcula la tasa y el monto, lo suma al total y lo informa en el XML y el PDF.
   - La respuesta y los webhooks traen `additional_tax_code` en cada línea y `document_total.other_taxes_amount` con el total de impuestos adicionales.

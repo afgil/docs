@@ -30,6 +30,7 @@ Envía uno de los dos. Si enviás ambos, deben referirse al mismo banco.
 |---|---|
 | `001` | Banco de Chile |
 | `009` | Banco Internacional |
+| `012` | BancoEstado (incluye CuentaRUT) |
 | `014` | Scotiabank Chile |
 | `016` | Banco de Crédito e Inversiones (BCI) |
 | `028` | Banco BICE |
@@ -42,6 +43,7 @@ Envía uno de los dos. Si enviás ambos, deben referirse al mismo banco.
 | `055` | Banco Consorcio |
 | `059` | Banco BTG Pactual Chile |
 | `062` | Tanner Banco Digital |
+| `738` | Global66 |
 | `730` | Tenpo |
 | `875` | MercadoPago |
 
@@ -52,3 +54,15 @@ Envía uno de los dos. Si enviás ambos, deben referirse al mismo banco.
 | `checking` | Cuenta Corriente |
 | `savings`  | Cuenta de Ahorros |
 | `current`  | Cuenta Vista |
+
+### BancoEstado y CuentaRUT
+
+La CuentaRUT es una cuenta vista de BancoEstado: regístrala con `sbif_code` `"012"`, `account_type` `"current"` y el número de la cuenta (el RUT del titular sin dígito verificador).
+
+```json
+{
+  "sbif_code": "012",
+  "account_type": "current",
+  "account_number": "12345678"
+}
+```

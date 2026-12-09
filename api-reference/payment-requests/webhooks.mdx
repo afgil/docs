@@ -14,7 +14,7 @@ Para registrar o gestionar tus endpoints de webhook, consulta la sección de [We
 
 | Evento | Cuándo se emite |
 |--------|-----------------|
-| `payment_request.paid` | El pago fue confirmado exitosamente. Único evento que se dispara en modo cobro directo. |
+| `payment_request.paid` | El pago fue confirmado exitosamente. Llega apenas se confirma, antes de la emisión del DTE (`status` `paid`, `issued_document_id` `null`). Único evento que se dispara en modo cobro directo. |
 | `payment_request.document_issued` | El DTE fue emitido (automáticamente o vía `PATCH /v1/payment-requests/{id}/` con `status=issued`). No se dispara en modo cobro directo. |
 | `payment_request.expired` | La sesión venció sin pagarse. |
 
