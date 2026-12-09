@@ -1585,6 +1585,7 @@ La respuesta trae la `payment_url` a la que rediriges a tu cliente:
 
 - `recipient_id` es la empresa que recibe el dinero y emite el documento.
 - `external_id` es tu referencia (la reserva, el pedido); vuelve en el webhook.
+- `target_dte_type` puede ser `39` (boleta), `41` (boleta exenta), `33` (factura) u `80` (boleta de honorarios). Para la boleta de honorarios agrega `retention_type` y la dirección de quien paga: ver [Boleta de honorarios al pagar](https://docs.tupana.ai/api-reference/payment-requests/create#boleta-de-honorarios-al-pagar-target_dte_type-80).
 - `skip_portal: true` lleva directo a Transbank, sin la pantalla de Tupana.
 - Con `auto_issue: false` emites tú después, con [Emitir DTE manualmente](https://docs.tupana.ai/api-reference/payment-requests/issue).
 
@@ -1595,7 +1596,7 @@ Referencia completa: [Crear sesión de cobro](https://docs.tupana.ai/api-referen
 | Evento | Cuándo |
 |---|---|
 | `payment_request.paid` | El pago se confirmó. Es tu señal para entregar el servicio |
-| `payment_request.document_issued` | Se emitió el DTE (no aplica en cobro directo) |
+| `payment_request.document_issued` | El DTE quedó enviado a emisión; trae `issued_document_id` (no aplica en cobro directo) |
 | `payment_request.expired` | La sesión venció sin pago |
 
 No confíes en la redirección a `redirect_url` como prueba de pago: confirma con el webhook o con [Consultar estado de un cobro](https://docs.tupana.ai/api-reference/payment-requests/get).
@@ -5541,6 +5542,11 @@ Fuente: https://docs.tupana.ai/changelog · Sección: Guía de Usuario / Novedad
 > Historial completo de cambios de la API de facturación electrónica de Tupana para Chile: API v1 y v2, emisión de DTE al SII, webhooks, sandbox, Tupana Connect, cesiones, recaudación, folios, libros del SII, servidor MCP y SDKs.
 
 Aquí registramos cada cambio de la API de Tupana que se nota desde tu integración: endpoints nuevos, campos, eventos de webhook, tipos de documento, límites y cambios de comportamiento. Las fechas son las de salida a producción. Suscríbete por RSS para enterarte de cada novedad.
+
+  - El link de pago ahora emite **boleta de honorarios** al confirmarse el pago: [`target_dte_type: 80`](https://docs.tupana.ai/api-reference/v2/payment-requests/create#boleta-de-honorarios-al-pagar-target_dte_type-80) en `POST /v1/payment-requests/` y `POST /v2/payment-requests/`. Nuevo campo opcional `retention_type` (`RETRECEPTOR` por defecto, o `RETCONTRIBUYENTE`) y `dte_recipient.address`, `district` y `city`; dirección y comuna son obligatorias para la boleta de honorarios.
+  - **Cambio de comportamiento:** el DTE de un cobro pagado se emite por el mismo camino que `POST /documents/batch/` (en sandbox, con folio `SANDBOX-…` y sin ir al SII). `payment_request.paid` llega apenas se confirma el pago, con `status` `paid`; cuando el documento queda enviado a emisión llega `payment_request.document_issued` con `issued_document_id`. Si la emisión falla, el pago se mantiene y puedes emitir con `PATCH /v2/payment-requests/{id}/`.
+  - **Cambio de comportamiento:** al crear el cobro se valida que el destinatario pueda emitir el `target_dte_type` (`RECIPIENT_CANNOT_ISSUE`) y que `amount` calce con el documento (`AMOUNT_MISMATCH`): en la factura (33) los `items` van en neto y `amount` es neto + IVA; en la boleta de honorarios, el líquido o el bruto según `retention_type`. Ver la [tabla de montos](https://docs.tupana.ai/api-reference/v2/payment-requests/reference#qué-monto-cobrar-según-el-documento).
+  - La cuenta de depósito acepta **BancoEstado, incluida la CuentaRUT** (`sbif_code` `012`, `account_type` `current`), y Global66 (`738`). Ver [Registrar cuenta bancaria](https://docs.tupana.ai/api-reference/v2/payment-requests/banking-info-create).
 
   - Nuevo campo [`details[].additional_tax_code`](https://docs.tupana.ai/user-guide/additional-taxes) en `POST /v1/documents/batch/` y `POST /v2/documents/batch/`: el código SII del impuesto adicional de la línea: ILA de bebidas (`24`, `25`, `26`, `27`, `271`) y artículos suntuarios del art. 37 (`23`, `44`), los mismos que ofrece el portal del SII. Por ejemplo `"25"` para vinos. Solo factura afecta (33) y sus notas. Tupana calcula la tasa y el monto, lo suma al total y lo informa en el XML y el PDF.
   - La respuesta y los webhooks traen `additional_tax_code` en cada línea y `document_total.other_taxes_amount` con el total de impuestos adicionales.
@@ -14387,7 +14393,7 @@ Con un solo endpoint, Tupana:
 
 - **Procesa el pago** vía tarjeta de débito, crédito o transferencia bancaria (Transbank).
 - **Deposita el monto neto** al destinatario directamente.
-- **Emite el DTE** (boleta o factura electrónica) al confirmar el pago.
+- **Emite el DTE** (boleta, factura o boleta de honorarios electrónica) al confirmar el pago.
 - **Te notifica vía webhook** con el resultado.
 
 ### Flujo general
@@ -14409,7 +14415,7 @@ El mismo endpoint `POST /v2/payment-requests/` soporta dos escenarios:
 
 Los dos modos son mutuamente excluyentes — si envías `document_ids`, omite `amount`, `target_dte_type`, `dte_recipient` e `items`. En modo cobro directo:
 
-- El monto del cobro es la suma de los `amount_with_iva` de los documentos.
+- El monto del cobro es la suma de los `amount_with_iva` de los documentos. Una boleta de honorarios con retención del receptor se cobra por su líquido.
 - Todos los documentos deben pertenecer al `recipient_id`, compartir el mismo pagador (`receiver`), ser de un tipo cobrable (33, 34, 39, 41, 80, 110) y no estar pagados.
 - No hay emisión de DTE al confirmarse el pago — los documentos ya existen.
 
@@ -14518,6 +14524,7 @@ Envía uno de los dos. Si enviás ambos, deben referirse al mismo banco.
 |---|---|
 | `001` | Banco de Chile |
 | `009` | Banco Internacional |
+| `012` | BancoEstado (incluye CuentaRUT) |
 | `014` | Scotiabank Chile |
 | `016` | Banco de Crédito e Inversiones (BCI) |
 | `028` | Banco BICE |
@@ -14530,6 +14537,7 @@ Envía uno de los dos. Si enviás ambos, deben referirse al mismo banco.
 | `055` | Banco Consorcio |
 | `059` | Banco BTG Pactual Chile |
 | `062` | Tanner Banco Digital |
+| `738` | Global66 |
 | `730` | Tenpo |
 | `875` | MercadoPago |
 
@@ -14540,6 +14548,18 @@ Envía uno de los dos. Si enviás ambos, deben referirse al mismo banco.
 | `checking` | Cuenta Corriente |
 | `savings`  | Cuenta de Ahorros |
 | `current`  | Cuenta Vista |
+
+#### BancoEstado y CuentaRUT
+
+La CuentaRUT es una cuenta vista de BancoEstado: regístrala con `sbif_code` `"012"`, `account_type` `"current"` y el número de la cuenta (el RUT del titular sin dígito verificador).
+
+```json
+{
+  "sbif_code": "012",
+  "account_type": "current",
+  "account_number": "12345678"
+}
+```
 
 ---
 
@@ -14766,7 +14786,7 @@ https://tuapp.com/confirmation?payment_request_id=pare_4829301923847&status=expi
 
 #### Emisión automática de DTE (`auto_issue`)
 
-Por defecto (`auto_issue=true`), Tupana emite el DTE automáticamente al confirmarse el pago. Si necesitas controlar el momento de la emisión, envía `auto_issue=false` y emite el DTE cuando lo necesites con [`PATCH /v2/payment-requests/{id}/`](https://docs.tupana.ai/api-reference/v2/payment-requests/issue) enviando `{"status": "issued"}`.
+Por defecto (`auto_issue=true`), Tupana emite el DTE automáticamente al confirmarse el pago: primero recibes `payment_request.paid` y, cuando el documento queda enviado a emisión, `payment_request.document_issued` con su `issued_document_id`. Un problema al emitir nunca deshace el pago: la sesión queda en `paid` y puedes emitir con el `PATCH`. Si necesitas controlar el momento de la emisión, envía `auto_issue=false` y emite el DTE cuando lo necesites con [`PATCH /v2/payment-requests/{id}/`](https://docs.tupana.ai/api-reference/v2/payment-requests/issue) enviando `{"status": "issued"}`.
 
 Esto es útil cuando quieres validar datos adicionales antes de emitir la boleta o factura.
 
@@ -14777,8 +14797,45 @@ Esto es útil cuando quieres validar datos adicionales antes de emitir la boleta
 | `39`              | Boleta afecta electrónica     |
 | `41`              | Boleta exenta electrónica     |
 | `33`              | Factura afecta electrónica    |
+| `80`              | Boleta de honorarios electrónica |
 
-El destinatario debe estar habilitado para emitir ese tipo de documento en Tupana. Si no lo está, la sesión será rechazada al crearla.
+El destinatario debe poder emitir ese tipo de documento en Tupana. Si no puede, la sesión se rechaza al crearla con `RECIPIENT_CANNOT_ISSUE`.
+
+El `amount` tiene que calzar con el documento: en la factura (33) los `items` van en neto y `amount` es neto + IVA; en las boletas (39, 41) `amount` es el total que paga el cliente. Ver [qué monto cobrar según el documento](https://docs.tupana.ai/api-reference/v2/payment-requests/reference#qué-monto-cobrar-según-el-documento).
+
+#### Boleta de honorarios al pagar (`target_dte_type: 80`)
+
+El profesional (`recipient_id`) cobra con el link y, al confirmarse el pago, Tupana emite su boleta de honorarios en el SII.
+
+```json
+{
+  "recipient_id": "ment_4829301923847",
+  "amount": 40000,
+  "target_dte_type": 80,
+  "retention_type": "RETCONTRIBUYENTE",
+  "dte_recipient": {
+    "rut": "11111111-1",
+    "name": "Juan Soto",
+    "email": "juan@ejemplo.com",
+    "address": "Av. Providencia 1234",
+    "district": "Providencia",
+    "city": "Santiago"
+  },
+  "items": [
+    { "description": "Sesión de kinesiología", "quantity": 1, "unit_price": 40000 }
+  ],
+  "redirect_url": "https://tuapp.com/confirmation",
+  "external_id": "reserva_abc123"
+}
+```
+
+- **Quién emite:** `recipient_id` es el profesional (persona natural), con su clave del SII conectada para boletas de honorarios. Ver [Emitir boleta de honorarios](https://docs.tupana.ai/api-reference/v2/honorary/emission).
+- **`retention_type`** (opcional, por defecto `RETRECEPTOR`): quién entera la retención al SII.
+  - `RETCONTRIBUYENTE`: retiene el profesional. El pagador paga el **bruto**: `amount` = suma de los `items`. Es lo habitual cuando paga una persona natural.
+  - `RETRECEPTOR`: retiene quien paga (una empresa). El pagador paga el **líquido**: `amount` = bruto menos la retención del año (15,25% en 2026).
+- **`dte_recipient.address` y `dte_recipient.district`** son obligatorios: la boleta de honorarios exige dirección y comuna de quien paga. `city` es opcional.
+- Si `amount` no calza, la API responde `AMOUNT_MISMATCH` con el monto esperado.
+- `retention_type` solo se acepta con `target_dte_type: 80`.
 
 ---
 
@@ -14856,7 +14913,7 @@ Emite el DTE para una sesión de cobro ya pagada. Solo necesario cuando creaste 
 
 ### Qué hace
 
-- Clona el documento interno de cobro al tipo de DTE indicado en `target_dte_type` (boleta o factura).
+- Emite el DTE del tipo indicado en `target_dte_type` (boleta, factura o boleta de honorarios), por el mismo camino que `POST /v2/documents/batch/`.
 - Transiciona la sesión al estado `issued`.
 - Retorna el payload completo de la sesión incluyendo `issued_document_id`.
 - Dispara el webhook `payment_request.document_issued`.
@@ -14877,7 +14934,7 @@ Por ahora el único campo aceptado es `status` con valor `"issued"`. Cualquier o
 ### Consideraciones importantes
 
 #### Requiere `auto_issue=false`
-Este endpoint solo tiene sentido cuando creaste la sesión con `auto_issue=false`. Si usaste `auto_issue=true` (el default), el DTE ya fue emitido automáticamente y la sesión está en estado `issued`; recibirás `ALREADY_ISSUED`.
+Este endpoint es para sesiones creadas con `auto_issue=false`. Con `auto_issue=true` (el default) el DTE se emite solo y la sesión pasa a `issued`; ahí recibirás `ALREADY_ISSUED`. La excepción: si la emisión automática falló, la sesión queda en `paid` y puedes emitir con este endpoint.
 
 #### Solo sobre cobros pagados
 La sesión debe estar en estado `paid`. Si el usuario aún no pagó, recibirás `NOT_PAID`.
@@ -14903,7 +14960,7 @@ Para registrar o gestionar tus endpoints de webhook, consulta la sección de [We
 
 | Evento | Cuándo se emite |
 |--------|-----------------|
-| `payment_request.paid` | El pago fue confirmado exitosamente. Único evento que se dispara en modo cobro directo. |
+| `payment_request.paid` | El pago fue confirmado exitosamente. Llega apenas se confirma, antes de la emisión del DTE (`status` `paid`, `issued_document_id` `null`). Único evento que se dispara en modo cobro directo. |
 | `payment_request.document_issued` | El DTE fue emitido (automáticamente o vía `PATCH /v2/payment-requests/{id}/` con `status=issued`). No se dispara en modo cobro directo. |
 | `payment_request.expired` | La sesión venció sin pagarse. |
 
@@ -15046,8 +15103,17 @@ Fuente: https://docs.tupana.ai/api-reference/v2/payment-requests/reference · Se
 | `39` | Boleta afecta electrónica |
 | `41` | Boleta exenta electrónica |
 | `33` | Factura afecta electrónica |
+| `80` | Boleta de honorarios electrónica |
 
-El destinatario debe estar habilitado en Tupana para emitir el tipo de documento especificado. Si no lo está, la creación de la sesión retornará error.
+El destinatario debe poder emitir ese tipo de documento en Tupana (empresa conectada con sus credenciales del SII; para la boleta de honorarios, la clave del SII del profesional). Si no puede, la creación de la sesión retorna `RECIPIENT_CANNOT_ISSUE` y no se genera el link.
+
+#### Qué monto cobrar según el documento
+
+| `target_dte_type` | `items[].unit_price` | `amount` debe ser |
+|---|---|---|
+| `39`, `41` | Precio que paga el cliente (IVA incluido en la 39) | El total a pagar. La boleta se emite por ese total, en una sola línea. |
+| `33` | Precio **neto** de cada línea | Neto + IVA (19%). Si no coincide, `AMOUNT_MISMATCH`. |
+| `80` | Honorario **bruto** de cada línea | El líquido si retiene quien paga (`RETRECEPTOR`), el bruto si retiene el profesional (`RETCONTRIBUYENTE`). Si no coincide, `AMOUNT_MISMATCH`. |
 
 ### Métodos de pago
 
@@ -15067,6 +15133,7 @@ Para registrar la cuenta bancaria del destinatario (`POST /v2/master-entities/{i
 |---|---|
 | `001` | Banco de Chile |
 | `009` | Banco Internacional |
+| `012` | BancoEstado (incluye CuentaRUT) |
 | `014` | Scotiabank Chile |
 | `016` | Banco de Crédito e Inversiones (BCI) |
 | `028` | Banco BICE |
@@ -15079,6 +15146,7 @@ Para registrar la cuenta bancaria del destinatario (`POST /v2/master-entities/{i
 | `055` | Banco Consorcio |
 | `059` | Banco BTG Pactual Chile |
 | `062` | Tanner Banco Digital |
+| `738` | Global66 |
 | `730` | Tenpo |
 | `875` | MercadoPago |
 
@@ -15088,7 +15156,10 @@ Para registrar la cuenta bancaria del destinatario (`POST /v2/master-entities/{i
 |------|--------|-------------|
 | `400` | `RECIPIENT_NOT_FOUND` | El `recipient_id` no existe. |
 | `400` | `RECIPIENT_MISSING_BANKING_INFO` | El destinatario no tiene cuenta bancaria registrada. |
-| `400` | `INVALID_TARGET_DTE_TYPE` | El `target_dte_type` no es uno de los valores permitidos (33, 39, 41). |
+| `400` | `INVALID_TARGET_DTE_TYPE` | El `target_dte_type` no es uno de los valores permitidos (33, 39, 41, 80). |
+| `400` | `AMOUNT_MISMATCH` | El `amount` no coincide con el documento a emitir (factura: neto + IVA; boleta de honorarios: líquido o bruto según `retention_type`). El mensaje trae el monto esperado. |
+| `400` | `RECIPIENT_CANNOT_ISSUE` | El destinatario no puede emitir el `target_dte_type`: no tiene credenciales del SII válidas para ese documento. Puede venir con `403` si la empresa no es accesible con tu API key. |
+| `422` | `DOCUMENT_REJECTED` | Al emitir manualmente, el documento no pasó la validación de emisión. El mensaje trae el detalle. |
 | `400` | `CANNOT_MIX_MODES` | Enviaste `document_ids` junto con `amount`, `target_dte_type`, `dte_recipient` o `items`. Los modos son mutuamente excluyentes. |
 | `400` | `EMPTY_DOCUMENT_IDS` | Enviaste `document_ids` como lista vacía. Debe contener al menos un documento. |
 | `400` | `DOCUMENT_NOT_FOUND` | Uno o más IDs de `document_ids` no existen. |
@@ -15107,8 +15178,8 @@ Para registrar la cuenta bancaria del destinatario (`POST /v2/master-entities/{i
 | Estado | Descripción |
 |--------|-------------|
 | `pending` | Sesión creada, el usuario aún no ha pagado. |
-| `paid` | Pago confirmado, pero el DTE aún no fue emitido (sesión creada con `auto_issue=false`). |
-| `issued` | Pago confirmado y DTE emitido. El depósito está en proceso. |
+| `paid` | Pago confirmado y DTE aún no emitido: la emisión automática está en curso, o la sesión se creó con `auto_issue=false`. |
+| `issued` | Pago confirmado y DTE enviado a emisión; `issued_document_id` identifica el documento. El folio del SII llega por los [webhooks de documentos](https://docs.tupana.ai/user-guide/webhooks). |
 | `expired` | La sesión venció sin pagarse. |
 
 ---
@@ -21003,9 +21074,10 @@ Cuerpo (`application/json`): `PaymentRequestCreate`
 - `currency` (string; valores: `CLP`; default: `"CLP"`): Moneda. Siempre `CLP`. Si se omite, se usa `CLP` por defecto.
 - `recipient_id` (integer; requerido; ej: `789`): ID numérico del destinatario en Tupana. Debe tener cuenta bancaria registrada. En modo cobro directo, todos los documentos referenciados deben pertenecer a este destinatario (es decir, su `sender` debe coincidir).
 - `redirect_url` (string (uri); ej: `https://tuapp.com/confirmation`): URL a la que Tupana redirige al usuario después del pago. Si se omite, el usuario permanece en el portal de pago.
-- `target_dte_type` (integer; valores: `33`, `39`, `41`; ej: `39`): Tipo de DTE a emitir al confirmarse el pago. `39` = boleta afecta, `41` = boleta exenta, `33` = factura afecta. Requerido en modo emisión. **No permitido si envías `document_ids`**.
+- `target_dte_type` (integer; valores: `33`, `39`, `41`, `80`; ej: `39`): Tipo de DTE a emitir al confirmarse el pago. `39` = boleta afecta, `41` = boleta exenta, `33` = factura afecta, `80` = boleta de honorarios. El destinatario debe poder emitirlo (si no, `RECIPIENT_CANNOT_ISSUE`). Requerido en modo emisión. **No permitido si envías `document_ids`**.
 - `dte_recipient` (`DteRecipient`)
-- `items` (array de `PaymentRequestItem`): Ítems del DTE. La suma de `quantity × unit_price` debe coincidir con `amount`. Requerido en modo emisión. **No permitido si envías `document_ids`**.
+- `retention_type` (string; valores: `RETRECEPTOR`, `RETCONTRIBUYENTE`; default: `"RETRECEPTOR"`): Solo con `target_dte_type` `80`: quién entera la retención de la boleta de honorarios al SII. `RETRECEPTOR` (por defecto): retiene quien paga y `amount` es el líquido. `RETCONTRIBUYENTE`: retiene el profesional y `amount` es el bruto.
+- `items` (array de `PaymentRequestItem`): Ítems del DTE. Boletas (39, 41): precio que paga el cliente; la boleta se emite por `amount` en una sola línea. Factura (33): precios netos; `amount` debe ser neto + IVA. Boleta de honorarios (80): honorario bruto; `amount` es el líquido o el bruto según `retention_type`. Si `amount` no coincide con el documento, `AMOUNT_MISMATCH`. Requerido en modo emisión. **No permitido si envías `document_ids`**.
 - `document_ids` (array de integer): IDs de documentos existentes a cobrar (modo cobro directo). Todos deben pertenecer al `recipient_id`, compartir el mismo receptor (pagador), ser de tipo cobrable (33, 34, 39, 41, 80, 110) y no estar pagados. Si envías este campo, omite `amount`, `target_dte_type`, `dte_recipient` e `items`.  Cuando uses una API key de sandbox, cada documento debe tener un folio que comience con `SANDBOX` (de lo contrario el endpoint retorna `DOCUMENT_NOT_SANDBOX`).
 - `expires_in_minutes` (integer; default: `30`; ej: `30`): Minutos hasta que vence la sesión. Por defecto: `30`.
 - `skip_portal` (boolean; default: `false`): Si `true`, redirige directo a Transbank sin mostrar la pantalla de Tupana. Por defecto: `false`.
@@ -21234,7 +21306,7 @@ Parámetros:
 
 Cuerpo (`application/json`): `BankingInfoCreate`
 
-- `sbif_code` (string; valores: `001`, `009`, `014`, `016`, `028`, `031`, `037`, `039`, `049`, `051`, `053`, `055`, `059`, `062`; ej: `037`): Código SBIF del banco (3 dígitos). Identificador estable y recomendado para integraciones externas.  | Código | Banco | |---|---| | `001` | Banco de Chile | | `009` | Banco Internacional | | `014` | Scotiabank Chile | | `016` | Banco de Crédito e Inversiones (BCI) | | `028` | Banco BICE | | `031` | HSBC Bank (Chile) | | `037` | Banco Santander-Chile | | `039` | Banco Itaú Chile | | `049` | Banco Security | | `051` | Banco Falabella | | `053` | Banco Ripley | | `055` | Banco Consorcio | | `059` | Banco BTG Pactual Chile | | `062` | Tanner Banco Digital |
+- `sbif_code` (string; valores: `001`, `009`, `012`, `014`, `016`, `028`, `031`, `037`, `039`, `049`, `051`, `053`, `055`, `059`, `062`, `738`; ej: `037`): Código SBIF del banco (3 dígitos). Identificador estable y recomendado para integraciones externas.  | Código | Banco | |---|---| | `001` | Banco de Chile | | `009` | Banco Internacional | | `012` | BancoEstado (incluye CuentaRUT) | | `014` | Scotiabank Chile | | `016` | Banco de Crédito e Inversiones (BCI) | | `028` | Banco BICE | | `031` | HSBC Bank (Chile) | | `037` | Banco Santander-Chile | | `039` | Banco Itaú Chile | | `049` | Banco Security | | `051` | Banco Falabella | | `053` | Banco Ripley | | `055` | Banco Consorcio | | `059` | Banco BTG Pactual Chile | | `062` | Tanner Banco Digital | | `738` | Global66 |
 - `bank` (integer; ej: `7`): ID en BD del banco. Obtenible vía `GET /api/banks/`. Si envías `sbif_code` no es necesario.
 - `account_type` (string; requerido; valores: `checking`, `savings`, `current`; ej: `checking`): Tipo de cuenta: `checking` (cuenta corriente), `savings` (cuenta de ahorros), `current` (cuenta vista).
 - `account_number` (string; requerido; ej: `1234567890`): Número de cuenta, sin guiones ni espacios.
@@ -21291,7 +21363,7 @@ Parámetros:
 
 Cuerpo (`application/json`): `BankingInfoUpdate`
 
-- `sbif_code` (string; valores: `001`, `009`, `014`, `016`, `028`, `031`, `037`, `039`, `049`, `051`, `053`, `055`, `059`, `062`; ej: `037`): Código SBIF del banco (3 dígitos).  | Código | Banco | |---|---| | `001` | Banco de Chile | | `009` | Banco Internacional | | `014` | Scotiabank Chile | | `016` | Banco de Crédito e Inversiones (BCI) | | `028` | Banco BICE | | `031` | HSBC Bank (Chile) | | `037` | Banco Santander-Chile | | `039` | Banco Itaú Chile | | `049` | Banco Security | | `051` | Banco Falabella | | `053` | Banco Ripley | | `055` | Banco Consorcio | | `059` | Banco BTG Pactual Chile | | `062` | Tanner Banco Digital |
+- `sbif_code` (string; valores: `001`, `009`, `012`, `014`, `016`, `028`, `031`, `037`, `039`, `049`, `051`, `053`, `055`, `059`, `062`, `738`; ej: `037`): Código SBIF del banco (3 dígitos).  | Código | Banco | |---|---| | `001` | Banco de Chile | | `009` | Banco Internacional | | `012` | BancoEstado (incluye CuentaRUT) | | `014` | Scotiabank Chile | | `016` | Banco de Crédito e Inversiones (BCI) | | `028` | Banco BICE | | `031` | HSBC Bank (Chile) | | `037` | Banco Santander-Chile | | `039` | Banco Itaú Chile | | `049` | Banco Security | | `051` | Banco Falabella | | `053` | Banco Ripley | | `055` | Banco Consorcio | | `059` | Banco BTG Pactual Chile | | `062` | Tanner Banco Digital | | `738` | Global66 |
 - `bank` (integer; ej: `7`)
 - `account_type` (string; valores: `checking`, `savings`, `current`)
 - `account_number` (string; ej: `9876543210`)
@@ -21477,9 +21549,10 @@ Tipo: object
 - `currency` (string; valores: `CLP`; default: `"CLP"`): Moneda. Siempre `CLP`. Si se omite, se usa `CLP` por defecto.
 - `recipient_id` (integer; requerido; ej: `789`): ID numérico del destinatario en Tupana. Debe tener cuenta bancaria registrada. En modo cobro directo, todos los documentos referenciados deben pertenecer a este destinatario (es decir, su `sender` debe coincidir).
 - `redirect_url` (string (uri); ej: `https://tuapp.com/confirmation`): URL a la que Tupana redirige al usuario después del pago. Si se omite, el usuario permanece en el portal de pago.
-- `target_dte_type` (integer; valores: `33`, `39`, `41`; ej: `39`): Tipo de DTE a emitir al confirmarse el pago. `39` = boleta afecta, `41` = boleta exenta, `33` = factura afecta. Requerido en modo emisión. **No permitido si envías `document_ids`**.
+- `target_dte_type` (integer; valores: `33`, `39`, `41`, `80`; ej: `39`): Tipo de DTE a emitir al confirmarse el pago. `39` = boleta afecta, `41` = boleta exenta, `33` = factura afecta, `80` = boleta de honorarios. El destinatario debe poder emitirlo (si no, `RECIPIENT_CANNOT_ISSUE`). Requerido en modo emisión. **No permitido si envías `document_ids`**.
 - `dte_recipient` (`DteRecipient`)
-- `items` (array de `PaymentRequestItem`): Ítems del DTE. La suma de `quantity × unit_price` debe coincidir con `amount`. Requerido en modo emisión. **No permitido si envías `document_ids`**.
+- `retention_type` (string; valores: `RETRECEPTOR`, `RETCONTRIBUYENTE`; default: `"RETRECEPTOR"`): Solo con `target_dte_type` `80`: quién entera la retención de la boleta de honorarios al SII. `RETRECEPTOR` (por defecto): retiene quien paga y `amount` es el líquido. `RETCONTRIBUYENTE`: retiene el profesional y `amount` es el bruto.
+- `items` (array de `PaymentRequestItem`): Ítems del DTE. Boletas (39, 41): precio que paga el cliente; la boleta se emite por `amount` en una sola línea. Factura (33): precios netos; `amount` debe ser neto + IVA. Boleta de honorarios (80): honorario bruto; `amount` es el líquido o el bruto según `retention_type`. Si `amount` no coincide con el documento, `AMOUNT_MISMATCH`. Requerido en modo emisión. **No permitido si envías `document_ids`**.
 - `document_ids` (array de integer): IDs de documentos existentes a cobrar (modo cobro directo). Todos deben pertenecer al `recipient_id`, compartir el mismo receptor (pagador), ser de tipo cobrable (33, 34, 39, 41, 80, 110) y no estar pagados. Si envías este campo, omite `amount`, `target_dte_type`, `dte_recipient` e `items`.  Cuando uses una API key de sandbox, cada documento debe tener un folio que comience con `SANDBOX` (de lo contrario el endpoint retorna `DOCUMENT_NOT_SANDBOX`).
 - `expires_in_minutes` (integer; default: `30`; ej: `30`): Minutos hasta que vence la sesión. Por defecto: `30`.
 - `skip_portal` (boolean; default: `false`): Si `true`, redirige directo a Transbank sin mostrar la pantalla de Tupana. Por defecto: `false`.
@@ -21494,6 +21567,9 @@ Tipo: object
 - `rut` (string; requerido; ej: `11111111-1`): RUT del receptor del DTE.
 - `name` (string; requerido; ej: `Juan Soto`): Nombre o razón social del receptor.
 - `email` (string (email); ej: `juan@ejemplo.com`): Email al que se enviará el DTE. Opcional.
+- `address` (string; ej: `Av. Providencia 1234`): Dirección del receptor. Obligatoria para boleta de honorarios (`target_dte_type` `80`).
+- `district` (string; ej: `Providencia`): Comuna del receptor. Obligatoria para boleta de honorarios (`target_dte_type` `80`).
+- `city` (string; ej: `Santiago`): Ciudad del receptor. Opcional.
 
 #### `PaymentRequestItem`
 
@@ -21532,7 +21608,7 @@ Para identificar el banco, envía **uno** de los dos campos: `sbif_code` (recome
 
 Tipo: object
 
-- `sbif_code` (string; valores: `001`, `009`, `014`, `016`, `028`, `031`, `037`, `039`, `049`, `051`, `053`, `055`, `059`, `062`; ej: `037`): Código SBIF del banco (3 dígitos). Identificador estable y recomendado para integraciones externas.  | Código | Banco | |---|---| | `001` | Banco de Chile | | `009` | Banco Internacional | | `014` | Scotiabank Chile | | `016` | Banco de Crédito e Inversiones (BCI) | | `028` | Banco BICE | | `031` | HSBC Bank (Chile) | | `037` | Banco Santander-Chile | | `039` | Banco Itaú Chile | | `049` | Banco Security | | `051` | Banco Falabella | | `053` | Banco Ripley | | `055` | Banco Consorcio | | `059` | Banco BTG Pactual Chile | | `062` | Tanner Banco Digital |
+- `sbif_code` (string; valores: `001`, `009`, `012`, `014`, `016`, `028`, `031`, `037`, `039`, `049`, `051`, `053`, `055`, `059`, `062`, `738`; ej: `037`): Código SBIF del banco (3 dígitos). Identificador estable y recomendado para integraciones externas.  | Código | Banco | |---|---| | `001` | Banco de Chile | | `009` | Banco Internacional | | `012` | BancoEstado (incluye CuentaRUT) | | `014` | Scotiabank Chile | | `016` | Banco de Crédito e Inversiones (BCI) | | `028` | Banco BICE | | `031` | HSBC Bank (Chile) | | `037` | Banco Santander-Chile | | `039` | Banco Itaú Chile | | `049` | Banco Security | | `051` | Banco Falabella | | `053` | Banco Ripley | | `055` | Banco Consorcio | | `059` | Banco BTG Pactual Chile | | `062` | Tanner Banco Digital | | `738` | Global66 |
 - `bank` (integer; ej: `7`): ID en BD del banco. Obtenible vía `GET /api/banks/`. Si envías `sbif_code` no es necesario.
 - `account_type` (string; requerido; valores: `checking`, `savings`, `current`; ej: `checking`): Tipo de cuenta: `checking` (cuenta corriente), `savings` (cuenta de ahorros), `current` (cuenta vista).
 - `account_number` (string; requerido; ej: `1234567890`): Número de cuenta, sin guiones ni espacios.
@@ -21544,7 +21620,7 @@ Todos los campos son opcionales: solo se actualizan los enviados.
 
 Tipo: object
 
-- `sbif_code` (string; valores: `001`, `009`, `014`, `016`, `028`, `031`, `037`, `039`, `049`, `051`, `053`, `055`, `059`, `062`; ej: `037`): Código SBIF del banco (3 dígitos).  | Código | Banco | |---|---| | `001` | Banco de Chile | | `009` | Banco Internacional | | `014` | Scotiabank Chile | | `016` | Banco de Crédito e Inversiones (BCI) | | `028` | Banco BICE | | `031` | HSBC Bank (Chile) | | `037` | Banco Santander-Chile | | `039` | Banco Itaú Chile | | `049` | Banco Security | | `051` | Banco Falabella | | `053` | Banco Ripley | | `055` | Banco Consorcio | | `059` | Banco BTG Pactual Chile | | `062` | Tanner Banco Digital |
+- `sbif_code` (string; valores: `001`, `009`, `012`, `014`, `016`, `028`, `031`, `037`, `039`, `049`, `051`, `053`, `055`, `059`, `062`, `738`; ej: `037`): Código SBIF del banco (3 dígitos).  | Código | Banco | |---|---| | `001` | Banco de Chile | | `009` | Banco Internacional | | `012` | BancoEstado (incluye CuentaRUT) | | `014` | Scotiabank Chile | | `016` | Banco de Crédito e Inversiones (BCI) | | `028` | Banco BICE | | `031` | HSBC Bank (Chile) | | `037` | Banco Santander-Chile | | `039` | Banco Itaú Chile | | `049` | Banco Security | | `051` | Banco Falabella | | `053` | Banco Ripley | | `055` | Banco Consorcio | | `059` | Banco BTG Pactual Chile | | `062` | Tanner Banco Digital | | `738` | Global66 |
 - `bank` (integer; ej: `7`)
 - `account_type` (string; valores: `checking`, `savings`, `current`)
 - `account_number` (string; ej: `9876543210`)
