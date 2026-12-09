@@ -11,7 +11,7 @@ Emite el DTE para una sesión de cobro ya pagada. Solo necesario cuando creaste 
 
 ## Qué hace
 
-- Clona el documento interno de cobro al tipo de DTE indicado en `target_dte_type` (boleta o factura).
+- Emite el DTE del tipo indicado en `target_dte_type` (boleta, factura o boleta de honorarios), por el mismo camino que `POST /v2/documents/batch/`.
 - Transiciona la sesión al estado `issued`.
 - Retorna el payload completo de la sesión incluyendo `issued_document_id`.
 - Dispara el webhook `payment_request.document_issued`.
@@ -32,7 +32,7 @@ Por ahora el único campo aceptado es `status` con valor `"issued"`. Cualquier o
 ## Consideraciones importantes
 
 ### Requiere `auto_issue=false`
-Este endpoint solo tiene sentido cuando creaste la sesión con `auto_issue=false`. Si usaste `auto_issue=true` (el default), el DTE ya fue emitido automáticamente y la sesión está en estado `issued`; recibirás `ALREADY_ISSUED`.
+Este endpoint es para sesiones creadas con `auto_issue=false`. Con `auto_issue=true` (el default) el DTE se emite solo y la sesión pasa a `issued`; ahí recibirás `ALREADY_ISSUED`. La excepción: si la emisión automática falló, la sesión queda en `paid` y puedes emitir con este endpoint.
 
 ### Solo sobre cobros pagados
 La sesión debe estar en estado `paid`. Si el usuario aún no pagó, recibirás `NOT_PAID`.

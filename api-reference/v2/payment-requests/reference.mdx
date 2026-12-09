@@ -11,8 +11,17 @@ description: 'Tipos de DTE, métodos de pago y códigos de error de la API de Re
 | `39` | Boleta afecta electrónica |
 | `41` | Boleta exenta electrónica |
 | `33` | Factura afecta electrónica |
+| `80` | Boleta de honorarios electrónica |
 
-El destinatario debe estar habilitado en Tupana para emitir el tipo de documento especificado. Si no lo está, la creación de la sesión retornará error.
+El destinatario debe poder emitir ese tipo de documento en Tupana (empresa conectada con sus credenciales del SII; para la boleta de honorarios, la clave del SII del profesional). Si no puede, la creación de la sesión retorna `RECIPIENT_CANNOT_ISSUE` y no se genera el link.
+
+### Qué monto cobrar según el documento
+
+| `target_dte_type` | `items[].unit_price` | `amount` debe ser |
+|---|---|---|
+| `39`, `41` | Precio que paga el cliente (IVA incluido en la 39) | El total a pagar. La boleta se emite por ese total, en una sola línea. |
+| `33` | Precio **neto** de cada línea | Neto + IVA (19%). Si no coincide, `AMOUNT_MISMATCH`. |
+| `80` | Honorario **bruto** de cada línea | El líquido si retiene quien paga (`RETRECEPTOR`), el bruto si retiene el profesional (`RETCONTRIBUYENTE`). Si no coincide, `AMOUNT_MISMATCH`. |
 
 ## Métodos de pago
 
@@ -32,6 +41,7 @@ Para registrar la cuenta bancaria del destinatario (`POST /v2/master-entities/{i
 |---|---|
 | `001` | Banco de Chile |
 | `009` | Banco Internacional |
+| `012` | BancoEstado (incluye CuentaRUT) |
 | `014` | Scotiabank Chile |
 | `016` | Banco de Crédito e Inversiones (BCI) |
 | `028` | Banco BICE |
@@ -44,6 +54,7 @@ Para registrar la cuenta bancaria del destinatario (`POST /v2/master-entities/{i
 | `055` | Banco Consorcio |
 | `059` | Banco BTG Pactual Chile |
 | `062` | Tanner Banco Digital |
+| `738` | Global66 |
 | `730` | Tenpo |
 | `875` | MercadoPago |
 
@@ -53,7 +64,10 @@ Para registrar la cuenta bancaria del destinatario (`POST /v2/master-entities/{i
 |------|--------|-------------|
 | `400` | `RECIPIENT_NOT_FOUND` | El `recipient_id` no existe. |
 | `400` | `RECIPIENT_MISSING_BANKING_INFO` | El destinatario no tiene cuenta bancaria registrada. |
-| `400` | `INVALID_TARGET_DTE_TYPE` | El `target_dte_type` no es uno de los valores permitidos (33, 39, 41). |
+| `400` | `INVALID_TARGET_DTE_TYPE` | El `target_dte_type` no es uno de los valores permitidos (33, 39, 41, 80). |
+| `400` | `AMOUNT_MISMATCH` | El `amount` no coincide con el documento a emitir (factura: neto + IVA; boleta de honorarios: líquido o bruto según `retention_type`). El mensaje trae el monto esperado. |
+| `400` | `RECIPIENT_CANNOT_ISSUE` | El destinatario no puede emitir el `target_dte_type`: no tiene credenciales del SII válidas para ese documento. Puede venir con `403` si la empresa no es accesible con tu API key. |
+| `422` | `DOCUMENT_REJECTED` | Al emitir manualmente, el documento no pasó la validación de emisión. El mensaje trae el detalle. |
 | `400` | `CANNOT_MIX_MODES` | Enviaste `document_ids` junto con `amount`, `target_dte_type`, `dte_recipient` o `items`. Los modos son mutuamente excluyentes. |
 | `400` | `EMPTY_DOCUMENT_IDS` | Enviaste `document_ids` como lista vacía. Debe contener al menos un documento. |
 | `400` | `DOCUMENT_NOT_FOUND` | Uno o más IDs de `document_ids` no existen. |
@@ -72,6 +86,6 @@ Para registrar la cuenta bancaria del destinatario (`POST /v2/master-entities/{i
 | Estado | Descripción |
 |--------|-------------|
 | `pending` | Sesión creada, el usuario aún no ha pagado. |
-| `paid` | Pago confirmado, pero el DTE aún no fue emitido (sesión creada con `auto_issue=false`). |
-| `issued` | Pago confirmado y DTE emitido. El depósito está en proceso. |
+| `paid` | Pago confirmado y DTE aún no emitido: la emisión automática está en curso, o la sesión se creó con `auto_issue=false`. |
+| `issued` | Pago confirmado y DTE enviado a emisión; `issued_document_id` identifica el documento. El folio del SII llega por los [webhooks de documentos](/user-guide/webhooks). |
 | `expired` | La sesión venció sin pagarse. |

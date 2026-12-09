@@ -91,7 +91,7 @@ No uses los parámetros del redirect como fuente de verdad del estado del pago. 
 
 ### Emisión automática de DTE (`auto_issue`)
 
-Por defecto (`auto_issue=true`), Tupana emite el DTE automáticamente al confirmarse el pago. Si necesitas controlar el momento de la emisión, envía `auto_issue=false` y emite el DTE cuando lo necesites con [`PATCH /v1/payment-requests/{id}/`](/api-reference/payment-requests/issue) enviando `{"status": "issued"}`.
+Por defecto (`auto_issue=true`), Tupana emite el DTE automáticamente al confirmarse el pago: primero recibes `payment_request.paid` y, cuando el documento queda enviado a emisión, `payment_request.document_issued` con su `issued_document_id`. Un problema al emitir nunca deshace el pago: la sesión queda en `paid` y puedes emitir con el `PATCH`. Si necesitas controlar el momento de la emisión, envía `auto_issue=false` y emite el DTE cuando lo necesites con [`PATCH /v1/payment-requests/{id}/`](/api-reference/payment-requests/issue) enviando `{"status": "issued"}`.
 
 Esto es útil cuando quieres validar datos adicionales antes de emitir la boleta o factura.
 
@@ -102,5 +102,42 @@ Esto es útil cuando quieres validar datos adicionales antes de emitir la boleta
 | `39`              | Boleta afecta electrónica     |
 | `41`              | Boleta exenta electrónica     |
 | `33`              | Factura afecta electrónica    |
+| `80`              | Boleta de honorarios electrónica |
 
-El destinatario debe estar habilitado para emitir ese tipo de documento en Tupana. Si no lo está, la sesión será rechazada al crearla.
+El destinatario debe poder emitir ese tipo de documento en Tupana. Si no puede, la sesión se rechaza al crearla con `RECIPIENT_CANNOT_ISSUE`.
+
+El `amount` tiene que calzar con el documento: en la factura (33) los `items` van en neto y `amount` es neto + IVA; en las boletas (39, 41) `amount` es el total que paga el cliente. Ver [qué monto cobrar según el documento](/api-reference/payment-requests/reference#qué-monto-cobrar-según-el-documento).
+
+### Boleta de honorarios al pagar (`target_dte_type: 80`)
+
+El profesional (`recipient_id`) cobra con el link y, al confirmarse el pago, Tupana emite su boleta de honorarios en el SII.
+
+```json
+{
+  "recipient_id": 789,
+  "amount": 40000,
+  "target_dte_type": 80,
+  "retention_type": "RETCONTRIBUYENTE",
+  "dte_recipient": {
+    "rut": "11111111-1",
+    "name": "Juan Soto",
+    "email": "juan@ejemplo.com",
+    "address": "Av. Providencia 1234",
+    "district": "Providencia",
+    "city": "Santiago"
+  },
+  "items": [
+    { "description": "Sesión de kinesiología", "quantity": 1, "unit_price": 40000 }
+  ],
+  "redirect_url": "https://tuapp.com/confirmation",
+  "external_id": "reserva_abc123"
+}
+```
+
+- **Quién emite:** `recipient_id` es el profesional (persona natural), con su clave del SII conectada para boletas de honorarios. Ver [Emitir boleta de honorarios](/api-reference/v2/honorary/emission).
+- **`retention_type`** (opcional, por defecto `RETRECEPTOR`): quién entera la retención al SII.
+  - `RETCONTRIBUYENTE`: retiene el profesional. El pagador paga el **bruto**: `amount` = suma de los `items`. Es lo habitual cuando paga una persona natural.
+  - `RETRECEPTOR`: retiene quien paga (una empresa). El pagador paga el **líquido**: `amount` = bruto menos la retención del año (15,25% en 2026).
+- **`dte_recipient.address` y `dte_recipient.district`** son obligatorios: la boleta de honorarios exige dirección y comuna de quien paga. `city` es opcional.
+- Si `amount` no calza, la API responde `AMOUNT_MISMATCH` con el monto esperado.
+- `retention_type` solo se acepta con `target_dte_type: 80`.
