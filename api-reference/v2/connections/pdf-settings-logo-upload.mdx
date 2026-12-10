@@ -1,0 +1,61 @@
+---
+title: "Subir el logo del PDF de una conexión (API v2)"
+sidebarTitle: "Subir el logo del PDF"
+description: "Sube el logo con que salen los PDF de las facturas de una empresa conectada, con la API v2 de Tupana."
+openapi: "api-reference/openapi-v2.json POST /connections/{connection_id}/pdf-settings/logos/"
+---
+
+Sube el **logo** de los PDF de los documentos que emite la empresa de una
+conexión. Si ya tenía uno, lo reemplaza. Responde `201` con el estado nuevo, con
+la misma forma que el [`GET`](/api-reference/v2/connections/pdf-settings-get).
+
+El archivo va en el campo `logo`, en `multipart/form-data`:
+
+```bash
+curl -X POST https://api.tupana.ai/v2/connections/cred_5028174639201/pdf-settings/logos/ \
+  -H "Authorization: Api-Key TU_API_KEY" \
+  -F "logo=@logo.png"
+```
+
+```json
+{
+  "connection_id": "cred_5028174639201",
+  "company_id": "ment_3672486436546233854",
+  "customizable": true,
+  "brand_color": "#1A2B3C",
+  "has_logo": true,
+  "logo_url": "https://…/logo.png"
+}
+```
+
+## Qué se acepta
+
+PNG o JPG, hasta 500 KB. Se revisa el archivo, no la extensión.
+
+El logo va arriba a la izquierda del PDF. Los documentos que emitas después del
+cambio salen con el logo nuevo.
+
+## Conexión compartida
+
+Si la conexión cubre varias empresas, indica cuál con el campo `company_id` del
+formulario:
+
+```bash
+curl -X POST https://api.tupana.ai/v2/connections/cred_5028174639201/pdf-settings/logos/ \
+  -H "Authorization: Api-Key TU_API_KEY" \
+  -F "logo=@logo.png" \
+  -F "company_id=ment_3672486436546233854"
+```
+
+## Errores
+
+- `400` `company_id_required`: la conexión cubre varias empresas y falta
+  `company_id`.
+- `400` `company_not_in_connection`: `company_id` no es una empresa de la
+  conexión.
+- `403` `sandbox_read_only`: una API key de sandbox no cambia conexiones.
+- `404` `connection_not_found`: esa conexión no existe para tu API key, o no es
+  una conexión de facturación.
+- `422` `invalid_logo`: falta el archivo, no es PNG o JPG, o pesa más de 500 KB.
+- `422` `pdf_not_customizable`: la empresa no emite con el facturador de
+  mercado de Tupana.

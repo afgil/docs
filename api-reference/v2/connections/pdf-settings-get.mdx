@@ -6,8 +6,9 @@ openapi: "api-reference/openapi-v2.json GET /connections/{connection_id}/pdf-set
 ---
 
 Muestra con qué logo y qué color de marca salen los PDF de los documentos que
-emite la empresa de una conexión. Para cambiarlos, usa el
-[`PATCH`](/api-reference/v2/connections/pdf-settings-update).
+emite la empresa de una conexión, y si se pueden cambiar. Para cambiarlos:
+[el color](/api-reference/v2/connections/pdf-settings-update) y
+[el logo](/api-reference/v2/connections/pdf-settings-logo-upload).
 
 ```bash
 curl https://api.tupana.ai/v2/connections/cred_5028174639201/pdf-settings/ \
@@ -18,6 +19,7 @@ curl https://api.tupana.ai/v2/connections/cred_5028174639201/pdf-settings/ \
 {
   "connection_id": "cred_5028174639201",
   "company_id": "ment_3672486436546233854",
+  "customizable": true,
   "brand_color": "#10B981",
   "has_logo": false,
   "logo_url": null
@@ -26,6 +28,7 @@ curl https://api.tupana.ai/v2/connections/cred_5028174639201/pdf-settings/ \
 
 | Campo | Qué es |
 |-------|--------|
+| `customizable` | `true` si la empresa emite con el facturador de mercado de Tupana. Con `false` el PDF es el del SII y los cambios responden `422`. |
 | `brand_color` | Color de marca en hex. Si nunca se cambió, `#10B981`. |
 | `has_logo` | Si la empresa tiene logo. |
 | `logo_url` | URL del logo, o `null` si no tiene. |
@@ -35,8 +38,9 @@ Si la conexión cubre varias empresas, indica cuál con `?company_id=ment_…`
 
 ## Errores
 
-- `404`: esa conexión no existe para tu API key, no es una conexión de
-  facturación, o `company_id` no es de la conexión.
-- `422` `pdf_not_customizable`: la empresa emite con el facturador gratuito del
-  SII, cuyo PDF no se puede cambiar.
-- `422` `company_id_required`: la conexión cubre varias empresas.
+- `400` `company_id_required`: la conexión cubre varias empresas y falta
+  `company_id`.
+- `400` `company_not_in_connection`: `company_id` no es una empresa de la
+  conexión.
+- `404` `connection_not_found`: esa conexión no existe para tu API key, o no es
+  una conexión de facturación.
