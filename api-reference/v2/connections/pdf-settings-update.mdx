@@ -1,0 +1,98 @@
+---
+title: "Cambiar el logo y el color del PDF de una conexión (API v2)"
+sidebarTitle: "Cambiar logo y color del PDF"
+description: "Sube el logo y elige el color de marca con que salen los PDF de las facturas de una empresa conectada, con la API v2 de Tupana."
+openapi: "api-reference/openapi-v2.json PATCH /connections/{connection_id}/pdf-settings/"
+---
+
+Cambia cómo se ven los PDF de los documentos que emite la empresa de una
+conexión: su **logo** y su **color de marca**. Manda `logo`, `brand_color` o
+ambos; lo que no mandas no cambia. Responde el estado nuevo, con la misma forma
+que el [`GET`](/api-reference/v2/connections/pdf-settings-get).
+
+El cambio es por conexión: cada empresa conectada tiene su propio logo y color.
+La conexión se identifica por `connection_id`, el `cred_…` que devuelve
+[el listado](/api-reference/v2/connections/list).
+
+## Logo y color juntos
+
+El logo va como archivo, en `multipart/form-data`:
+
+```bash
+curl -X PATCH https://api.tupana.ai/v2/connections/cred_5028174639201/pdf-settings/ \
+  -H "Authorization: Api-Key TU_API_KEY" \
+  -F "logo=@logo.png" \
+  -F "brand_color=#1A2B3C"
+```
+
+```json
+{
+  "connection_id": "cred_5028174639201",
+  "company_id": "ment_3672486436546233854",
+  "brand_color": "#1A2B3C",
+  "has_logo": true,
+  "logo_url": "https://…/logo.png"
+}
+```
+
+## Solo el color
+
+Para cambiar solo el color también sirve JSON:
+
+```bash
+curl -X PATCH https://api.tupana.ai/v2/connections/cred_5028174639201/pdf-settings/ \
+  -H "Authorization: Api-Key TU_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{ "brand_color": "#1A2B3C" }'
+```
+
+## Qué se acepta
+
+| Campo | Formato |
+|-------|---------|
+| `logo` | Archivo PNG o JPG, hasta 500 KB. Se revisa el archivo, no la extensión. |
+| `brand_color` | Hex de seis dígitos con `#`, por ejemplo `#1A2B3C`. |
+
+El color se usa en la razón social, las etiquetas, el encabezado de la tabla y
+el total. El logo va arriba a la izquierda. El recuadro del SII, el timbre y la
+copia cedible no cambian: los fija el SII.
+
+Los documentos que emitas después del cambio salen con el logo y el color
+nuevos.
+
+## Solo con el facturador de mercado
+
+El PDF se puede personalizar en las empresas que emiten con el facturador de
+mercado de Tupana. Una empresa que emite con el facturador gratuito del SII usa
+el PDF del SII, que no se puede cambiar: ahí la API responde `422` con el
+código `pdf_not_customizable`.
+
+## Conexión compartida
+
+Una persona que opera varias empresas con el mismo certificado tiene **una**
+conexión asociada a varias `company_id`. En ese caso indica cuál con el
+parámetro `company_id`:
+
+```bash
+curl -X PATCH "https://api.tupana.ai/v2/connections/cred_5028174639201/pdf-settings/?company_id=ment_3672486436546233854" \
+  -H "Authorization: Api-Key TU_API_KEY" \
+  -F "logo=@logo.png"
+```
+
+Sin `company_id` responde `422` con el código `company_id_required`.
+
+## Errores
+
+- `400` `nothing_to_update`: no llegó `logo` ni `brand_color`.
+- `403` `sandbox_read_only`: una API key de sandbox no cambia conexiones.
+- `404`: esa conexión no existe para tu API key, no es una conexión de
+  facturación (por ejemplo, es de un banco), o `company_id` no es de la
+  conexión.
+- `422` `invalid_brand_color`: el color no es `#RRGGBB`.
+- `422` `invalid_logo`: el archivo no es PNG o JPG, o pesa más de 500 KB.
+- `422` `pdf_not_customizable`: la empresa no emite con el facturador de
+  mercado de Tupana.
+- `422` `company_id_required`: la conexión cubre varias empresas.
+
+Si algo de lo que mandas se rechaza, no se guarda nada: un color inválido no
+deja guardado el logo que venía con él.

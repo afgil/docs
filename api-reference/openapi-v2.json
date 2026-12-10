@@ -9647,6 +9647,205 @@
           }
         }
       }
+    },
+    "/connections/{connection_id}/pdf-settings/": {
+      "get": {
+        "operationId": "getConnectionPdfSettings_v2",
+        "tags": [
+          "Conexiones"
+        ],
+        "security": [
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Ver logo y color del PDF",
+        "description": "Logo y color de marca con que salen los PDF de la empresa de una conexión de facturación. Solo empresas que emiten con el facturador de mercado de Tupana.",
+        "parameters": [
+          {
+            "name": "connection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "cred_5028174639201"
+            },
+            "description": "Id de la conexión de facturación (`cred_…`)."
+          },
+          {
+            "name": "company_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "ment_3672486436546233854"
+            },
+            "description": "Obligatorio si la conexión cubre varias empresas."
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Logo y color del PDF de la empresa",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionPdfSettings"
+                }
+              }
+            }
+          },
+          "404": {
+            "description": "La conexión no existe para esta API key, no es de facturación, o `company_id` no es de la conexión"
+          },
+          "422": {
+            "description": "`pdf_not_customizable`: la empresa no emite con el facturador de mercado de Tupana. `company_id_required`: la conexión cubre varias empresas"
+          }
+        }
+      },
+      "patch": {
+        "operationId": "updateConnectionPdfSettings_v2",
+        "tags": [
+          "Conexiones"
+        ],
+        "security": [
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Cambiar logo y color del PDF",
+        "description": "Cambia el color de marca, el logo o ambos. Lo que no mandas no cambia. El logo va como archivo (`multipart/form-data`); para cambiar solo el color también sirve JSON.",
+        "parameters": [
+          {
+            "name": "connection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "cred_5028174639201"
+            },
+            "description": "Id de la conexión de facturación (`cred_…`)."
+          },
+          {
+            "name": "company_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "ment_3672486436546233854"
+            },
+            "description": "Obligatorio si la conexión cubre varias empresas."
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "multipart/form-data": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "logo": {
+                    "type": "string",
+                    "format": "binary",
+                    "description": "PNG o JPG, hasta 500 KB."
+                  },
+                  "brand_color": {
+                    "type": "string",
+                    "example": "#1A2B3C",
+                    "description": "Hex `#RRGGBB`."
+                  }
+                }
+              }
+            },
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "brand_color": {
+                    "type": "string",
+                    "example": "#1A2B3C",
+                    "description": "Hex `#RRGGBB`."
+                  }
+                }
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Logo y color del PDF de la empresa",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/ConnectionPdfSettings"
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`nothing_to_update`: no llegó `brand_color` ni `logo`"
+          },
+          "403": {
+            "description": "`sandbox_read_only`: una API key de sandbox no cambia conexiones"
+          },
+          "404": {
+            "description": "La conexión no existe para esta API key, no es de facturación, o `company_id` no es de la conexión"
+          },
+          "422": {
+            "description": "`pdf_not_customizable`: la empresa no emite con el facturador de mercado de Tupana. `company_id_required`: la conexión cubre varias empresas. `invalid_brand_color`: no es `#RRGGBB`. `invalid_logo`: no es PNG o JPG, o pesa más de 500 KB"
+          }
+        }
+      }
+    },
+    "/connections/{connection_id}/pdf-settings/logo/": {
+      "delete": {
+        "operationId": "deleteConnectionPdfLogo_v2",
+        "tags": [
+          "Conexiones"
+        ],
+        "security": [
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "summary": "Quitar el logo del PDF",
+        "description": "Quita el logo. Los PDF siguen saliendo con el color de marca.",
+        "parameters": [
+          {
+            "name": "connection_id",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "example": "cred_5028174639201"
+            },
+            "description": "Id de la conexión de facturación (`cred_…`)."
+          },
+          {
+            "name": "company_id",
+            "in": "query",
+            "required": false,
+            "schema": {
+              "type": "string",
+              "example": "ment_3672486436546233854"
+            },
+            "description": "Obligatorio si la conexión cubre varias empresas."
+          }
+        ],
+        "responses": {
+          "204": {
+            "description": "Logo quitado (o no había)"
+          },
+          "403": {
+            "description": "`sandbox_read_only`: una API key de sandbox no cambia conexiones"
+          },
+          "404": {
+            "description": "La conexión no existe para esta API key, no es de facturación, o `company_id` no es de la conexión"
+          },
+          "422": {
+            "description": "`pdf_not_customizable`: la empresa no emite con el facturador de mercado de Tupana. `company_id_required`: la conexión cubre varias empresas"
+          }
+        }
+      }
     }
   },
   "components": {
@@ -15381,6 +15580,33 @@
             "type": "string",
             "format": "date-time",
             "description": "Cuándo se leyeron estos datos desde Mi SII."
+          }
+        }
+      },
+      "ConnectionPdfSettings": {
+        "type": "object",
+        "properties": {
+          "connection_id": {
+            "type": "string",
+            "example": "cred_5028174639201"
+          },
+          "company_id": {
+            "type": "string",
+            "example": "ment_3672486436546233854"
+          },
+          "brand_color": {
+            "type": "string",
+            "example": "#10B981",
+            "description": "Color de marca del PDF en hex `#RRGGBB`. Por defecto `#10B981`."
+          },
+          "has_logo": {
+            "type": "boolean"
+          },
+          "logo_url": {
+            "type": "string",
+            "format": "uri",
+            "nullable": true,
+            "description": "URL del logo, o `null` si no hay."
           }
         }
       }

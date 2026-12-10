@@ -1,0 +1,42 @@
+---
+title: "Ver el logo y el color del PDF de una conexión (API v2)"
+sidebarTitle: "Ver logo y color del PDF"
+description: "Consulta el logo y el color de marca con que salen los PDF de las facturas de una empresa conectada, con la API v2 de Tupana."
+openapi: "api-reference/openapi-v2.json GET /connections/{connection_id}/pdf-settings/"
+---
+
+Muestra con qué logo y qué color de marca salen los PDF de los documentos que
+emite la empresa de una conexión. Para cambiarlos, usa el
+[`PATCH`](/api-reference/v2/connections/pdf-settings-update).
+
+```bash
+curl https://api.tupana.ai/v2/connections/cred_5028174639201/pdf-settings/ \
+  -H "Authorization: Api-Key TU_API_KEY"
+```
+
+```json
+{
+  "connection_id": "cred_5028174639201",
+  "company_id": "ment_3672486436546233854",
+  "brand_color": "#10B981",
+  "has_logo": false,
+  "logo_url": null
+}
+```
+
+| Campo | Qué es |
+|-------|--------|
+| `brand_color` | Color de marca en hex. Si nunca se cambió, `#10B981`. |
+| `has_logo` | Si la empresa tiene logo. |
+| `logo_url` | URL del logo, o `null` si no tiene. |
+
+Si la conexión cubre varias empresas, indica cuál con `?company_id=ment_…`
+(ver [Conexión compartida](/api-reference/v2/connections/pdf-settings-update#conexión-compartida)).
+
+## Errores
+
+- `404`: esa conexión no existe para tu API key, no es una conexión de
+  facturación, o `company_id` no es de la conexión.
+- `422` `pdf_not_customizable`: la empresa emite con el facturador gratuito del
+  SII, cuyo PDF no se puede cambiar.
+- `422` `company_id_required`: la conexión cubre varias empresas.
