@@ -1,0 +1,78 @@
+---
+title: "Configuración del PDF de los documentos (API v2)"
+sidebarTitle: "Cómo funciona"
+description: "Personaliza el PDF de las facturas de una empresa conectada con su logo y su color de marca, con la API v2 de Tupana. Solo para empresas que emiten con el facturador de mercado."
+---
+
+Cada empresa conectada puede emitir sus documentos con **su logo** y **su color
+de marca** en el PDF. Se configura por conexión: usas el `connection_id` (el
+`cred_…` que devuelve [el listado](/api-reference/v2/connections/list)) y el
+cambio aplica a los documentos que esa empresa emita desde ese momento.
+
+<Note>
+Solo para empresas que emiten con el **facturador de mercado de Tupana**. Una
+empresa que emite con el facturador gratuito del SII usa el PDF del SII, que no
+se puede cambiar.
+</Note>
+
+## Qué cambia en el PDF
+
+| Qué | Dónde se ve |
+|-----|-------------|
+| **Logo** | Arriba a la izquierda del documento. |
+| **Color de marca** | Razón social, etiquetas, encabezado de la tabla y total. |
+
+El recuadro del SII (RUT, tipo y folio), el timbre y la copia cedible no
+cambian: los fija el SII.
+
+Si no configuras nada, el PDF sale sin logo y con el verde de Tupana
+(`#10B981`).
+
+## Endpoints
+
+| Para | Endpoint |
+|------|----------|
+| Ver el logo y el color actuales, y si se pueden cambiar | [`GET /connections/{connection_id}/pdf-settings/`](/api-reference/v2/connections/pdf-settings-get) |
+| Cambiar el color | [`PATCH /connections/{connection_id}/pdf-settings/`](/api-reference/v2/connections/pdf-settings-update) |
+| Subir o reemplazar el logo | [`POST /connections/{connection_id}/pdf-settings/logos/`](/api-reference/v2/connections/pdf-settings-logo-upload) |
+| Quitar el logo | [`DELETE /connections/{connection_id}/pdf-settings/logos/`](/api-reference/v2/connections/pdf-settings-logo-delete) |
+
+## Ejemplo: dejar el PDF con la marca de tu cliente
+
+**1. Revisa que la empresa pueda personalizar su PDF.** El campo `customizable`
+viene en `true` si emite con el facturador de mercado:
+
+```bash
+curl https://api.tupana.ai/v2/connections/cred_5028174639201/pdf-settings/ \
+  -H "Authorization: Api-Key TU_API_KEY"
+```
+
+**2. Sube el logo** (PNG o JPG, hasta 500 KB):
+
+```bash
+curl -X POST https://api.tupana.ai/v2/connections/cred_5028174639201/pdf-settings/logos/ \
+  -H "Authorization: Api-Key TU_API_KEY" \
+  -F "logo=@logo.png"
+```
+
+**3. Elige el color** (hex de seis dígitos):
+
+```bash
+curl -X PATCH https://api.tupana.ai/v2/connections/cred_5028174639201/pdf-settings/ \
+  -H "Authorization: Api-Key TU_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{ "brand_color": "#1A2B3C" }'
+```
+
+Los documentos que la empresa emita después salen con ese logo y ese color.
+
+## Qué tener en cuenta
+
+- **Facturador gratuito del SII:** los cambios responden `422` con el código
+  `pdf_not_customizable`.
+- **Sandbox:** una API key de sandbox puede leer la configuración, pero no
+  cambiarla (`403` `sandbox_read_only`).
+- **Conexión compartida:** si una misma conexión cubre varias empresas (una
+  persona que opera varias con el mismo certificado), indica cuál con
+  `company_id`. Sin él responde `400`.
+- **Solo conexiones de facturación:** una conexión de banco responde `404`.

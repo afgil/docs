@@ -1,0 +1,31 @@
+---
+title: "Quitar el logo del PDF de una conexión (API v2)"
+sidebarTitle: "Quitar el logo del PDF"
+description: "Quita el logo de los PDF de las facturas de una empresa conectada, con la API v2 de Tupana."
+openapi: "api-reference/openapi-v2.json DELETE /connections/{connection_id}/pdf-settings/logos/"
+---
+
+Quita el logo de los PDF de la empresa de una conexión. El color de marca se
+mantiene. Para poner otro logo,
+[súbelo de nuevo](/api-reference/v2/connections/pdf-settings-logo-upload).
+
+```bash
+curl -X DELETE https://api.tupana.ai/v2/connections/cred_5028174639201/pdf-settings/logos/ \
+  -H "Authorization: Api-Key TU_API_KEY"
+```
+
+Responde `204` sin cuerpo, también si la empresa no tenía logo.
+
+Si la conexión cubre varias empresas, indica cuál con `?company_id=ment_…`.
+
+## Errores
+
+- `400` `company_id_required`: la conexión cubre varias empresas y falta
+  `company_id`.
+- `400` `company_not_in_connection`: `company_id` no es una empresa de la
+  conexión.
+- `403` `sandbox_read_only`: una API key de sandbox no cambia conexiones.
+- `404` `connection_not_found`: esa conexión no existe para tu API key, o no es
+  una conexión de facturación.
+- `422` `pdf_not_customizable`: la empresa emite con el facturador gratuito del
+  SII, cuyo PDF no se puede cambiar.

@@ -1,0 +1,72 @@
+---
+title: "Cambiar el color del PDF de una conexión (API v2)"
+sidebarTitle: "Cambiar el color del PDF"
+description: "Elige el color de marca con que salen los PDF de las facturas de una empresa conectada, con la API v2 de Tupana."
+openapi: "api-reference/openapi-v2.json PATCH /connections/{connection_id}/pdf-settings/"
+---
+
+Cambia el **color de marca** de los PDF de los documentos que emite la empresa
+de una conexión. Responde el estado nuevo, con la misma forma que el
+[`GET`](/api-reference/v2/connections/pdf-settings-get). El logo se sube
+aparte: ver [Subir el logo](/api-reference/v2/connections/pdf-settings-logo-upload).
+
+El cambio es por conexión: cada empresa conectada tiene su propio logo y color.
+La conexión se identifica por `connection_id`, el `cred_…` que devuelve
+[el listado](/api-reference/v2/connections/list).
+
+```bash
+curl -X PATCH https://api.tupana.ai/v2/connections/cred_5028174639201/pdf-settings/ \
+  -H "Authorization: Api-Key TU_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{ "brand_color": "#1A2B3C" }'
+```
+
+```json
+{
+  "connection_id": "cred_5028174639201",
+  "company_id": "ment_3672486436546233854",
+  "customizable": true,
+  "brand_color": "#1A2B3C",
+  "has_logo": false,
+  "logo_url": null
+}
+```
+
+`brand_color` es un hex de seis dígitos con `#`, por ejemplo `#1A2B3C`. Se usa
+en la razón social, las etiquetas, el encabezado de la tabla y el total. El
+recuadro del SII, el timbre y la copia cedible no cambian: los fija el SII.
+
+Los documentos que emitas después del cambio salen con el color nuevo.
+
+## Solo con el facturador de mercado
+
+El PDF se puede personalizar en las empresas que emiten con el facturador de
+mercado de Tupana. Una empresa que emite con el facturador gratuito del SII usa
+el PDF del SII, que no se puede cambiar: ahí responde `422` con el código
+`pdf_not_customizable`. El [`GET`](/api-reference/v2/connections/pdf-settings-get)
+te lo dice antes, en `customizable`.
+
+## Conexión compartida
+
+Una persona que opera varias empresas con el mismo certificado tiene **una**
+conexión asociada a varias `company_id`. En ese caso indica cuál en el body:
+
+```json
+{ "brand_color": "#1A2B3C", "company_id": "ment_3672486436546233854" }
+```
+
+Sin `company_id` responde `400` diciendo que la conexión cubre varias empresas.
+
+## Errores
+
+- `400` `nothing_to_update`: no llegó `brand_color`.
+- `400` `company_id_required`: la conexión cubre varias empresas y falta
+  `company_id`.
+- `400` `company_not_in_connection`: `company_id` no es una empresa de la
+  conexión.
+- `403` `sandbox_read_only`: una API key de sandbox no cambia conexiones.
+- `404` `connection_not_found`: esa conexión no existe para tu API key, o no es
+  una conexión de facturación (por ejemplo, es de un banco).
+- `422` `invalid_brand_color`: el color no es `#RRGGBB`.
+- `422` `pdf_not_customizable`: la empresa no emite con el facturador de
+  mercado de Tupana.

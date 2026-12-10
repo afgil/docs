@@ -8,6 +8,11 @@ rss: true
 
 Aquí registramos cada cambio de la API de Tupana que se nota desde tu integración: endpoints nuevos, campos, eventos de webhook, tipos de documento, límites y cambios de comportamiento. Las fechas son las de salida a producción. Suscríbete por RSS para enterarte de cada novedad.
 
+<Update label="10 de diciembre de 2026" description="Logo y color del PDF por conexión">
+  - Nueva [configuración del PDF de los documentos](/api-reference/v2/connections/pdf-settings) por conexión de facturación: [`PATCH /v2/connections/{connection_id}/pdf-settings/`](/api-reference/v2/connections/pdf-settings-update) elige el **color de marca** (`#RRGGBB`) de los PDF de esa empresa, [`POST …/pdf-settings/logos/`](/api-reference/v2/connections/pdf-settings-logo-upload) sube el **logo** (PNG o JPG, hasta 500 KB) y [`DELETE …/pdf-settings/logos/`](/api-reference/v2/connections/pdf-settings-logo-delete) lo quita. [`GET`](/api-reference/v2/connections/pdf-settings-get) muestra el estado actual.
+  - Solo empresas que emiten con el facturador de mercado de Tupana: el `GET` lo indica en `customizable` y los cambios en las demás responden `422` `pdf_not_customizable`.
+</Update>
+
 <Update label="9 de diciembre de 2026" description="Recaudación: boleta de honorarios al pagar">
   - El link de pago ahora emite **boleta de honorarios** al confirmarse el pago: [`target_dte_type: 80`](/api-reference/v2/payment-requests/create#boleta-de-honorarios-al-pagar-target_dte_type-80) en `POST /v1/payment-requests/` y `POST /v2/payment-requests/`. Nuevo campo opcional `retention_type` (`RETRECEPTOR` por defecto, o `RETCONTRIBUYENTE`) y `dte_recipient.address`, `district` y `city`; dirección y comuna son obligatorias para la boleta de honorarios.
   - **Cambio de comportamiento:** el DTE de un cobro pagado se emite por el mismo camino que `POST /documents/batch/` (en sandbox, con folio `SANDBOX-…` y sin ir al SII). `payment_request.paid` llega apenas se confirma el pago, con `status` `paid`; cuando el documento queda enviado a emisión llega `payment_request.document_issued` con `issued_document_id`. Si la emisión falla, el pago se mantiene y puedes emitir con `PATCH /v2/payment-requests/{id}/`.
