@@ -110,6 +110,7 @@
                   "api-reference/v2/connect/create-session",
                   "api-reference/v2/connections/list",
                   "api-reference/v2/connections/reauthorize",
+                  "api-reference/v2/connections/refresh",
                   "api-reference/v2/connections/delete"
                 ]
               },
@@ -237,6 +238,7 @@
                   "api-reference/v2/connect/create-session",
                   "api-reference/v2/connections/list",
                   "api-reference/v2/connections/reauthorize",
+                  "api-reference/v2/connections/refresh",
                   "api-reference/v2/connections/delete",
                   "api-reference/v2/connections/products-get",
                   "api-reference/v2/connections/products-update"
