@@ -837,7 +837,7 @@ curl -X POST https://api.tupana.ai/v2/webhooks/ \
 | Que una nota de crédito abonó la factura, por una parte o por el total | `document.credit_note_applied` |
 | Resultado de un documento programado | `scheduled_document.run_succeeded`, `scheduled_document.run_failed` |
 | Que una conexión quedó lista o requiere acción | `connection.active`, `connection.requires_action` |
-| Que un cobro se pagó o expiró | `payment_request.paid`, `payment_request.expired` |
+| Que un cobro se pagó, expiró o fue devuelto | `payment_request.paid`, `payment_request.expired`, `payment_request.refunded` |
 | Probar tu endpoint | `webhook.test` |
 
 ### 3. Verifica la firma
@@ -1598,6 +1598,7 @@ Referencia completa: [Crear sesión de cobro](https://docs.tupana.ai/api-referen
 | `payment_request.paid` | El pago se confirmó. Es tu señal para entregar el servicio |
 | `payment_request.document_issued` | El DTE quedó enviado a emisión; trae `issued_document_id` (no aplica en cobro directo) |
 | `payment_request.expired` | La sesión venció sin pago |
+| `payment_request.refunded` | El cobro fue devuelto al pagador con [Devolver un cobro](https://docs.tupana.ai/api-reference/payment-requests/refund) |
 
 No confíes en la redirección a `redirect_url` como prueba de pago: confirma con el webhook o con [Consultar estado de un cobro](https://docs.tupana.ai/api-reference/payment-requests/get).
 
@@ -5542,6 +5543,11 @@ Fuente: https://docs.tupana.ai/changelog · Sección: Guía de Usuario / Novedad
 > Historial completo de cambios de la API de facturación electrónica de Tupana para Chile: API v1 y v2, emisión de DTE al SII, webhooks, sandbox, Tupana Connect, cesiones, recaudación, folios, libros del SII, servidor MCP y SDKs.
 
 Aquí registramos cada cambio de la API de Tupana que se nota desde tu integración: endpoints nuevos, campos, eventos de webhook, tipos de documento, límites y cambios de comportamiento. Las fechas son las de salida a producción. Suscríbete por RSS para enterarte de cada novedad.
+
+  - Nuevo endpoint para [devolver un cobro](https://docs.tupana.ai/api-reference/v2/payment-requests/refund) pagado con tarjeta: `POST /v1/payment-requests/{id}/refunds/` y `POST /v2/payment-requests/{id}/refunds/`. Devuelve el monto completo a la misma tarjeta; [`GET …/refunds/`](https://docs.tupana.ai/api-reference/v2/payment-requests/refunds-list) lista las devoluciones de un cobro y su estado.
+  - Nuevo estado `refunded` de la sesión de cobro y nuevo evento de webhook `payment_request.refunded`.
+  - Si el cobro ya fue liquidado y el saldo por liquidar no cubre la devolución, responde `422` `insufficient_unsettled_balance` con `missing_amount` y la devolución queda en revisión por Tupana.
+  - La devolución no anula el documento emitido y la comisión de Tupana por el cobro no se devuelve.
 
   - Nueva [configuración del PDF de los documentos](https://docs.tupana.ai/api-reference/v2/connections/pdf-settings) por conexión de facturación: [`PATCH /v2/connections/{connection_id}/pdf-settings/`](https://docs.tupana.ai/api-reference/v2/connections/pdf-settings-update) elige el **color de marca** (`#RRGGBB`) de los PDF de esa empresa, [`POST …/pdf-settings/logos/`](https://docs.tupana.ai/api-reference/v2/connections/pdf-settings-logo-upload) sube el **logo** (PNG o JPG, hasta 500 KB) y [`DELETE …/pdf-settings/logos/`](https://docs.tupana.ai/api-reference/v2/connections/pdf-settings-logo-delete) lo quita. [`GET`](https://docs.tupana.ai/api-reference/v2/connections/pdf-settings-get) muestra el estado actual.
   - Solo empresas que emiten con el facturador de mercado de Tupana: el `GET` lo indica en `customizable` y los cambios en las demás responden `422` `pdf_not_customizable`.
@@ -15161,7 +15167,7 @@ Obtiene el estado actual y los detalles completos de una sesión de cobro. Útil
 
 ### Qué hace
 
-- Retorna el estado actual de la sesión (`pending`, `paid`, `expired`).
+- Retorna el estado actual de la sesión (`pending`, `paid`, `issued`, `expired`, `refunded`).
 - Incluye todos los campos de la sesión: monto, tipo de DTE, `auto_issue`, `external_id` y `metadata`.
 
 ### Ejemplos de uso
@@ -15252,11 +15258,120 @@ Si llamas este endpoint dos veces sobre la misma sesión, la segunda llamada ret
 
 ---
 
+## Devolver un cobro (API Recaudación)
+
+Fuente: https://docs.tupana.ai/api-reference/v2/payment-requests/refund · Sección: API Recaudación / Cobros
+
+> Devuelve al pagador el monto completo de un cobro pagado con tarjeta: requisitos, respuestas y qué pasa con tu liquidación.
+
+Endpoint: `POST /payment-requests/{payment_request_id}/refunds/` (detalle completo en la Parte 2).
+
+### ¿Para qué se usa?
+
+Devuelve al pagador el monto completo de una sesión de cobro que ya fue pagada con tarjeta. La devolución va a la misma tarjeta con la que se pagó.
+
+### Qué hace
+
+- Pide a Transbank la devolución del cobro completo. No hay devoluciones parciales.
+- Si Transbank la aplica, la sesión pasa al estado `refunded` y se dispara el webhook `payment_request.refunded`.
+- Descuenta el monto de lo que Tupana tiene por liquidarte (ver [Qué pasa con tu liquidación](#qué-pasa-con-tu-liquidación)).
+- En modo cobro directo, las facturas que el cobro había pagado vuelven a quedar pendientes de pago.
+- **No anula el documento tributario.** Si el cobro emitió una boleta o factura, anúlala aparte: con una nota de crédito, o anulando la boleta de honorarios.
+
+### Body
+
+Todos los campos son opcionales.
+
+```json
+{ "reason": "El cliente canceló la reserva" }
+```
+
+`reason` es un texto libre de hasta 255 caracteres para tu registro.
+
+### Respuestas
+
+| HTTP | Qué pasó | Qué hacer |
+|------|----------|-----------|
+| `201` | Transbank aplicó la devolución (`status` `succeeded`). | Nada: la sesión quedó `refunded`. |
+| `202` | Transbank no entregó un veredicto (`status` `processing`). | Espera el webhook o consulta con [Listar devoluciones](https://docs.tupana.ai/api-reference/v2/payment-requests/refunds-list). No vuelvas a pedirla. |
+| `409` | La sesión no está pagada, o ya tiene una devolución aplicada o en curso. | Revisa el estado de la sesión. |
+| `422` | La devolución no se aplicó: saldo insuficiente o rechazo de Transbank. | Ver abajo. |
+
+#### `422` `insufficient_unsettled_balance`
+
+El cobro ya te fue liquidado y lo que Tupana tiene por liquidarte no alcanza para cubrir la devolución. La devolución **no se envió a Transbank**: queda registrada (`status` `blocked`) y el equipo de Tupana la revisa para liberarla o rechazarla.
+
+- `error.missing_amount` trae cuánto falta, en CLP.
+- `error.refund_id` trae el ID de la devolución registrada.
+- No la pidas de nuevo: mientras esté en revisión, un segundo intento responde `409`.
+
+#### `422` `refund_failed`
+
+Transbank no aplicó la devolución; por ejemplo, porque el banco emisor bloqueó la tarjeta o porque venció el plazo de anulación. `error.reason` trae el motivo entregado por Transbank. Puedes volver a pedirla cuando el motivo se resuelva; si no se puede, devuelve el monto al pagador por otro medio.
+
+### Qué pasa con tu liquidación
+
+| Momento de la devolución | Efecto |
+|--------------------------|--------|
+| El cobro aún no te fue liquidado | No se te liquida ese cobro. |
+| El cobro ya te fue liquidado | El monto completo se descuenta de tus próximas liquidaciones. |
+
+La comisión de Tupana por el cobro no se devuelve: se descuenta de tus próximas liquidaciones aunque el cobro se haya devuelto.
+
+### Consideraciones importantes
+
+#### Solo cobros pagados con tarjeta
+La sesión debe estar en estado `paid` o `issued`. Una sesión `pending` o `expired` responde `409` `not_paid`.
+
+#### Una devolución por cobro
+Una sesión con una devolución aplicada, en curso o en revisión responde `409` `refund_already_exists`. Una devolución `failed` o `rejected` no impide pedir otra.
+
+#### Plazo
+Transbank acepta anulaciones hasta 90 días después de la venta.
+
+#### Sandbox
+Con una API key de sandbox la devolución se pide al ambiente de integración de Transbank y no mueve dinero.
+
+El código del error llega en `error.code`.
+
+---
+
+## Listar devoluciones de un cobro (API Recaudación)
+
+Fuente: https://docs.tupana.ai/api-reference/v2/payment-requests/refunds-list · Sección: API Recaudación / Cobros
+
+> Devoluciones pedidas para una sesión de cobro y su estado: aplicada, en proceso, en revisión, fallida o rechazada.
+
+Endpoint: `GET /payment-requests/{payment_request_id}/refunds/` (detalle completo en la Parte 2).
+
+### ¿Para qué se usa?
+
+Consulta las devoluciones pedidas para una sesión de cobro y su estado actual. Útil para saber en qué quedó una devolución que respondió `202` (sin veredicto de Transbank) o `422` por saldo insuficiente (en revisión).
+
+### Qué hace
+
+- Retorna en `data` las devoluciones de la sesión, la más reciente primero.
+- Incluye las que no se aplicaron (`failed`, `rejected`).
+
+### Estados de una devolución
+
+| Estado | Descripción |
+|--------|-------------|
+| `succeeded` | Transbank la aplicó. La sesión quedó `refunded`. |
+| `processing` | Se envió a Transbank y aún no hay veredicto. |
+| `blocked` | En revisión por Tupana: el cobro ya fue liquidado y el saldo por liquidar no la cubre. |
+| `failed` | Transbank no la aplicó. `failure_reason` trae el motivo. |
+| `rejected` | Tupana la rechazó tras revisarla. |
+
+Para pedir una devolución, ver [Devolver un cobro](https://docs.tupana.ai/api-reference/v2/payment-requests/refund).
+
+---
+
 ## Webhooks de Recaudación (link de pago)
 
 Fuente: https://docs.tupana.ai/api-reference/v2/payment-requests/webhooks · Sección: API Recaudación / Webhooks
 
-> Eventos de la API de Recaudación de Tupana (pagado, documento emitido, expirado), payload y verificación de la firma HMAC-SHA256.
+> Eventos de la API de Recaudación de Tupana (pagado, documento emitido, expirado, devuelto), payload y verificación de la firma HMAC-SHA256.
 
 ### ¿Cómo funcionan los webhooks de cobros?
 
@@ -15271,6 +15386,7 @@ Para registrar o gestionar tus endpoints de webhook, consulta la sección de [We
 | `payment_request.paid` | El pago fue confirmado exitosamente. Llega apenas se confirma, antes de la emisión del DTE (`status` `paid`, `issued_document_id` `null`). Único evento que se dispara en modo cobro directo. |
 | `payment_request.document_issued` | El DTE fue emitido (automáticamente o vía `PATCH /v2/payment-requests/{id}/` con `status=issued`). No se dispara en modo cobro directo. |
 | `payment_request.expired` | La sesión venció sin pagarse. |
+| `payment_request.refunded` | El cobro fue devuelto al pagador (ver [Devolver un cobro](https://docs.tupana.ai/api-reference/v2/payment-requests/refund)). Llega con `status` `refunded`. |
 
 ### Estructura del payload
 
@@ -15299,7 +15415,7 @@ Todos los eventos de cobro siguen la estructura estándar de webhooks de Tupana.
 | Campo | Descripción |
 |-------|-------------|
 | `payment_request_id` | ID de la sesión de cobro (`pare_…`). |
-| `status` | Estado resultante (`paid`, `expired`). |
+| `status` | Estado resultante (`paid`, `issued`, `expired`, `refunded`). |
 | `external_id` | Tu ID propio para esta sesión. `null` si no enviaste uno. |
 | `amount` | Monto del cobro en CLP. |
 | `target_dte_type` | Tipo de DTE configurado para la sesión. `null` en modo cobro directo. |
@@ -15480,6 +15596,10 @@ Para registrar la cuenta bancaria del destinatario (`POST /v2/master-entities/{i
 | `400` | `ALREADY_ISSUED` | El DTE ya fue emitido para esta sesión (`PATCH` con `status=issued`). |
 | `400` | `NOT_PAID` | La sesión no está pagada aún (`PATCH` con `status=issued`). |
 | `400` | `NOT_APPLICABLE` | Llamaste a `PATCH` con `status=issued` sobre una sesión en modo cobro directo (no hay DTE a emitir). |
+| `409` | `not_paid` | Pediste devolver (`POST …/refunds/`) una sesión que no está pagada. |
+| `409` | `refund_already_exists` | La sesión ya tiene una devolución aplicada, en curso o en revisión. |
+| `422` | `insufficient_unsettled_balance` | El cobro ya fue liquidado y el saldo por liquidar no cubre la devolución. Queda en revisión; la respuesta trae `missing_amount`. |
+| `422` | `refund_failed` | Transbank no aplicó la devolución. La respuesta trae el motivo en `reason`. |
 
 ### Estados de una sesión de cobro
 
@@ -15489,6 +15609,7 @@ Para registrar la cuenta bancaria del destinatario (`POST /v2/master-entities/{i
 | `paid` | Pago confirmado y DTE aún no emitido: la emisión automática está en curso, o la sesión se creó con `auto_issue=false`. |
 | `issued` | Pago confirmado y DTE enviado a emisión; `issued_document_id` identifica el documento. El folio del SII llega por los [webhooks de documentos](https://docs.tupana.ai/user-guide/webhooks). |
 | `expired` | La sesión venció sin pagarse. |
+| `refunded` | El cobro fue devuelto al pagador. El documento emitido, si lo hay, no se anula solo. |
 
 ---
 
@@ -21673,6 +21794,139 @@ Respuesta `401`: API key inválida o no proporcionada
 
 Respuesta `404`: Sesión no encontrada o no pertenece a tu API key
 
+### GET /v1/payment-requests/{payment_request_id}/refunds/
+
+**Listar devoluciones de un cobro**
+
+Devoluciones pedidas para una sesión de cobro, la más reciente primero, con su estado actual.
+
+URL completa: `GET https://api.tupana.ai/v1/payment-requests/{payment_request_id}/refunds/`
+
+Parámetros:
+
+- `payment_request_id` (path, integer; requerido): ID numérico de la sesión de cobro.
+
+Respuesta `200`: Devoluciones de la sesión
+
+Esquema: `PaymentRefundListResponse`
+
+```json
+{
+  "results": [
+    {
+      "refund_id": 318,
+      "payment_request_id": 1042,
+      "status": "succeeded",
+      "amount": 50000,
+      "reason": "El cliente canceló la reserva",
+      "failure_reason": "",
+      "created_at": "2026-12-11T14:03:45Z",
+      "refunded_at": "2026-12-11T14:03:47Z"
+    }
+  ]
+}
+```
+
+Respuesta `401`: API key inválida o no proporcionada
+
+Respuesta `404`: Sesión no encontrada o no pertenece a tu API key
+
+### POST /v1/payment-requests/{payment_request_id}/refunds/
+
+**Devolver un cobro**
+
+Devuelve al pagador el monto completo de una sesión de cobro pagada con tarjeta (Transbank). La devolución va a la misma tarjeta. Solo devolución total, una por cobro. El documento tributario emitido no se anula.
+
+URL completa: `POST https://api.tupana.ai/v1/payment-requests/{payment_request_id}/refunds/`
+
+Parámetros:
+
+- `payment_request_id` (path, integer; requerido): ID numérico de la sesión de cobro.
+
+Cuerpo (`application/json`): object
+
+- `reason` (string; máx. largo 255): Motivo de la devolución, para tu registro. Opcional.
+
+Ejemplo de cuerpo:
+
+```json
+{
+  "reason": "El cliente canceló la reserva"
+}
+```
+
+Respuesta `201`: Devolución aplicada por Transbank. La sesión pasa a `refunded`.
+
+Esquema: `PaymentRefund`
+
+```json
+{
+  "refund_id": 318,
+  "payment_request_id": 1042,
+  "status": "succeeded",
+  "amount": 50000,
+  "reason": "El cliente canceló la reserva",
+  "failure_reason": "",
+  "created_at": "2026-12-11T14:03:45Z",
+  "refunded_at": "2026-12-11T14:03:47Z"
+}
+```
+
+Respuesta `202`: Transbank no entregó un veredicto. La devolución queda `processing` y Tupana la resuelve; consulta su estado con `GET`.
+
+Esquema: `PaymentRefund`
+
+```json
+{
+  "refund_id": 318,
+  "payment_request_id": 1042,
+  "status": "processing",
+  "amount": 50000,
+  "reason": "El cliente canceló la reserva",
+  "failure_reason": "",
+  "created_at": "2026-12-11T14:03:45Z",
+  "refunded_at": null
+}
+```
+
+Respuesta `401`: API key inválida o no proporcionada
+
+Respuesta `404`: Sesión no encontrada o no pertenece a tu API key
+
+Respuesta `409`: La sesión no se puede devolver
+
+Esquema: `PaymentRefundError`
+
+```json
+{
+  "error_code": "REFUND_ALREADY_EXISTS",
+  "message": "This charge already has a refund completed or in progress."
+}
+```
+
+Respuesta `422`: La devolución no se aplicó
+
+Esquema: `PaymentRefundError`
+
+```json
+{
+  "error_code": "INSUFFICIENT_UNSETTLED_BALANCE",
+  "message": "This charge was already paid out and the unsettled balance of the account does not cover the refund. It was left for review.",
+  "missing_amount": 50000,
+  "refund_id": 318,
+  "refund": {
+    "refund_id": 318,
+    "payment_request_id": 1042,
+    "status": "blocked",
+    "amount": 50000,
+    "reason": "El cliente canceló la reserva",
+    "failure_reason": "",
+    "created_at": "2026-12-11T14:03:45Z",
+    "refunded_at": null
+  }
+}
+```
+
 ### GET /v1/master-entities/{master_entity_id}/banking-info/
 
 **Consultar cuenta bancaria**
@@ -22022,6 +22276,36 @@ Tipo: object
 Tipo: object
 
 - `results` (array de `PaymentRequestResponse`)
+
+#### `PaymentRefund`
+
+Tipo: object
+
+- `refund_id` (integer; ej: `318`): ID de la devolución.
+- `payment_request_id` (integer; ej: `1042`): Sesión de cobro devuelta.
+- `status` (string; valores: `succeeded`, `processing`, `blocked`, `failed`, `rejected`): `succeeded`: Transbank la aplicó. `processing`: sin veredicto de Transbank todavía. `blocked`: en revisión por Tupana porque el saldo por liquidar no la cubre. `failed`: Transbank no la aplicó. `rejected`: Tupana la rechazó tras revisarla.
+- `amount` (integer; ej: `50000`): Monto devuelto en CLP. Siempre el total del cobro.
+- `reason` (string): Motivo que enviaste.
+- `failure_reason` (string): Por qué no se aplicó, cuando `status` es `failed`.
+- `created_at` (string (date-time))
+- `refunded_at` (string (date-time), nullable): Cuándo Transbank la aplicó.
+
+#### `PaymentRefundListResponse`
+
+Tipo: object
+
+- `results` (array de `PaymentRefund`)
+
+#### `PaymentRefundError`
+
+Tipo: object
+
+- `error_code` (string; ej: `INSUFFICIENT_UNSETTLED_BALANCE`)
+- `message` (string)
+- `missing_amount` (integer): Solo en `INSUFFICIENT_UNSETTLED_BALANCE`: cuánto falta de saldo por liquidar, en CLP.
+- `refund_id` (integer): ID de la devolución registrada (bloqueada o fallida).
+- `reason` (string): Solo en `REFUND_FAILED`: el motivo entregado por Transbank.
+- `refund` (`PaymentRefund`)
 
 #### `BankingInfoCreate`
 

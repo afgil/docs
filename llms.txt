@@ -230,7 +230,9 @@ Detalle: https://docs.tupana.ai/precios · https://developers.tupana.ai/pricing
 - [Consultar estado de un cobro (API Recaudación)](https://docs.tupana.ai/api-reference/v2/payment-requests/get): Estado de una sesión de cobro con link de pago: pendiente, pagada, expirada y documento emitido.
 - [Listar cobros (API Recaudación)](https://docs.tupana.ai/api-reference/v2/payment-requests/list): Lista las sesiones de cobro con link de pago creadas en Tupana.
 - [Emitir el DTE de un cobro manualmente (API Recaudación)](https://docs.tupana.ai/api-reference/v2/payment-requests/issue): Emite la boleta o factura electrónica de un cobro pagado cuando creaste la sesión con auto_issue en false.
-- [Webhooks de Recaudación (link de pago)](https://docs.tupana.ai/api-reference/v2/payment-requests/webhooks): Eventos de la API de Recaudación de Tupana (pagado, documento emitido, expirado), payload y verificación de la firma HMAC-SHA256.
+- [Devolver un cobro (API Recaudación)](https://docs.tupana.ai/api-reference/v2/payment-requests/refund): Devuelve al pagador el monto completo de un cobro pagado con tarjeta: requisitos, respuestas y qué pasa con tu liquidación.
+- [Listar devoluciones de un cobro (API Recaudación)](https://docs.tupana.ai/api-reference/v2/payment-requests/refunds-list): Devoluciones pedidas para una sesión de cobro y su estado: aplicada, en proceso, en revisión, fallida o rechazada.
+- [Webhooks de Recaudación (link de pago)](https://docs.tupana.ai/api-reference/v2/payment-requests/webhooks): Eventos de la API de Recaudación de Tupana (pagado, documento emitido, expirado, devuelto), payload y verificación de la firma HMAC-SHA256.
 - [Referencia de la API de Recaudación](https://docs.tupana.ai/api-reference/v2/payment-requests/reference): Tipos de DTE, métodos de pago y códigos de error de la API de Recaudación de Tupana.
 
 ### API SII
