@@ -836,7 +836,7 @@ curl -X POST https://api.tupana.ai/v2/webhooks/ \
 | Que se anuló, o que las notas de crédito la cubrieron por completo | `document.cancelled` |
 | Que una nota de crédito abonó la factura, por una parte o por el total | `document.credit_note_applied` |
 | Resultado de un documento programado | `scheduled_document.run_succeeded`, `scheduled_document.run_failed` |
-| Que una conexión quedó lista o requiere acción | `connection.active`, `connection.requires_action` |
+| Que una conexión quedó lista o requiere acción | `connection.active`, `connection.requires_action` (con `error_code`), `connection.refresh_required` |
 | Que un cobro se pagó, expiró o fue devuelto | `payment_request.paid`, `payment_request.expired`, `payment_request.refunded` |
 | Probar tu endpoint | `webhook.test` |
 
@@ -5592,6 +5592,11 @@ Fuente: https://docs.tupana.ai/changelog · Sección: Guía de Usuario / Novedad
 
 Aquí registramos cada cambio de la API de Tupana que se nota desde tu integración: endpoints nuevos, campos, eventos de webhook, tipos de documento, límites y cambios de comportamiento. Las fechas son las de salida a producción. Suscríbete por RSS para enterarte de cada novedad.
 
+  - [`GET /v2/connections/`](https://docs.tupana.ai/api-reference/v2/connections/list#por-qué-pide-acción-error_code) y el webhook `connection.requires_action` traen `error_code` en las conexiones de banco: `second_factor_required` (el banco pide un segundo factor), `invalid_credentials` (el banco rechazó la clave dos veces seguidas) o `credentials_blocked` (el banco dice que la clave está bloqueada). Con clave rechazada o bloqueada, Tupana deja de intentar para no empeorar el bloqueo.
+  - Tupana Connect pide el **Multipass de BCI** cuando el banco lo exige al conectar: el usuario escribe el código de 6 dígitos en el widget.
+  - Nuevo endpoint [`POST /v2/connections/{connection_id}/refreshes/`](https://docs.tupana.ai/api-reference/v2/connections/refresh): abre Tupana Connect con la clave guardada para aprobar el segundo factor (Santander Pass o Multipass de BCI), sin volver a escribir la clave.
+  - **Cambio de comportamiento:** una conexión en `requires_action` por segundo factor vuelve a `active` sola cuando el banco deja de pedirlo, y llega `connection.active`.
+
   - La boleta afecta (DTE 39) acepta [`details[].additional_tax_code: "23"`](https://docs.tupana.ai/user-guide/additional-taxes#boletas): el impuesto adicional del **Art. 37 a), b) y c)** (oro, platino, marfil, joyas, piedras preciosas y pieles finas, 15%), que la Res. Ex. SII N° 74 de 2020 obliga a indicar separado del IVA.
   - El 15% se calcula sobre el neto (no es base del IVA) y se suma a `total_amount`, igual que en la factura; queda en `document_total.other_taxes_amount`. El XML lo informa en el subtotal informativo `SubTotAdicSTI` y su `MntTotal` es neto + IVA. Con `gross_unit_price`, el precio es con IVA y sin el 15%.
   - Solo para empresas que emiten boletas con el facturador de mercado de Tupana. Por eboleta.sii.cl, en la emisión síncrona, con otro código (ILA o `44`) o en la boleta exenta (41) responde `422`. La nota de crédito de una boleta lleva el mismo código y revierte el impuesto.
@@ -6365,6 +6370,14 @@ código y, al confirmarlo, deja el dispositivo enrolado para que las próximas
 lecturas no vuelvan a pedirlo. Tu backend recibe `connection.active` igual que
 con cualquier otro banco.
 
+> **Nota:** Si **BCI** pide el **Multipass** al entrar, el widget muestra un paso para
+escribir el código de 6 dígitos del dispositivo o de la app Multipass. Tiene
+cerca de un minuto y medio; si BCI no acepta el código, el widget lo pide otra
+vez. Si después BCI lo pide en una lectura programada, la conexión queda en
+`requires_action` con `error_code: "second_factor_required"` y se
+[actualiza con segundo factor](https://docs.tupana.ai/api-reference/v2/connections/refresh), sin
+volver a escribir la clave.
+
 Los movimientos no vienen en ese aviso. Cuando la cartola está sincronizada
 se leen como documentos tipo 100:
 `GET /api/v2/documents/?master_entity_id={empresa}&dte_type__code__in=100`.
@@ -6783,6 +6796,32 @@ En las conexiones de banco el estado sale de la conexión bancaria misma, no
 solo de la clave guardada: un link al que el banco le pidió volver a entrar es
 `requires_action` aunque la clave no haya cambiado.
 
+### Por qué pide acción: `error_code`
+
+En una conexión de banco en `requires_action`, `error_code` dice por qué y
+qué tiene que hacer el usuario final. Es el mismo `error_code` del webhook
+`connection.requires_action`. Viene `null` cuando no aplica o no lo sabemos.
+
+| `error_code` | Qué pasó | Qué hacer |
+| --- | --- | --- |
+| `second_factor_required` | El banco pide un segundo factor para entrar (por ejemplo, el Multipass de BCI), aunque la clave está bien. | [Actualizar con segundo factor](https://docs.tupana.ai/api-reference/v2/connections/refresh): el usuario aprueba con la clave guardada, sin volver a escribirla. |
+| `invalid_credentials` | El banco rechazó la clave en dos lecturas seguidas. Tupana dejó de intentar para no bloquearla. | [Reautorizar](https://docs.tupana.ai/api-reference/v2/connections/reauthorize) con la clave nueva. |
+| `credentials_blocked` | El banco dice que la clave está bloqueada. Tupana dejó de intentar al tiro. | El usuario desbloquea la clave en su banco y después [reautoriza](https://docs.tupana.ai/api-reference/v2/connections/reauthorize). |
+
+Si el banco deja de pedir el segundo factor por su cuenta, la conexión vuelve
+a `active` sola y llega `connection.active`.
+
+### Santander Pass: `second_factor`, `last_read_at`, `refresh_required`
+
+Las conexiones de banco traen además:
+
+- `second_factor`: `"santander_pass"` cuando el banco solo deja entrar con el
+  usuario presente, así que no hay lecturas programadas. `null` en los demás.
+- `last_read_at`: la última lectura de sus cuentas.
+- `refresh_required`: `true` tras 24 horas sin lectura. El usuario la
+  [actualiza](https://docs.tupana.ai/api-reference/v2/connections/refresh); la conexión sigue
+  `active` mientras tanto.
+
 ---
 
 ## Reautorizar una conexión
@@ -6798,7 +6837,13 @@ pasos, y la conexión **conserva su `connection_id`**: cuando termine, sigue
 siendo la misma `cred_…` en tu base.
 
 Es lo que corresponde cuando una conexión de banco está en `requires_action`:
-el banco pidió volver a entrar, o la clave cambió.
+el banco pidió volver a entrar, o la clave cambió (`error_code`
+`invalid_credentials` o `credentials_blocked`).
+
+> **Nota:** Si el `error_code` es `second_factor_required` (por ejemplo, BCI pide el
+Multipass), la clave está bien: usa
+[actualizar con segundo factor](https://docs.tupana.ai/api-reference/v2/connections/refresh). El
+usuario solo ingresa el código, sin volver a escribir su clave.
 
 ```bash
 curl -X POST https://api.tupana.ai/v2/connections/cred_5028174639201/reauthorizations/ \
@@ -6834,6 +6879,8 @@ nueva). El `client_token` es de un solo uso y dura 30 minutos.
   `connection_id`.
 - Si el usuario cierra el widget sin terminar, la conexión sigue en
   `requires_action`: puedes pedir otra reautorización.
+- Con `second_factor_required`, la conexión puede volver a `active` sola si
+  el banco deja de pedir el segundo factor. También llega `connection.active`.
 
 ### Conexión compartida
 
@@ -6856,6 +6903,96 @@ Sin `company_id` responde `400` diciendo que la conexión cubre varias empresas.
 
 > **Importante:** Solo conexiones de banco. Para el SII, crea una sesión de Tupana Connect con
 `capabilities: ["invoicing"]` o `["sii_data"]`.
+
+---
+
+## Actualizar una conexión con segundo factor
+
+Fuente: https://docs.tupana.ai/api-reference/v2/connections/refresh · Sección: API Facturación / Conexiones
+
+> POST /v2/connections/{connection_id}/refreshes/: abre Tupana Connect para que el usuario final apruebe el segundo factor del banco (Santander Pass o Multipass de BCI) con la clave ya guardada.
+
+`POST /v2/connections/{connection_id}/refreshes/`
+
+Algunos bancos piden un **segundo factor** para entrar, aunque la clave esté
+bien. Ahí ninguna lectura programada puede entrar sola: hace falta que el
+usuario final esté presente. Este endpoint abre
+[Tupana Connect](https://docs.tupana.ai/api-reference/v2/connect/tupana-connect) sobre la conexión
+que ya existe, con la **clave guardada**. El usuario no vuelve a escribir su
+clave: solo aprueba el segundo factor. La conexión **conserva su
+`connection_id`**.
+
+| Banco | Segundo factor | Qué hace el usuario en el widget |
+| --- | --- | --- |
+| Santander | Santander Pass | Aprueba el ingreso en la app del banco. |
+| BCI | Multipass | Escribe el código de 6 dígitos de su Multipass (dispositivo o app). |
+
+```bash
+curl -X POST https://api.tupana.ai/v2/connections/cred_5028174639201/refreshes/ \
+  -H "Authorization: Api-Key TU_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{ "external_customer_id": "cus_9", "return_url": "https://tusaas.cl/bancos" }'
+```
+
+```json
+{
+  "connection_id": "cred_5028174639201",
+  "company_id": "ment_3672486436546233854",
+  "provider": "bci",
+  "type": "bank",
+  "status": "active",
+  "connect_session_id": "cses_8831027465012",
+  "client_token": "cst_…",
+  "widget_url": "https://developers.tupana.ai/connect?token=cst_…",
+  "environment": "production",
+  "expires_at": "2026-12-11T21:05:00-03:00"
+}
+```
+
+Responde `201`. Abre `widget_url` (o pasa `client_token` al widget, igual que
+en una sesión nueva). El `client_token` es de un solo uso y dura 30 minutos.
+
+### Cuándo usarlo
+
+- **Santander Pass:** la conexión trae `second_factor: "santander_pass"`. Como
+  ninguna lectura programada entra sola, `last_read_at` dice cuándo fue la
+  última. Con 24 horas sin lectura, `refresh_required` pasa a `true` y llega
+  el webhook `connection.refresh_required`. La conexión sigue `active`.
+- **Multipass de BCI:** BCI empezó a pedir el Multipass en las lecturas
+  programadas. La conexión queda en `requires_action` con
+  `error_code: "second_factor_required"` y llega `connection.requires_action`
+  con ese mismo `error_code`.
+
+En cualquier otro caso responde `400`: la conexión se actualiza sola y no
+necesita al usuario.
+
+### Qué pasa después
+
+- El widget entra al banco con la clave guardada y le pide al usuario el
+  segundo factor. Si BCI no acepta el código, el widget lo vuelve a pedir.
+- Cuando el banco deja entrar, se leen las cuentas y llega
+  `connection.active`.
+- Si el usuario cierra el widget sin terminar, la conexión queda como
+  estaba. Puedes pedir otra sesión.
+
+> **Nota:** Si el banco deja de pedir el segundo factor por su cuenta, la conexión vuelve
+a `active` sin que nadie haga nada y llega `connection.active`.
+
+### Conexión compartida
+
+Si la conexión cubre varias empresas, indica cuál en el body con
+`company_id`, igual que al [reautorizar](https://docs.tupana.ai/api-reference/v2/connections/reauthorize#conexión-compartida).
+
+### Errores
+
+- `404`: esa conexión no existe para tu API key.
+- `400`: la conexión no necesita al usuario (se actualiza sola), o falta
+  `company_id` en una conexión compartida.
+- `403`: una API key de sandbox no abre sesiones de producción.
+
+> **Importante:** Si lo que falla es la **clave** (`error_code` `invalid_credentials` o
+`credentials_blocked`), este endpoint no sirve: el usuario tiene que escribir
+una clave nueva. Usa [reautorizar](https://docs.tupana.ai/api-reference/v2/connections/reauthorize).
 
 ---
 
@@ -12266,12 +12403,13 @@ compartida hay que decir a qué empresa te refieres.
 | --- | --- | --- |
 | `active` | La conexión sirve y se está leyendo. | Nada. |
 | `pending` | Conector propio: todavía no terminó la primera lectura. | Esperar `connection.active`. |
-| `requires_action` | El banco pidió volver a entrar, o la clave dejó de servir. | [Reautorizar](https://docs.tupana.ai/api-reference/v2/connections/reauthorize): el usuario final vuelve a entrar en Tupana Connect y la conexión conserva su id. |
+| `requires_action` | El banco pidió volver a entrar, o la clave dejó de servir. `error_code` dice por qué ([ver tabla](https://docs.tupana.ai/api-reference/v2/connections/list#por-qué-pide-acción-error_code)). | Clave: [reautorizar](https://docs.tupana.ai/api-reference/v2/connections/reauthorize). Segundo factor: [actualizar con segundo factor](https://docs.tupana.ai/api-reference/v2/connections/refresh). En ambos casos la conexión conserva su id. |
 | `degraded` | Alguna cuenta quedó detenida tras fallos repetidos; las demás siguen. | Nada por tu lado; Tupana la revisa. Si persiste, reautorizar. |
 | `inactive` | Alguien la desactivó con [`DELETE`](https://docs.tupana.ai/api-reference/v2/connections/delete). | Volver a conectar con Tupana Connect si hace falta. |
 
 Los cambios de estado llegan por webhook: `connection.active`,
-`connection.requires_action` y `connection.degraded`.
+`connection.requires_action` (con `error_code`), `connection.degraded` y
+`connection.refresh_required` (Santander Pass).
 
 ### Por qué no hay refresh bajo demanda
 
