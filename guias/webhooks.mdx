@@ -41,7 +41,7 @@ curl -X POST https://api.tupana.ai/v2/webhooks/ \
 | Que se anuló, o que las notas de crédito la cubrieron por completo | `document.cancelled` |
 | Que una nota de crédito abonó la factura, por una parte o por el total | `document.credit_note_applied` |
 | Resultado de un documento programado | `scheduled_document.run_succeeded`, `scheduled_document.run_failed` |
-| Que una conexión quedó lista o requiere acción | `connection.active`, `connection.requires_action` |
+| Que una conexión quedó lista o requiere acción | `connection.active`, `connection.requires_action` (con `error_code`), `connection.refresh_required` |
 | Que un cobro se pagó, expiró o fue devuelto | `payment_request.paid`, `payment_request.expired`, `payment_request.refunded` |
 | Probar tu endpoint | `webhook.test` |
 

@@ -107,3 +107,29 @@ y los movimientos se leen igual venga de donde venga.
 En las conexiones de banco el estado sale de la conexión bancaria misma, no
 solo de la clave guardada: un link al que el banco le pidió volver a entrar es
 `requires_action` aunque la clave no haya cambiado.
+
+## Por qué pide acción: `error_code`
+
+En una conexión de banco en `requires_action`, `error_code` dice por qué y
+qué tiene que hacer el usuario final. Es el mismo `error_code` del webhook
+`connection.requires_action`. Viene `null` cuando no aplica o no lo sabemos.
+
+| `error_code` | Qué pasó | Qué hacer |
+| --- | --- | --- |
+| `second_factor_required` | El banco pide un segundo factor para entrar (por ejemplo, el Multipass de BCI), aunque la clave está bien. | [Actualizar con segundo factor](/api-reference/v2/connections/refresh): el usuario aprueba con la clave guardada, sin volver a escribirla. |
+| `invalid_credentials` | El banco rechazó la clave en dos lecturas seguidas. Tupana dejó de intentar para no bloquearla. | [Reautorizar](/api-reference/v2/connections/reauthorize) con la clave nueva. |
+| `credentials_blocked` | El banco dice que la clave está bloqueada. Tupana dejó de intentar al tiro. | El usuario desbloquea la clave en su banco y después [reautoriza](/api-reference/v2/connections/reauthorize). |
+
+Si el banco deja de pedir el segundo factor por su cuenta, la conexión vuelve
+a `active` sola y llega `connection.active`.
+
+## Santander Pass: `second_factor`, `last_read_at`, `refresh_required`
+
+Las conexiones de banco traen además:
+
+- `second_factor`: `"santander_pass"` cuando el banco solo deja entrar con el
+  usuario presente, así que no hay lecturas programadas. `null` en los demás.
+- `last_read_at`: la última lectura de sus cuentas.
+- `refresh_required`: `true` tras 24 horas sin lectura. El usuario la
+  [actualiza](/api-reference/v2/connections/refresh); la conexión sigue
+  `active` mientras tanto.
