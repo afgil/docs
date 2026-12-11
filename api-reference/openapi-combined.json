@@ -5911,7 +5911,7 @@
           },
           "additional_tax_code": {
             "type": "string",
-            "description": "Solo factura afecta (DTE 33) y sus notas de crédito y débito. Código SII del impuesto adicional de la línea (CodImpAdic): `23` oro, joyas y pieles finas 15%, `44` tapices, casas rodantes, caviar y armas de aire 15%, `24` licores 31,5%, `25` vinos 20,5%, `26` cervezas y otras bebidas alcohólicas 20,5%, `27` bebidas analcohólicas 10%, `271` bebidas azucaradas 18%. La tasa y el monto los calcula Tupana y el impuesto se suma al total. No se admite en boletas ni en líneas exentas. Ver [Impuestos adicionales](/user-guide/additional-taxes).",
+            "description": "Factura afecta (DTE 33) y sus notas de crédito y débito; en la boleta afecta (DTE 39) solo `23` (Art. 37 a, b y c), emitida con el facturador de mercado. Código SII del impuesto adicional de la línea (CodImpAdic): `23` oro, joyas y pieles finas 15%, `44` tapices, casas rodantes, caviar y armas de aire 15%, `24` licores 31,5%, `25` vinos 20,5%, `26` cervezas y otras bebidas alcohólicas 20,5%, `27` bebidas analcohólicas 10%, `271` bebidas azucaradas 18%. La tasa y el monto los calcula Tupana y el impuesto se suma al total. No se admite en boletas ni en líneas exentas. Ver [Impuestos adicionales](/user-guide/additional-taxes).",
             "example": "25"
           },
           "line_number": {
@@ -6247,7 +6247,7 @@
                         "other_taxes_amount": {
                           "type": "number",
                           "nullable": true,
-                          "description": "Impuestos adicionales (ILA y art. 37) de las líneas con additional_tax_code, ya sumados en total_amount. total_amount = net_amount + iva_amount + exempt_amount + other_taxes_amount. Ver [Impuestos adicionales](/user-guide/additional-taxes)."
+                          "description": "Impuestos adicionales (ILA y art. 37) de las líneas con additional_tax_code, ya sumados en total_amount. total_amount = net_amount + iva_amount + exempt_amount + other_taxes_amount (lo cobrado). En la boleta (DTE 39) el XML del SII informa el art. 37 en un subtotal informativo y su MntTotal es neto + IVA, sin el adicional. Ver [Impuestos adicionales](/user-guide/additional-taxes)."
                         },
                         "total_amount": {
                           "type": "number",
@@ -6647,7 +6647,7 @@
                   "other_taxes_amount": {
                     "type": "number",
                     "nullable": true,
-                    "description": "Impuestos adicionales (ILA y art. 37) de las líneas con additional_tax_code, ya sumados en total_amount. total_amount = net_amount + iva_amount + exempt_amount + other_taxes_amount. Ver [Impuestos adicionales](/user-guide/additional-taxes)."
+                    "description": "Impuestos adicionales (ILA y art. 37) de las líneas con additional_tax_code, ya sumados en total_amount. total_amount = net_amount + iva_amount + exempt_amount + other_taxes_amount (lo cobrado). En la boleta (DTE 39) el XML del SII informa el art. 37 en un subtotal informativo y su MntTotal es neto + IVA, sin el adicional. Ver [Impuestos adicionales](/user-guide/additional-taxes)."
                   },
                   "total_amount": {
                     "type": "number",

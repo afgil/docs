@@ -8,6 +8,12 @@ rss: true
 
 Aquí registramos cada cambio de la API de Tupana que se nota desde tu integración: endpoints nuevos, campos, eventos de webhook, tipos de documento, límites y cambios de comportamiento. Las fechas son las de salida a producción. Suscríbete por RSS para enterarte de cada novedad.
 
+<Update label="11 de diciembre de 2026" description="Boleta con impuesto del Art. 37">
+  - La boleta afecta (DTE 39) acepta [`details[].additional_tax_code: "23"`](/user-guide/additional-taxes#boletas): el impuesto adicional del **Art. 37 a), b) y c)** (oro, platino, marfil, joyas, piedras preciosas y pieles finas, 15%), que la Res. Ex. SII N° 74 de 2020 obliga a indicar separado del IVA.
+  - El 15% se calcula sobre el neto (no es base del IVA) y se suma a `total_amount`, igual que en la factura; queda en `document_total.other_taxes_amount`. El XML lo informa en el subtotal informativo `SubTotAdicSTI` y su `MntTotal` es neto + IVA. Con `gross_unit_price`, el precio es con IVA y sin el 15%.
+  - Solo para empresas que emiten boletas con el facturador de mercado de Tupana. Por eboleta.sii.cl, en la emisión síncrona, con otro código (ILA o `44`) o en la boleta exenta (41) responde `422`. La nota de crédito de una boleta lleva el mismo código y revierte el impuesto.
+</Update>
+
 <Update label="11 de diciembre de 2026" description="Recaudación: devolución de cobros">
   - Nuevo endpoint para [devolver un cobro](/api-reference/v2/payment-requests/refund) pagado con tarjeta: `POST /v1/payment-requests/{id}/refunds/` y `POST /v2/payment-requests/{id}/refunds/`. Devuelve el monto completo a la misma tarjeta; [`GET …/refunds/`](/api-reference/v2/payment-requests/refunds-list) lista las devoluciones de un cobro y su estado.
   - Nuevo estado `refunded` de la sesión de cobro y nuevo evento de webhook `payment_request.refunded`.
