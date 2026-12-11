@@ -57,12 +57,13 @@ compartida hay que decir a qué empresa te refieres.
 | --- | --- | --- |
 | `active` | La conexión sirve y se está leyendo. | Nada. |
 | `pending` | Conector propio: todavía no terminó la primera lectura. | Esperar `connection.active`. |
-| `requires_action` | El banco pidió volver a entrar, o la clave dejó de servir. | [Reautorizar](/api-reference/v2/connections/reauthorize): el usuario final vuelve a entrar en Tupana Connect y la conexión conserva su id. |
+| `requires_action` | El banco pidió volver a entrar, o la clave dejó de servir. `error_code` dice por qué ([ver tabla](/api-reference/v2/connections/list#por-qué-pide-acción-error_code)). | Clave: [reautorizar](/api-reference/v2/connections/reauthorize). Segundo factor: [actualizar con segundo factor](/api-reference/v2/connections/refresh). En ambos casos la conexión conserva su id. |
 | `degraded` | Alguna cuenta quedó detenida tras fallos repetidos; las demás siguen. | Nada por tu lado; Tupana la revisa. Si persiste, reautorizar. |
 | `inactive` | Alguien la desactivó con [`DELETE`](/api-reference/v2/connections/delete). | Volver a conectar con Tupana Connect si hace falta. |
 
 Los cambios de estado llegan por webhook: `connection.active`,
-`connection.requires_action` y `connection.degraded`.
+`connection.requires_action` (con `error_code`), `connection.degraded` y
+`connection.refresh_required` (Santander Pass).
 
 ## Por qué no hay refresh bajo demanda
 

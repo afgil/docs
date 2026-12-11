@@ -10,7 +10,15 @@ pasos, y la conexión **conserva su `connection_id`**: cuando termine, sigue
 siendo la misma `cred_…` en tu base.
 
 Es lo que corresponde cuando una conexión de banco está en `requires_action`:
-el banco pidió volver a entrar, o la clave cambió.
+el banco pidió volver a entrar, o la clave cambió (`error_code`
+`invalid_credentials` o `credentials_blocked`).
+
+<Note>
+Si el `error_code` es `second_factor_required` (por ejemplo, BCI pide el
+Multipass), la clave está bien: usa
+[actualizar con segundo factor](/api-reference/v2/connections/refresh). El
+usuario solo ingresa el código, sin volver a escribir su clave.
+</Note>
 
 ```bash
 curl -X POST https://api.tupana.ai/v2/connections/cred_5028174639201/reauthorizations/ \
@@ -46,6 +54,8 @@ nueva). El `client_token` es de un solo uso y dura 30 minutos.
   `connection_id`.
 - Si el usuario cierra el widget sin terminar, la conexión sigue en
   `requires_action`: puedes pedir otra reautorización.
+- Con `second_factor_required`, la conexión puede volver a `active` sola si
+  el banco deja de pedir el segundo factor. También llega `connection.active`.
 
 ## Conexión compartida
 

@@ -1,0 +1,91 @@
+---
+title: "Actualizar una conexión con segundo factor"
+sidebarTitle: "Actualizar con segundo factor"
+description: "POST /v2/connections/{connection_id}/refreshes/: abre Tupana Connect para que el usuario final apruebe el segundo factor del banco (Santander Pass o Multipass de BCI) con la clave ya guardada."
+---
+
+`POST /v2/connections/{connection_id}/refreshes/`
+
+Algunos bancos piden un **segundo factor** para entrar, aunque la clave esté
+bien. Ahí ninguna lectura programada puede entrar sola: hace falta que el
+usuario final esté presente. Este endpoint abre
+[Tupana Connect](/api-reference/v2/connect/tupana-connect) sobre la conexión
+que ya existe, con la **clave guardada**. El usuario no vuelve a escribir su
+clave: solo aprueba el segundo factor. La conexión **conserva su
+`connection_id`**.
+
+| Banco | Segundo factor | Qué hace el usuario en el widget |
+| --- | --- | --- |
+| Santander | Santander Pass | Aprueba el ingreso en la app del banco. |
+| BCI | Multipass | Escribe el código de 6 dígitos de su Multipass (dispositivo o app). |
+
+```bash
+curl -X POST https://api.tupana.ai/v2/connections/cred_5028174639201/refreshes/ \
+  -H "Authorization: Api-Key TU_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{ "external_customer_id": "cus_9", "return_url": "https://tusaas.cl/bancos" }'
+```
+
+```json
+{
+  "connection_id": "cred_5028174639201",
+  "company_id": "ment_3672486436546233854",
+  "provider": "bci",
+  "type": "bank",
+  "status": "active",
+  "connect_session_id": "cses_8831027465012",
+  "client_token": "cst_…",
+  "widget_url": "https://developers.tupana.ai/connect?token=cst_…",
+  "environment": "production",
+  "expires_at": "2026-12-11T21:05:00-03:00"
+}
+```
+
+Responde `201`. Abre `widget_url` (o pasa `client_token` al widget, igual que
+en una sesión nueva). El `client_token` es de un solo uso y dura 30 minutos.
+
+## Cuándo usarlo
+
+- **Santander Pass:** la conexión trae `second_factor: "santander_pass"`. Como
+  ninguna lectura programada entra sola, `last_read_at` dice cuándo fue la
+  última. Con 24 horas sin lectura, `refresh_required` pasa a `true` y llega
+  el webhook `connection.refresh_required`. La conexión sigue `active`.
+- **Multipass de BCI:** BCI empezó a pedir el Multipass en las lecturas
+  programadas. La conexión queda en `requires_action` con
+  `error_code: "second_factor_required"` y llega `connection.requires_action`
+  con ese mismo `error_code`.
+
+En cualquier otro caso responde `400`: la conexión se actualiza sola y no
+necesita al usuario.
+
+## Qué pasa después
+
+- El widget entra al banco con la clave guardada y le pide al usuario el
+  segundo factor. Si BCI no acepta el código, el widget lo vuelve a pedir.
+- Cuando el banco deja entrar, se leen las cuentas y llega
+  `connection.active`.
+- Si el usuario cierra el widget sin terminar, la conexión queda como
+  estaba. Puedes pedir otra sesión.
+
+<Note>
+Si el banco deja de pedir el segundo factor por su cuenta, la conexión vuelve
+a `active` sin que nadie haga nada y llega `connection.active`.
+</Note>
+
+## Conexión compartida
+
+Si la conexión cubre varias empresas, indica cuál en el body con
+`company_id`, igual que al [reautorizar](/api-reference/v2/connections/reauthorize#conexión-compartida).
+
+## Errores
+
+- `404`: esa conexión no existe para tu API key.
+- `400`: la conexión no necesita al usuario (se actualiza sola), o falta
+  `company_id` en una conexión compartida.
+- `403`: una API key de sandbox no abre sesiones de producción.
+
+<Warning>
+Si lo que falla es la **clave** (`error_code` `invalid_credentials` o
+`credentials_blocked`), este endpoint no sirve: el usuario tiene que escribir
+una clave nueva. Usa [reautorizar](/api-reference/v2/connections/reauthorize).
+</Warning>

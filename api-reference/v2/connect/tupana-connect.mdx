@@ -330,6 +330,16 @@ lecturas no vuelvan a pedirlo. Tu backend recibe `connection.active` igual que
 con cualquier otro banco.
 </Note>
 
+<Note>
+Si **BCI** pide el **Multipass** al entrar, el widget muestra un paso para
+escribir el código de 6 dígitos del dispositivo o de la app Multipass. Tiene
+cerca de un minuto y medio; si BCI no acepta el código, el widget lo pide otra
+vez. Si después BCI lo pide en una lectura programada, la conexión queda en
+`requires_action` con `error_code: "second_factor_required"` y se
+[actualiza con segundo factor](/api-reference/v2/connections/refresh), sin
+volver a escribir la clave.
+</Note>
+
 Los movimientos no vienen en ese aviso. Cuando la cartola está sincronizada
 se leen como documentos tipo 100:
 `GET /api/v2/documents/?master_entity_id={empresa}&dte_type__code__in=100`.
