@@ -110,17 +110,7 @@
                   "api-reference/v2/connect/create-session",
                   "api-reference/v2/connections/list",
                   "api-reference/v2/connections/reauthorize",
-                  "api-reference/v2/connections/delete",
-                  {
-                    "group": "Configuración PDF documentos",
-                    "pages": [
-                      "api-reference/v2/connections/pdf-settings",
-                      "api-reference/v2/connections/pdf-settings-get",
-                      "api-reference/v2/connections/pdf-settings-update",
-                      "api-reference/v2/connections/pdf-settings-logo-upload",
-                      "api-reference/v2/connections/pdf-settings-logo-delete"
-                    ]
-                  }
+                  "api-reference/v2/connections/delete"
                 ]
               },
               {
@@ -212,6 +202,16 @@
                       "api-reference/errors/service_unavailable"
                     ]
                   }
+                ]
+              },
+              {
+                "group": "Configuración PDF documentos",
+                "pages": [
+                  "api-reference/v2/connections/pdf-settings",
+                  "api-reference/v2/connections/pdf-settings-get",
+                  "api-reference/v2/connections/pdf-settings-update",
+                  "api-reference/v2/connections/pdf-settings-logo-upload",
+                  "api-reference/v2/connections/pdf-settings-logo-delete"
                 ]
               }
             ]
