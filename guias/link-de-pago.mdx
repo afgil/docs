@@ -73,6 +73,7 @@ Referencia completa: [Crear sesión de cobro](/api-reference/payment-requests/cr
 | `payment_request.paid` | El pago se confirmó. Es tu señal para entregar el servicio |
 | `payment_request.document_issued` | El DTE quedó enviado a emisión; trae `issued_document_id` (no aplica en cobro directo) |
 | `payment_request.expired` | La sesión venció sin pago |
+| `payment_request.refunded` | El cobro fue devuelto al pagador con [Devolver un cobro](/api-reference/payment-requests/refund) |
 
 No confíes en la redirección a `redirect_url` como prueba de pago: confirma con el webhook o con [Consultar estado de un cobro](/api-reference/payment-requests/get).
 

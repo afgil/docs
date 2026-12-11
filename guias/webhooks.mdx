@@ -42,7 +42,7 @@ curl -X POST https://api.tupana.ai/v2/webhooks/ \
 | Que una nota de crédito abonó la factura, por una parte o por el total | `document.credit_note_applied` |
 | Resultado de un documento programado | `scheduled_document.run_succeeded`, `scheduled_document.run_failed` |
 | Que una conexión quedó lista o requiere acción | `connection.active`, `connection.requires_action` |
-| Que un cobro se pagó o expiró | `payment_request.paid`, `payment_request.expired` |
+| Que un cobro se pagó, expiró o fue devuelto | `payment_request.paid`, `payment_request.expired`, `payment_request.refunded` |
 | Probar tu endpoint | `webhook.test` |
 
 ## 3. Verifica la firma

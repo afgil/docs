@@ -1,7 +1,7 @@
 ---
 title: 'Webhooks de Recaudación (link de pago)'
 sidebarTitle: 'Webhooks de Recaudación'
-description: 'Eventos de la API de Recaudación de Tupana (pagado, documento emitido, expirado), payload y verificación de la firma HMAC-SHA256.'
+description: 'Eventos de la API de Recaudación de Tupana (pagado, documento emitido, expirado, devuelto), payload y verificación de la firma HMAC-SHA256.'
 ---
 
 ## ¿Cómo funcionan los webhooks de cobros?
@@ -17,6 +17,7 @@ Para registrar o gestionar tus endpoints de webhook, consulta la sección de [We
 | `payment_request.paid` | El pago fue confirmado exitosamente. Llega apenas se confirma, antes de la emisión del DTE (`status` `paid`, `issued_document_id` `null`). Único evento que se dispara en modo cobro directo. |
 | `payment_request.document_issued` | El DTE fue emitido (automáticamente o vía `PATCH /v1/payment-requests/{id}/` con `status=issued`). No se dispara en modo cobro directo. |
 | `payment_request.expired` | La sesión venció sin pagarse. |
+| `payment_request.refunded` | El cobro fue devuelto al pagador (ver [Devolver un cobro](/api-reference/payment-requests/refund)). Llega con `status` `refunded`. |
 
 ## Estructura del payload
 
@@ -45,7 +46,7 @@ Todos los eventos de cobro siguen la estructura estándar de webhooks de Tupana.
 | Campo | Descripción |
 |-------|-------------|
 | `payment_request_id` | ID numérico de la sesión de cobro. |
-| `status` | Estado resultante (`paid`, `expired`). |
+| `status` | Estado resultante (`paid`, `issued`, `expired`, `refunded`). |
 | `external_id` | Tu ID propio para esta sesión. `null` si no enviaste uno. |
 | `amount` | Monto del cobro en CLP. |
 | `target_dte_type` | Tipo de DTE configurado para la sesión. `null` en modo cobro directo. |

@@ -8,6 +8,13 @@ rss: true
 
 Aquí registramos cada cambio de la API de Tupana que se nota desde tu integración: endpoints nuevos, campos, eventos de webhook, tipos de documento, límites y cambios de comportamiento. Las fechas son las de salida a producción. Suscríbete por RSS para enterarte de cada novedad.
 
+<Update label="11 de diciembre de 2026" description="Recaudación: devolución de cobros">
+  - Nuevo endpoint para [devolver un cobro](/api-reference/v2/payment-requests/refund) pagado con tarjeta: `POST /v1/payment-requests/{id}/refunds/` y `POST /v2/payment-requests/{id}/refunds/`. Devuelve el monto completo a la misma tarjeta; [`GET …/refunds/`](/api-reference/v2/payment-requests/refunds-list) lista las devoluciones de un cobro y su estado.
+  - Nuevo estado `refunded` de la sesión de cobro y nuevo evento de webhook `payment_request.refunded`.
+  - Si el cobro ya fue liquidado y el saldo por liquidar no cubre la devolución, responde `422` `insufficient_unsettled_balance` con `missing_amount` y la devolución queda en revisión por Tupana.
+  - La devolución no anula el documento emitido y la comisión de Tupana por el cobro no se devuelve.
+</Update>
+
 <Update label="10 de diciembre de 2026" description="Logo y color del PDF por conexión">
   - Nueva [configuración del PDF de los documentos](/api-reference/v2/connections/pdf-settings) por conexión de facturación: [`PATCH /v2/connections/{connection_id}/pdf-settings/`](/api-reference/v2/connections/pdf-settings-update) elige el **color de marca** (`#RRGGBB`) de los PDF de esa empresa, [`POST …/pdf-settings/logos/`](/api-reference/v2/connections/pdf-settings-logo-upload) sube el **logo** (PNG o JPG, hasta 500 KB) y [`DELETE …/pdf-settings/logos/`](/api-reference/v2/connections/pdf-settings-logo-delete) lo quita. [`GET`](/api-reference/v2/connections/pdf-settings-get) muestra el estado actual.
   - Solo empresas que emiten con el facturador de mercado de Tupana: el `GET` lo indica en `customizable` y los cambios en las demás responden `422` `pdf_not_customizable`.
