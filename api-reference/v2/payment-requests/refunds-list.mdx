@@ -1,0 +1,27 @@
+---
+title: 'Listar devoluciones de un cobro (API Recaudación)'
+sidebarTitle: 'Listar devoluciones'
+description: 'Devoluciones pedidas para una sesión de cobro y su estado: aplicada, en proceso, en revisión, fallida o rechazada.'
+openapi: 'api-reference/openapi-payment-requests-v2.json GET /payment-requests/{payment_request_id}/refunds/'
+---
+
+## ¿Para qué se usa?
+
+Consulta las devoluciones pedidas para una sesión de cobro y su estado actual. Útil para saber en qué quedó una devolución que respondió `202` (sin veredicto de Transbank) o `422` por saldo insuficiente (en revisión).
+
+## Qué hace
+
+- Retorna en `data` las devoluciones de la sesión, la más reciente primero.
+- Incluye las que no se aplicaron (`failed`, `rejected`).
+
+## Estados de una devolución
+
+| Estado | Descripción |
+|--------|-------------|
+| `succeeded` | Transbank la aplicó. La sesión quedó `refunded`. |
+| `processing` | Se envió a Transbank y aún no hay veredicto. |
+| `blocked` | En revisión por Tupana: el cobro ya fue liquidado y el saldo por liquidar no la cubre. |
+| `failed` | Transbank no la aplicó. `failure_reason` trae el motivo. |
+| `rejected` | Tupana la rechazó tras revisarla. |
+
+Para pedir una devolución, ver [Devolver un cobro](/api-reference/v2/payment-requests/refund).

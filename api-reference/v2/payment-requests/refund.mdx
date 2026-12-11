@@ -1,0 +1,74 @@
+---
+title: 'Devolver un cobro (API Recaudación)'
+sidebarTitle: 'Devolver un cobro'
+description: 'Devuelve al pagador el monto completo de un cobro pagado con tarjeta: requisitos, respuestas y qué pasa con tu liquidación.'
+openapi: 'api-reference/openapi-payment-requests-v2.json POST /payment-requests/{payment_request_id}/refunds/'
+---
+
+## ¿Para qué se usa?
+
+Devuelve al pagador el monto completo de una sesión de cobro que ya fue pagada con tarjeta. La devolución va a la misma tarjeta con la que se pagó.
+
+## Qué hace
+
+- Pide a Transbank la devolución del cobro completo. No hay devoluciones parciales.
+- Si Transbank la aplica, la sesión pasa al estado `refunded` y se dispara el webhook `payment_request.refunded`.
+- Descuenta el monto de lo que Tupana tiene por liquidarte (ver [Qué pasa con tu liquidación](#qué-pasa-con-tu-liquidación)).
+- En modo cobro directo, las facturas que el cobro había pagado vuelven a quedar pendientes de pago.
+- **No anula el documento tributario.** Si el cobro emitió una boleta o factura, anúlala aparte: con una nota de crédito, o anulando la boleta de honorarios.
+
+## Body
+
+Todos los campos son opcionales.
+
+```json
+{ "reason": "El cliente canceló la reserva" }
+```
+
+`reason` es un texto libre de hasta 255 caracteres para tu registro.
+
+## Respuestas
+
+| HTTP | Qué pasó | Qué hacer |
+|------|----------|-----------|
+| `201` | Transbank aplicó la devolución (`status` `succeeded`). | Nada: la sesión quedó `refunded`. |
+| `202` | Transbank no entregó un veredicto (`status` `processing`). | Espera el webhook o consulta con [Listar devoluciones](/api-reference/v2/payment-requests/refunds-list). No vuelvas a pedirla. |
+| `409` | La sesión no está pagada, o ya tiene una devolución aplicada o en curso. | Revisa el estado de la sesión. |
+| `422` | La devolución no se aplicó: saldo insuficiente o rechazo de Transbank. | Ver abajo. |
+
+### `422` `insufficient_unsettled_balance`
+
+El cobro ya te fue liquidado y lo que Tupana tiene por liquidarte no alcanza para cubrir la devolución. La devolución **no se envió a Transbank**: queda registrada (`status` `blocked`) y el equipo de Tupana la revisa para liberarla o rechazarla.
+
+- `error.missing_amount` trae cuánto falta, en CLP.
+- `error.refund_id` trae el ID de la devolución registrada.
+- No la pidas de nuevo: mientras esté en revisión, un segundo intento responde `409`.
+
+### `422` `refund_failed`
+
+Transbank no aplicó la devolución; por ejemplo, porque el banco emisor bloqueó la tarjeta o porque venció el plazo de anulación. `error.reason` trae el motivo entregado por Transbank. Puedes volver a pedirla cuando el motivo se resuelva; si no se puede, devuelve el monto al pagador por otro medio.
+
+## Qué pasa con tu liquidación
+
+| Momento de la devolución | Efecto |
+|--------------------------|--------|
+| El cobro aún no te fue liquidado | No se te liquida ese cobro. |
+| El cobro ya te fue liquidado | El monto completo se descuenta de tus próximas liquidaciones. |
+
+La comisión de Tupana por el cobro no se devuelve: se descuenta de tus próximas liquidaciones aunque el cobro se haya devuelto.
+
+## Consideraciones importantes
+
+### Solo cobros pagados con tarjeta
+La sesión debe estar en estado `paid` o `issued`. Una sesión `pending` o `expired` responde `409` `not_paid`.
+
+### Una devolución por cobro
+Una sesión con una devolución aplicada, en curso o en revisión responde `409` `refund_already_exists`. Una devolución `failed` o `rejected` no impide pedir otra.
+
+### Plazo
+Transbank acepta anulaciones hasta 90 días después de la venta.
+
+### Sandbox
+Con una API key de sandbox la devolución se pide al ambiente de integración de Transbank y no mueve dinero.
+
+El código del error llega en `error.code`.

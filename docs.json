@@ -379,7 +379,9 @@
                   "api-reference/v2/payment-requests/create",
                   "api-reference/v2/payment-requests/get",
                   "api-reference/v2/payment-requests/list",
-                  "api-reference/v2/payment-requests/issue"
+                  "api-reference/v2/payment-requests/issue",
+                  "api-reference/v2/payment-requests/refund",
+                  "api-reference/v2/payment-requests/refunds-list"
                 ]
               },
               {
@@ -679,7 +681,9 @@
                   "api-reference/payment-requests/create",
                   "api-reference/payment-requests/get",
                   "api-reference/payment-requests/list",
-                  "api-reference/payment-requests/issue"
+                  "api-reference/payment-requests/issue",
+                  "api-reference/payment-requests/refund",
+                  "api-reference/payment-requests/refunds-list"
                 ]
               },
               {

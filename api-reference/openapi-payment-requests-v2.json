@@ -459,6 +459,240 @@
         }
       }
     },
+    "/payment-requests/{payment_request_id}/refunds/": {
+      "post": {
+        "operationId": "createPaymentRequestRefund",
+        "tags": [
+          "Cobros"
+        ],
+        "summary": "Devolver un cobro",
+        "description": "Devuelve al pagador el monto completo de una sesión de cobro pagada con tarjeta (Transbank). La devolución va a la misma tarjeta. Solo devolución total, una por cobro. El documento tributario emitido no se anula.",
+        "security": [
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "payment_request_id",
+            "in": "path",
+            "required": true,
+            "description": "ID de la sesión de cobro (`pare_…`).",
+            "schema": {
+              "type": "string",
+              "example": "pare_4829301923847"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "type": "object",
+                "properties": {
+                  "reason": {
+                    "type": "string",
+                    "maxLength": 255,
+                    "description": "Motivo de la devolución, para tu registro. Opcional."
+                  }
+                }
+              },
+              "example": {
+                "reason": "El cliente canceló la reserva"
+              }
+            }
+          }
+        },
+        "responses": {
+          "201": {
+            "description": "Devolución aplicada por Transbank. La sesión pasa a `refunded`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentRefund"
+                },
+                "example": {
+                  "refund_id": "pref_2882069672936215",
+                  "payment_request_id": "pare_4829301923847",
+                  "status": "succeeded",
+                  "amount": 50000,
+                  "reason": "El cliente canceló la reserva",
+                  "failure_reason": "",
+                  "created_at": "2026-12-11T14:03:45Z",
+                  "refunded_at": "2026-12-11T14:03:47Z"
+                }
+              }
+            }
+          },
+          "202": {
+            "description": "Transbank no entregó un veredicto. La devolución queda `processing` y Tupana la resuelve; consulta su estado con `GET`.",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentRefund"
+                },
+                "example": {
+                  "refund_id": "pref_2882069672936215",
+                  "payment_request_id": "pare_4829301923847",
+                  "status": "processing",
+                  "amount": 50000,
+                  "reason": "El cliente canceló la reserva",
+                  "failure_reason": "",
+                  "created_at": "2026-12-11T14:03:45Z",
+                  "refunded_at": null
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "API key inválida o no proporcionada"
+          },
+          "404": {
+            "description": "Sesión no encontrada o no pertenece a tu API key"
+          },
+          "409": {
+            "description": "La sesión no se puede devolver",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentRefundError"
+                },
+                "examples": {
+                  "refund_already_exists": {
+                    "value": {
+                      "error": {
+                        "type": "validation_error",
+                        "code": "refund_already_exists",
+                        "message": "This charge already has a refund completed or in progress.",
+                        "doc_url": "https://docs.tupana.ai/api-reference/v2/errors",
+                        "request_id": "req_23c9cb8e996548b1"
+                      }
+                    }
+                  },
+                  "not_paid": {
+                    "value": {
+                      "error": {
+                        "type": "validation_error",
+                        "code": "not_paid",
+                        "message": "Only a paid payment request can be refunded.",
+                        "doc_url": "https://docs.tupana.ai/api-reference/v2/errors",
+                        "request_id": "req_23c9cb8e996548b1"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "422": {
+            "description": "La devolución no se aplicó",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentRefundError"
+                },
+                "examples": {
+                  "insufficient_unsettled_balance": {
+                    "value": {
+                      "error": {
+                        "type": "validation_error",
+                        "code": "insufficient_unsettled_balance",
+                        "message": "This charge was already paid out and the unsettled balance of the account does not cover the refund. It was left for review.",
+                        "missing_amount": 50000,
+                        "refund_id": "pref_2882069672936215",
+                        "doc_url": "https://docs.tupana.ai/api-reference/v2/errors",
+                        "request_id": "req_23c9cb8e996548b1"
+                      }
+                    }
+                  },
+                  "refund_failed": {
+                    "value": {
+                      "error": {
+                        "type": "validation_error",
+                        "code": "refund_failed",
+                        "message": "Transbank did not apply the refund.",
+                        "reason": "Transbank 400: -11 - Card Banned by MAC 03 or 21",
+                        "refund_id": "pref_2882069672936215",
+                        "doc_url": "https://docs.tupana.ai/api-reference/v2/errors",
+                        "request_id": "req_23c9cb8e996548b1"
+                      }
+                    }
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "get": {
+        "operationId": "listPaymentRequestRefunds",
+        "tags": [
+          "Cobros"
+        ],
+        "summary": "Listar devoluciones de un cobro",
+        "description": "Devoluciones pedidas para una sesión de cobro, la más reciente primero, con su estado actual.",
+        "security": [
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "payment_request_id",
+            "in": "path",
+            "required": true,
+            "description": "ID de la sesión de cobro (`pare_…`).",
+            "schema": {
+              "type": "string",
+              "example": "pare_4829301923847"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Devoluciones de la sesión",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentRefundListResponse"
+                },
+                "example": {
+                  "data": [
+                    {
+                      "refund_id": "pref_2882069672936215",
+                      "payment_request_id": "pare_4829301923847",
+                      "status": "succeeded",
+                      "amount": 50000,
+                      "reason": "El cliente canceló la reserva",
+                      "failure_reason": "",
+                      "created_at": "2026-12-11T14:03:45Z",
+                      "refunded_at": "2026-12-11T14:03:47Z"
+                    }
+                  ],
+                  "meta": {
+                    "page": null,
+                    "page_size": null,
+                    "total": 1,
+                    "total_pages": null
+                  },
+                  "links": {
+                    "next": null,
+                    "prev": null
+                  }
+                }
+              }
+            }
+          },
+          "401": {
+            "description": "API key inválida o no proporcionada"
+          },
+          "404": {
+            "description": "Sesión no encontrada o no pertenece a tu API key"
+          }
+        }
+      }
+    },
     "/master-entities/{master_entity_id}/banking-info/": {
       "get": {
         "operationId": "getBankingInfo",
@@ -1215,6 +1449,139 @@
               "prev": {
                 "type": "string",
                 "nullable": true
+              }
+            }
+          }
+        }
+      },
+      "PaymentRefund": {
+        "type": "object",
+        "properties": {
+          "refund_id": {
+            "type": "string",
+            "example": "pref_2882069672936215",
+            "description": "ID de la devolución."
+          },
+          "payment_request_id": {
+            "type": "string",
+            "example": "pare_4829301923847",
+            "description": "Sesión de cobro devuelta."
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "succeeded",
+              "processing",
+              "blocked",
+              "failed",
+              "rejected"
+            ],
+            "description": "`succeeded`: Transbank la aplicó. `processing`: sin veredicto de Transbank todavía. `blocked`: en revisión por Tupana porque el saldo por liquidar no la cubre. `failed`: Transbank no la aplicó. `rejected`: Tupana la rechazó tras revisarla."
+          },
+          "amount": {
+            "type": "integer",
+            "description": "Monto devuelto en CLP. Siempre el total del cobro.",
+            "example": 50000
+          },
+          "reason": {
+            "type": "string",
+            "description": "Motivo que enviaste."
+          },
+          "failure_reason": {
+            "type": "string",
+            "description": "Por qué no se aplicó, cuando `status` es `failed`."
+          },
+          "created_at": {
+            "type": "string",
+            "format": "date-time"
+          },
+          "refunded_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Cuándo Transbank la aplicó."
+          }
+        }
+      },
+      "PaymentRefundListResponse": {
+        "type": "object",
+        "description": "Envelope único de listas v2.",
+        "properties": {
+          "data": {
+            "type": "array",
+            "items": {
+              "$ref": "#/components/schemas/PaymentRefund"
+            }
+          },
+          "meta": {
+            "type": "object",
+            "properties": {
+              "page": {
+                "type": "integer",
+                "nullable": true
+              },
+              "page_size": {
+                "type": "integer",
+                "nullable": true
+              },
+              "total": {
+                "type": "integer"
+              },
+              "total_pages": {
+                "type": "integer",
+                "nullable": true
+              }
+            }
+          },
+          "links": {
+            "type": "object",
+            "properties": {
+              "next": {
+                "type": "string",
+                "nullable": true
+              },
+              "prev": {
+                "type": "string",
+                "nullable": true
+              }
+            }
+          }
+        }
+      },
+      "PaymentRefundError": {
+        "type": "object",
+        "properties": {
+          "error": {
+            "type": "object",
+            "properties": {
+              "type": {
+                "type": "string",
+                "example": "validation_error"
+              },
+              "code": {
+                "type": "string",
+                "example": "insufficient_unsettled_balance"
+              },
+              "message": {
+                "type": "string"
+              },
+              "missing_amount": {
+                "type": "integer",
+                "description": "Solo en `insufficient_unsettled_balance`: cuánto falta de saldo por liquidar, en CLP."
+              },
+              "refund_id": {
+                "type": "string",
+                "description": "ID de la devolución registrada (bloqueada o fallida)."
+              },
+              "reason": {
+                "type": "string",
+                "description": "Solo en `refund_failed`: el motivo entregado por Transbank."
+              },
+              "doc_url": {
+                "type": "string"
+              },
+              "request_id": {
+                "type": "string"
               }
             }
           }
