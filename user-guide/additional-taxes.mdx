@@ -1,10 +1,10 @@
 ---
-title: 'Impuestos adicionales (ILA y Art. 37) en la factura de venta'
+title: 'Impuestos adicionales (ILA y Art. 37) en la factura y la boleta'
 sidebarTitle: 'Impuestos adicionales'
-description: 'Qué enviar en details[].additional_tax_code para emitir una factura (DTE 33) con impuestos adicionales: ILA de bebidas alcohólicas y analcohólicas (art. 42) y artículos suntuarios (art. 37). Códigos, tasas, cálculo del total, notas de crédito y boletas.'
+description: 'Qué enviar en details[].additional_tax_code para emitir una factura (DTE 33) con impuestos adicionales: ILA de bebidas alcohólicas y analcohólicas (art. 42) y artículos suntuarios (art. 37), y una boleta (DTE 39) de oro, joyas o pieles finas con el impuesto del art. 37. Códigos, tasas, cálculo del total, notas de crédito y boletas.'
 ---
 
-# Impuestos adicionales en la factura de venta
+# Impuestos adicionales en la factura y la boleta
 
 Algunas ventas pagan, además del IVA, un impuesto adicional que se calcula sobre el mismo neto:
 
@@ -44,8 +44,10 @@ de impuestos adicionales del formato DTE del SII (v2.5, cap. 4).
 
 - **Factura afecta (DTE 33).** Solo en líneas afectas: una línea con `is_exempt: true` no puede
   llevar código.
-- **Notas de crédito y débito (DTE 61 / 56) que referencian una factura 33.** Envía en sus líneas el
-  mismo código que la factura original. La nota de crédito de anulación que crea Tupana lo copia sola.
+- **Boleta afecta (DTE 39), solo con el código `"23"`** (Art. 37 a, b y c). Ver [Boletas](#boletas).
+- **Notas de crédito y débito (DTE 61 / 56) que referencian una factura 33 o una boleta 39.** Envía
+  en sus líneas el mismo código que el documento original (en la nota de una boleta, solo `"23"`). La
+  nota de crédito de anulación que crea Tupana lo copia sola.
 - Cada línea lleva como máximo un código. Las líneas sin código no pagan ILA, aunque estén en la
   misma factura.
 - Es un campo **solo de la API**: no está en la plataforma web ni en el MCP.
@@ -60,19 +62,63 @@ factura, boleta o en sus notas se rechaza con `422` y te indica usar `additional
 
 ## Boletas
 
-La boleta no informa impuestos adicionales por línea: su total "se calcula como Monto neto + IVA +
-Monto Exento" (*Formato Boletas Electrónicas*, v4.2). Por ahora un `additional_tax_code` en una
-boleta (DTE 39 / 41) se rechaza con `422`.
+En la boleta afecta (DTE 39) solo se informa el impuesto del **Art. 37 a), b) y c)**: artículos de oro,
+platino y marfil; joyas y piedras preciosas; pieles finas. Usa `additional_tax_code: "23"`. La
+Res. Ex. SII N° 74 de 2020 (letra F, n° 4) obliga a la boleta a indicar ese impuesto separado del IVA.
 
-- **Comerciante minorista que vende al consumidor final:** esa venta no está afecta al ILA (art. 43,
-  inciso final, DL 825). Emite la boleta como siempre.
-- **Importador, productor, elaborador, envasador o distribuidora que vende al consumidor final:** la
-  venta sí está afecta y el ILA debe ir separado del IVA, cosa que la boleta no permite. El SII
-  autoriza a estos contribuyentes a emitir, en su lugar, una **factura electrónica (DTE 33)** con el
-  impuesto, sin sanción, y con los datos de giro y dirección del comprador (**Oficio Ordinario
-  N° 2405, de 10 de agosto de 2022**, conclusiones 4 a 6).
-- **Art. 37 a), b) y c) (oro, joyas, pieles finas):** el formato de boleta los informa en un subtotal
-  informativo que no cambia los totales. Todavía no está disponible en la API.
+- **Solo con el facturador de mercado de Tupana.** Si tu empresa emite sus boletas por eboleta.sii.cl,
+  la boleta con código se rechaza con `422`, porque ese canal no permite informar el impuesto. Tampoco
+  está disponible en la emisión síncrona de boletas: usa `POST /v2/documents/batch/`.
+- **Precio de la línea:** envía `unit_price` (neto) o `gross_unit_price` (**con IVA y sin el 15%**).
+  El 15% se calcula sobre el neto y se suma encima: el Art. 37 no forma parte de la base del IVA
+  (art. 15 del DL 825).
+- **Lo cobrado está en `total_amount`.** El XML de la boleta lleva el impuesto en un subtotal
+  informativo (`SubTotInfo/SubTotAdicSTI`). El formato de boletas del SII no permite sumarlo al total
+  del documento, así que el `MntTotal` del XML es neto + IVA. En `document_total` lo encuentras como
+  `other_taxes_amount`, ya sumado en `total_amount`. El PDF muestra el impuesto en su propia fila y
+  el total cobrado.
+- **ILA en boleta (códigos 24, 25, 26, 27 y 271):** se rechaza con `422`. El formato de boleta no lo
+  separa del IVA, y el SII confirmó que no se desglosa (Ord. N° 6 de 2021, DR Valdivia).
+  - **Comerciante minorista que vende al consumidor final:** esa venta no está afecta al ILA (art. 43,
+    inciso final, DL 825). Emite la boleta como siempre.
+  - **Importador, productor, elaborador, envasador o distribuidora que vende al consumidor final:**
+    el SII autoriza a emitir, en lugar de la boleta, una **factura electrónica (DTE 33)** con el
+    impuesto, sin sanción y con los datos de giro y dirección del comprador (**Oficio Ordinario
+    N° 2405, de 10 de agosto de 2022**, conclusiones 4 a 6).
+- **Código `"44"`** (alfombras, casas rodantes, caviar, armas de aire) **y boleta exenta (DTE 41):**
+  se rechazan con `422`.
+
+### Ejemplo: boleta de un anillo de oro
+
+```json
+{
+  "documents": [
+    {
+      "dte_type": { "code": "39" },
+      "date_issued": "2026-12-11",
+      "document_issuer": { "rut": "76.111.111-1" },
+      "details": [
+        {
+          "item_name": "Anillo de oro 18K",
+          "quantity": 1,
+          "gross_unit_price": 119000,
+          "additional_tax_code": "23"
+        }
+      ]
+    }
+  ]
+}
+```
+
+| Concepto | Monto |
+|---|---|
+| Neto | $100.000 |
+| IVA (19%) | $19.000 |
+| Imp. adicional Art. 37 a), b) y c) (15% sobre $100.000) | $15.000 |
+| **Total cobrado** (`total_amount`) | **$134.000** |
+| `MntTotal` del XML de la boleta (neto + IVA) | $119.000 |
+
+Con `"unit_price": 100000` en vez de `gross_unit_price` el resultado es el mismo.
 
 ## Ejemplo: factura con vino y un servicio de despacho
 
@@ -143,8 +189,10 @@ emite nada ni se consume folio). Por ejemplo:
 
 | Caso | Campo | Mensaje (ejemplo) |
 |---|---|---|
-| Código en una boleta | `additional_tax_code` | `La boleta no permite separar el impuesto adicional (ILA): su formato no lo contempla (SII, Oficio N° 2405 de 2022). Si debes recargarlo, emite una factura (33) con additional_tax_code.` |
-| Código en otro tipo de documento (34, 46, 52, 110…) o en una nota que no referencia una 33 | `additional_tax_code` | `additional_tax_code sólo aplica a la factura afecta (33) y a sus notas de crédito (61) y débito (56).` |
+| ILA en una boleta (o en una nota de una boleta) | `additional_tax_code` | `Línea 1: La boleta no permite separar el impuesto adicional (ILA): su formato no lo contempla (SII, Oficio N° 2405 de 2022). Si debes recargarlo, emite una factura (33) con additional_tax_code.` |
+| Código `"44"` en una boleta | `additional_tax_code` | `Línea 1: En la boleta sólo se informa el impuesto adicional del Art. 37 a), b) y c) (código 23).` |
+| Boleta con código de una empresa que emite boletas por eboleta.sii.cl | `additional_tax_code` | `Tu empresa emite boletas por eboleta.sii.cl, que no permite informar el impuesto adicional del Art. 37. La boleta con additional_tax_code sólo se emite por el facturador de mercado de Tupana.` |
+| Código en otro tipo de documento (34, 41, 46, 52, 110…) o en una nota que no referencia una 33 ni una 39 | `additional_tax_code` | `additional_tax_code sólo aplica a la factura afecta (33), a la boleta afecta (39, sólo el Art. 37 a, b y c) y a sus notas de crédito (61) y débito (56).` |
 | Código que no existe | `additional_tax_code` | `Línea 1: additional_tax_code '99' no existe; los códigos admitidos son 23, 24, 25, 26, 27, 44, 271.` |
 | Línea exenta con código | `is_exempt` | `Línea 1: ILA Vinos se calcula sobre el neto afecto: la línea no puede ser exenta.` |
 | Código junto con `vat_withholding_code` | `additional_tax_code` | `Línea 1: Una línea no puede llevar additional_tax_code y vat_withholding_code.` |
