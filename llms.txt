@@ -110,11 +110,6 @@ Detalle: https://docs.tupana.ai/precios · https://developers.tupana.ai/pricing
 - [Listar conexiones de empresas (API v2)](https://docs.tupana.ai/api-reference/v2/connections/list): Lista las empresas conectadas a tu integración con Tupana: RUT, giro, dirección, ambiente sandbox o producción y estado de la conexión al SII.
 - [Reautorizar una conexión](https://docs.tupana.ai/api-reference/v2/connections/reauthorize)
 - [Desactivar una conexión de empresa (API v2)](https://docs.tupana.ai/api-reference/v2/connections/delete): Desactiva la conexión de una empresa a tu integración de facturación electrónica con la API v2 de Tupana.
-- [Configuración del PDF de los documentos (API v2)](https://docs.tupana.ai/api-reference/v2/connections/pdf-settings): Personaliza el PDF de las facturas de una empresa conectada con su logo y su color de marca, con la API v2 de Tupana. Solo para empresas que emiten con el facturador de mercado.
-- [Ver el logo y el color del PDF de una conexión (API v2)](https://docs.tupana.ai/api-reference/v2/connections/pdf-settings-get): Consulta el logo y el color de marca con que salen los PDF de las facturas de una empresa conectada, con la API v2 de Tupana.
-- [Cambiar el color del PDF de una conexión (API v2)](https://docs.tupana.ai/api-reference/v2/connections/pdf-settings-update): Elige el color de marca con que salen los PDF de las facturas de una empresa conectada, con la API v2 de Tupana.
-- [Subir el logo del PDF de una conexión (API v2)](https://docs.tupana.ai/api-reference/v2/connections/pdf-settings-logo-upload): Sube el logo con que salen los PDF de las facturas de una empresa conectada, con la API v2 de Tupana.
-- [Quitar el logo del PDF de una conexión (API v2)](https://docs.tupana.ai/api-reference/v2/connections/pdf-settings-logo-delete): Quita el logo de los PDF de las facturas de una empresa conectada, con la API v2 de Tupana.
 - [Listar documentos tributarios electrónicos (API v2)](https://docs.tupana.ai/api-reference/v2/documents/list): Lista facturas, boletas y otros DTE emitidos o recibidos por una empresa en Chile, con filtros por folio, fechas, tipo, emisor, json_param y trazas del SII.
 - [Emisión masiva de facturas electrónicas al SII (API v2)](https://docs.tupana.ai/api-reference/v2/documents/batch): POST /v2/documents/batch/: emite hasta 500 facturas, boletas, notas de crédito, guías de despacho o facturas de exportación al SII en una llamada, con Idempotency-Key y resultados por webhook.
 - [Anular facturas con nota de crédito por API (API v2)](https://docs.tupana.ai/api-reference/v2/documents/annulment): POST /v2/documents/actions/batch/: anula facturas, boletas y facturas de exportación ya emitidas emitiendo la nota de crédito que las referencia en el SII.
@@ -176,6 +171,11 @@ Detalle: https://docs.tupana.ai/precios · https://developers.tupana.ai/pricing
 - [internal_error](https://docs.tupana.ai/api-reference/errors/internal_error): Error interno. Algo falló del lado de Tupana. No es un problema de tu solicitud.
 - [server_busy](https://docs.tupana.ai/api-reference/errors/server_busy): Servicio ocupado. Estamos atendiendo el máximo de consultas simultáneas. No es un límite de tu cuenta.
 - [service_unavailable](https://docs.tupana.ai/api-reference/errors/service_unavailable): Servicio no disponible. El servicio no está disponible por un momento.
+- [Configuración del PDF de los documentos (API v2)](https://docs.tupana.ai/api-reference/v2/connections/pdf-settings): Personaliza el PDF de las facturas de una empresa conectada con su logo y su color de marca, con la API v2 de Tupana. Solo para empresas que emiten con el facturador de mercado.
+- [Ver el logo y el color del PDF de una conexión (API v2)](https://docs.tupana.ai/api-reference/v2/connections/pdf-settings-get): Consulta el logo y el color de marca con que salen los PDF de las facturas de una empresa conectada, con la API v2 de Tupana.
+- [Cambiar el color del PDF de una conexión (API v2)](https://docs.tupana.ai/api-reference/v2/connections/pdf-settings-update): Elige el color de marca con que salen los PDF de las facturas de una empresa conectada, con la API v2 de Tupana.
+- [Subir el logo del PDF de una conexión (API v2)](https://docs.tupana.ai/api-reference/v2/connections/pdf-settings-logo-upload): Sube el logo con que salen los PDF de las facturas de una empresa conectada, con la API v2 de Tupana.
+- [Quitar el logo del PDF de una conexión (API v2)](https://docs.tupana.ai/api-reference/v2/connections/pdf-settings-logo-delete): Quita el logo de los PDF de las facturas de una empresa conectada, con la API v2 de Tupana.
 
 ### API Bancaria
 
