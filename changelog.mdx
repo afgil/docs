@@ -8,6 +8,13 @@ rss: true
 
 Aquí registramos cada cambio de la API de Tupana que se nota desde tu integración: endpoints nuevos, campos, eventos de webhook, tipos de documento, límites y cambios de comportamiento. Las fechas son las de salida a producción. Suscríbete por RSS para enterarte de cada novedad.
 
+<Update label="11 de diciembre de 2026" description="Conexiones de banco: error_code y Multipass de BCI">
+  - [`GET /v2/connections/`](/api-reference/v2/connections/list#por-qué-pide-acción-error_code) y el webhook `connection.requires_action` traen `error_code` en las conexiones de banco: `second_factor_required` (el banco pide un segundo factor), `invalid_credentials` (el banco rechazó la clave dos veces seguidas) o `credentials_blocked` (el banco dice que la clave está bloqueada). Con clave rechazada o bloqueada, Tupana deja de intentar para no empeorar el bloqueo.
+  - Tupana Connect pide el **Multipass de BCI** cuando el banco lo exige al conectar: el usuario escribe el código de 6 dígitos en el widget.
+  - Nuevo endpoint [`POST /v2/connections/{connection_id}/refreshes/`](/api-reference/v2/connections/refresh): abre Tupana Connect con la clave guardada para aprobar el segundo factor (Santander Pass o Multipass de BCI), sin volver a escribir la clave.
+  - **Cambio de comportamiento:** una conexión en `requires_action` por segundo factor vuelve a `active` sola cuando el banco deja de pedirlo, y llega `connection.active`.
+</Update>
+
 <Update label="11 de diciembre de 2026" description="Boleta con impuesto del Art. 37">
   - La boleta afecta (DTE 39) acepta [`details[].additional_tax_code: "23"`](/user-guide/additional-taxes#boletas): el impuesto adicional del **Art. 37 a), b) y c)** (oro, platino, marfil, joyas, piedras preciosas y pieles finas, 15%), que la Res. Ex. SII N° 74 de 2020 obliga a indicar separado del IVA.
   - El 15% se calcula sobre el neto (no es base del IVA) y se suma a `total_amount`, igual que en la factura; queda en `document_total.other_taxes_amount`. El XML lo informa en el subtotal informativo `SubTotAdicSTI` y su `MntTotal` es neto + IVA. Con `gross_unit_price`, el precio es con IVA y sin el 15%.
