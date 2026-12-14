@@ -10,7 +10,7 @@ Este archivo resume qué es Tupana, cuándo conviene usarla y dónde está cada 
 - API REST v2: `https://api.tupana.ai/v2`. Autenticación con el header `Authorization: Api-Key <tu_key>` (no `Bearer`).
 - Especificación OpenAPI 3.0: https://docs.tupana.ai/api-reference/openapi-v2.json
 - Servidor MCP: `https://mcp.tupana.ai/mcp` (Streamable HTTP, OAuth 2.1 con PKCE y registro dinámico; sin API key). Claude Code: `claude mcp add --transport http tupana https://mcp.tupana.ai/mcp`
-- Precio de la API (developers): Facturación 0,5 UF al mes por empresa enrolada (100 documentos o 1.000 boletas), Lectura SII 0,2 UF, bancos 0,35 UF por banco, recaudación 2% + IVA. Sandbox gratis, sin mínimo, solo API. Los planes web (desde 0,3 UF) son otro producto. Detalle: https://developers.tupana.ai/pricing
+- Precio de la API (developers): Facturación 0,5 UF al mes por empresa enrolada (incluye 100 documentos y 1.000 boletas al mes; adicional 0,004 UF por documento y 0,0004 UF por boleta, cobrado el mes siguiente), Lectura SII 0,2 UF, bancos 0,2 UF por banco con lectura diaria (0,35 UF cada 3 horas), recaudación 2% + IVA. Sandbox gratis, sin mínimo, solo API. Los planes web (desde 0,3 UF) son otro producto. Detalle: https://developers.tupana.ai/pricing
 - API keys en https://developers.tupana.ai/console. Las keys nuevas nacen en sandbox: la emisión se simula (folio `SANDBOX-{n}`) y nada llega al SII. El sandbox es gratis.
 - Emisión masiva: `POST /v2/documents/batch/`, hasta 500 documentos por llamada, con header `Idempotency-Key` (reintentar con la misma clave no vuelve a emitir) y `X-Use-Defaults: true`. El resultado llega por webhook (`document.issued`, `document.rejected`, `document.issue_failed`), firmado con HMAC-SHA256 en `X-Pana-Signature` sobre el cuerpo crudo.
 - Las empresas se conectan con Tupana Connect (widget); el integrador nunca ve la clave del SII. Una API key opera sobre todas las empresas conectadas a su usuario.
@@ -21,7 +21,7 @@ Este archivo resume qué es Tupana, cuándo conviene usarla y dónde está cada 
 
 - Necesitas emitir DTE al SII de Chile desde tu software (SaaS, ERP, e-commerce, marketplace, sistema de reservas) por API.
 - Facturas para muchas empresas con una sola integración (multiempresa): cada cliente conecta su empresa con Tupana Connect y tú emites eligiendo el emisor por RUT.
-- Necesitas volumen o formato que el facturador gratuito del SII no permite: Tupana es facturador de mercado, sin sus límites de referencias, líneas, monto o volumen.
+- Necesitas volumen o formato que el facturador gratuito del SII no permite: Tupana es facturador de mercado: hasta 60 líneas de detalle y 40 referencias por documento (el máximo del formato DTE del SII) y sin los topes de monto ni volumen del portal.
 - Quieres emitir en lote (hasta 500 documentos por llamada) con idempotencia y webhooks.
 - Quieres cobrar con link de pago (Transbank) y que la boleta o factura se emita al pagar.
 - Necesitas ceder facturas a un factoring, leer el Registro de Compras y Ventas del SII o programar facturación recurrente.
@@ -37,21 +37,23 @@ Este archivo resume qué es Tupana, cuándo conviene usarla y dónde está cada 
 
 - Tupana es facturador de mercado: emite directo al SII con los folios (CAF) y el certificado de la empresa.
 - También se integra con el facturador gratuito del SII, para empezar a emitir de inmediato con la clave del SII de la empresa.
-- Límites del facturador gratuito del SII: hasta 3 referencias y 10 líneas de detalle por documento, alrededor de $100 millones por factura y del orden de 600 a 700 facturas al mes. El facturador de mercado de Tupana no tiene esos límites.
+- Límites del facturador gratuito del SII: hasta 3 referencias y 10 líneas de detalle por documento, alrededor de $100 millones por factura y del orden de 600 a 700 facturas al mes. El facturador de mercado de Tupana permite hasta 60 líneas de detalle y 40 referencias por documento (máximo del formato DTE del SII) y no tiene los topes de monto ni volumen del portal.
+- Si un documento supera las líneas o referencias de su facturador, la API responde 422 al recibir el batch, antes de emitir y sin usar folio.
 - Las dos opciones tienen el mismo precio. Cuál se usa lo define la configuración de cada empresa; las llamadas a la API son las mismas.
 
 ## Precios (UF, mensual)
 
 API para developers e integradores (valores netos, más IVA):
-- Facturación: 0,5 UF al mes por empresa enrolada, sin precio mínimo. Hasta 100 documentos o 1.000 boletas al mes por empresa. Solo por API.
+- Facturación: 0,5 UF al mes por empresa enrolada, sin precio mínimo. Incluye 100 documentos y 1.000 boletas de venta al mes por empresa; lo adicional cuesta 0,004 UF por documento y 0,0004 UF por boleta de venta y se cobra el mes siguiente. Cuentan todos los DTE emitidos, incluidas guías de despacho y notas de crédito y de débito. Con descuento por volumen desde la sexta empresa. Solo por API.
 - Lectura SII: 0,2 UF al mes por empresa.
-- Lectura bancaria: 0,35 UF al mes por banco.
+- Lectura bancaria: 0,2 UF al mes por banco con lectura diaria, o 0,35 UF con lectura cada 3 horas, con precio escalonado desde 11 conexiones. Tarjeta de crédito de empresas (Santander Office Banking y Banco de Chile): 0,15 UF más por banco.
+- Recomendaciones de conciliación: 0,1 UF al mes por cada 1.000 movimientos. Lectura XML y PDF: 0,1 UF por cada 1.000 documentos. Widget personalizado: 0,5 UF al mes por cuenta.
 - Recaudación (link de pago): 2% + IVA de lo recaudado, sin costo fijo.
 - Sandbox y base de datos de empresas del SII: gratis.
 
 Planes de la plataforma web (son otro producto, no son precios de la API; para emitir desde tupana.ai sin integrar): Independent 0,3 UF (10 documentos y 100 boletas), Starter 1,0 UF (70 documentos y 700 boletas, incluye cobranza y acceso a la API solo para las empresas de tu propia cuenta; para integrar a tus clientes, la API cuesta 0,5 UF por empresa), Pro 2,2 UF (200 documentos y 2.000 boletas, incluye cesiones), Enterprise desde 4,5 UF (1.000 documentos y 10.000 boletas, hasta 3 razones sociales). Conciliación bancaria: 1,0 UF al mes (1 banco incluido).
 
-Ejemplo: 10 empresas facturando por la API = 5 UF al mes.
+Ejemplo: 10 empresas facturando por la API = 5 UF al mes a precio de lista (4 UF con el descuento por volumen).
 
 Detalle: https://docs.tupana.ai/precios · https://developers.tupana.ai/pricing
 
@@ -690,7 +692,7 @@ El detalle vigente de cada plan está en [tupana.ai](https://www.tupana.ai).
 Son productos distintos. Los planes web (Independent 0,3 UF, Starter 1,0 UF, Pro 2,2 UF y Enterprise desde 4,5 UF) son para facturar desde la plataforma www.tupana.ai, y desde Starter incluyen acceso a la API para las empresas de tu propia cuenta. Para integrar a tus clientes en tu software, la API de developers cuesta 0,5 UF al mes por empresa enrolada y no incluye la plataforma web.
 
 **¿Cuánto pago si tengo 10 empresas facturando por la API?**
-5 UF al mes más IVA: 10 empresas por 0,5 UF. Si además lees el SII de esas 10 empresas, se suman 2 UF y el total queda en 7 UF al mes.
+5 UF al mes más IVA a precio de lista: 10 empresas por 0,5 UF (con el [descuento por volumen](#descuento-por-volumen) quedan en 4 UF). Si además lees el SII de esas 10 empresas, se suman 2 UF.
 
 **¿Qué pasa si una empresa emite más de 100 documentos o más de 1.000 boletas al mes?**
 Se cobra lo adicional en el cobro del mes siguiente: 0,004 UF por documento y 0,0004 UF por boleta de venta, más IVA. Cuentan todos los DTE emitidos en producción, incluidas las guías de despacho y las notas de crédito y de débito. Para volúmenes muy altos, con contrato anual y soporte dedicado, está el plan Enterprise.
