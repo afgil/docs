@@ -11,24 +11,26 @@ Para emitir documentos tributarios electrónicos (DTE) en Chile por API hay dos 
 
 ### Facturador de mercado
 
-Un facturador de mercado es un software autorizado por el SII que **firma y envía los DTE directo al SII** con los folios (CAF) y el certificado digital de la empresa. Es el camino de los ERP y de los volúmenes altos: no tiene los límites del portal del SII y soporta todo el formato del DTE.
+Un facturador de mercado es un software autorizado por el SII que **firma y envía los DTE directo al SII** con los folios (CAF) y el certificado digital de la empresa. Es el camino de los ERP y de los volúmenes altos: no tiene los límites del portal del SII y soporta todo el formato del DTE, con los topes que fija el propio esquema del SII (60 líneas de detalle y 40 referencias por documento).
 
 ### Facturador gratuito del SII (MiPyme)
 
 El SII ofrece un portal gratuito para emitir. Una API sobre el facturador gratuito emite en ese portal con la clave de la empresa. Es rápido de habilitar (no hay certificación ni folios que administrar), pero hereda las restricciones del portal.
 
-## Límites del facturador gratuito del SII
+## Límites de cada facturador
 
 | | Facturador gratuito del SII | Facturador de mercado de Tupana |
 |---|---|---|
-| Referencias por documento | Hasta 3 | Sin ese límite |
-| Líneas de detalle por documento | Hasta 10 | Sin ese límite |
+| Referencias por documento | Hasta 3 | Hasta 40 |
+| Líneas de detalle por documento | Hasta 10 | Hasta 60 |
 | Monto por factura | Aprox. $100 millones | Sin ese límite |
 | Volumen mensual | Aprox. 600 a 700 facturas al mes | Sin ese límite |
 | Líneas exentas en guías de despacho, datos de Aduana | No disponibles | Disponibles |
 | Habilitación | Inmediata, con la clave del SII | Certificación de la empresa como emisor |
 
-Son límites del portal del SII, no de una API en particular: cualquier integración que emita a través del facturador gratuito los tiene.
+Los límites del facturador gratuito son del portal del SII, no de una API en particular: cualquier integración que emita a través de él los tiene. Los 60 detalles y 40 referencias del facturador de mercado son el máximo que admite el formato DTE del SII (esquema `DTE_v10.xsd`) para cualquier facturador de mercado.
+
+Si un documento trae más líneas o referencias que las que permite el facturador de la empresa, la API lo rechaza con **422** al recibir el batch, antes de emitir y sin usar folio. El mensaje dice qué documento excede el tope: agrupa las líneas o emite el documento en varios. Las boletas (39 y 41) no tienen tope de líneas de detalle.
 
 ## Cómo lo resuelve Tupana
 
@@ -63,13 +65,13 @@ Tupana **es un facturador de mercado**: emite directo al SII como facturador de 
     Sí. Tupana emite directo al SII como facturador de mercado y también puede integrarse con el facturador gratuito del SII. Ambas opciones tienen el mismo precio.
   </Accordion>
   <Accordion title="¿Qué límites tiene el facturador gratuito del SII?">
-    Hasta 3 referencias y 10 líneas de detalle por documento, alrededor de $100 millones por factura y del orden de 600 a 700 facturas al mes. El facturador de mercado de Tupana no tiene esos límites.
+    Hasta 3 referencias y 10 líneas de detalle por documento, alrededor de $100 millones por factura y del orden de 600 a 700 facturas al mes. El facturador de mercado de Tupana permite hasta 60 líneas de detalle y 40 referencias por documento, el máximo del formato DTE del SII, y no tiene los topes de monto ni de volumen del portal.
   </Accordion>
   <Accordion title="¿Cuántos documentos puedo emitir por llamada?">
     Hasta 500 documentos por llamada en `POST /v2/documents/batch/`, con `Idempotency-Key` para evitar duplicados.
   </Accordion>
   <Accordion title="¿Cuánto cuesta la API de facturación de Tupana?">
-    0,5 UF al mes por empresa que enroles, sin precio mínimo, con el facturador de mercado o con el gratuito. El sandbox es gratis. Ver la página de precios.
+    0,5 UF al mes por empresa que enroles, sin precio mínimo, con el facturador de mercado o con el gratuito. Incluye 100 documentos y 1.000 boletas de venta al mes por empresa; lo adicional cuesta 0,004 UF por documento y se cobra el mes siguiente. El sandbox es gratis. Ver la página de precios.
   </Accordion>
   <Accordion title="¿Puedo probar sin emitir documentos reales?">
     Sí. Las API keys nuevas nacen en modo sandbox: la emisión se simula, el folio es SANDBOX-n y nada llega al SII.

@@ -118,7 +118,7 @@ Factura electrónica (33), factura exenta (34), boleta electrónica (39), boleta
 
 ### Facturador de mercado y facturador gratuito del SII
 
-Tupana emite directo al SII como facturador de mercado, sin los límites del portal del SII (referencias, líneas por documento, monto por factura y volumen mensual). Si una empresa prefiere partir con el facturador gratuito del SII, Tupana también se integra con él. Las dos opciones tienen el mismo precio. Ver [Cómo elegir una API de facturación electrónica](https://docs.tupana.ai/elegir-api-facturacion-electronica).
+Tupana emite directo al SII como facturador de mercado, sin los límites del portal del SII: hasta 60 líneas de detalle y 40 referencias por documento (el máximo del formato DTE del SII, contra 10 y 3 del portal) y sin sus topes de monto por factura ni de volumen mensual. Si una empresa prefiere partir con el facturador gratuito del SII, Tupana también se integra con él. Las dos opciones tienen el mismo precio. Ver [Cómo elegir una API de facturación electrónica](https://docs.tupana.ai/elegir-api-facturacion-electronica).
 
 ### Recursos para LLMs y herramientas
 
@@ -591,7 +591,7 @@ Una vez configurada la autenticación, puedes:
 
 Fuente: https://docs.tupana.ai/precios · Sección: Guía de Usuario / Primeros Pasos
 
-> Precio de la API de Tupana en UF: facturación 0,5 UF al mes por empresa enrolada, boletas de honorarios $9.990 al mes por persona, lectura SII 0,2 UF, bancos 0,35 UF por banco y recaudación 2% + IVA. Sandbox gratis, sin mínimo. Los planes web son otro producto.
+> Precio de la API de Tupana en UF: facturación 0,5 UF al mes por empresa enrolada con 100 documentos y 1.000 boletas incluidos (adicional 0,004 UF por documento), lectura SII 0,2 UF, bancos 0,2 UF por banco con lectura diaria (0,35 UF cada 3 horas), recomendaciones de conciliación 0,1 UF por cada 1.000 movimientos, widget personalizado 0,5 UF y recaudación 2% + IVA. Sandbox gratis, sin mínimo. Los planes web son otro producto.
 
 Los precios están en UF y son mensuales. El sandbox es gratis.
 
@@ -599,30 +599,72 @@ Los precios están en UF y son mensuales. El sandbox es gratis.
 
 ### Precio de la API (developers)
 
-Para SaaS, ERP y plataformas que facturan por API para sus clientes. Pagas por empresa enrolada, sin precio mínimo y sin cobro por documento. Valores netos: se agrega IVA. Es solo API: no incluye la plataforma web.
+Para SaaS, ERP y plataformas que facturan por API para sus clientes. Pagas por empresa enrolada, sin costo fijo ni precio mínimo. Cada empresa trae un cupo de documentos al mes; lo que emita sobre ese cupo se cobra por documento en el cobro del mes siguiente. Valores netos: se agrega IVA. Es solo API: no incluye la plataforma web.
 
 | Producto | Precio | Qué incluye |
 |---|---|---|
-| **Facturación** | **0,5 UF** al mes por empresa que enroles | Hasta 100 documentos o 1.000 boletas de venta al mes por empresa. Facturas, boletas, notas de crédito y boletas de honorarios. XML, PDF y estados del SII. Con el facturador de mercado de Tupana (sin restricciones de monto, cantidad de productos ni referencias) o con el facturador gratuito del SII, al mismo precio. Solo por API: no incluye la plataforma web. |
+| **Facturación** | **0,5 UF** al mes por empresa que enroles | 100 documentos (facturas, guías de despacho, facturas de exportación, notas de crédito y de débito, y boletas de honorarios de terceros) y 1.000 boletas de venta al mes por cada empresa enrolada. Lo adicional cuesta **0,004 UF + IVA por documento** y **0,0004 UF + IVA por boleta de venta**, y se cobra en el cobro del mes siguiente (ver [Documentos sobre el cupo](#documentos-sobre-el-cupo)). XML, PDF y estados del SII. Con el facturador de mercado de Tupana o con el facturador gratuito del SII, al mismo precio. Solo por API: no incluye la plataforma web. |
 | **Boletas de honorarios** | **$9.990** al mes por persona, IVA incluido | Para personas naturales que emiten sus boletas de honorarios electrónicas (DTE 80) por API. Hasta 100 boletas de honorarios al mes, con la retención del año y el PDF oficial del SII. Ver [Emitir una boleta de honorarios](https://docs.tupana.ai/api-reference/v2/honorary/emission). |
-| **Lectura SII** | **0,2 UF** al mes por empresa | Registro de compra y venta, boletas de honorarios emitidas y recibidas. Solo lectura; requiere la clave del SII de la empresa. |
-| **Lectura bancaria** | **0,35 UF** al mes por banco que enroles | Cuentas, saldos y movimientos sincronizados sin límite. Las tarjetas de crédito se conectan solo en los [bancos que las soportan](https://docs.tupana.ai/api-reference/v2/banking/guides/card-movement-lifecycle#bancos-con-carga-diaria-de-tarjetas); en los de personas (Banco Santander, Banco de Chile, BICE y Banco Falabella) vienen incluidas. |
-| **Recomendaciones de conciliación** | **0,1 UF** + IVA al mes por cada 1.000 movimientos de la empresa | Adicional opcional de la API bancaria: para cada movimiento, qué factura, boleta o nota de crédito concilia, con un tipo y un puntaje. Se cobra por bloque iniciado, según la fecha de los movimientos del mes anterior; un mes sin movimientos no se cobra. Requiere el SII de la empresa conectado en Tupana. Ver [Recomendaciones de conciliación](https://docs.tupana.ai/api-reference/v2/banking/guides/reconciliation-suggestions). |
+| **Lectura SII** | **0,2 UF** al mes por empresa | Registro de compras y ventas, y boletas de honorarios recibidas y de terceros emitidas por la empresa. También acuse de recibo, aceptación o reclamo de las facturas recibidas, confirmado en el SII. Requiere la clave del SII de la empresa. |
+| **Lectura bancaria** | **0,2 UF** al mes por banco enrolado, con lectura diaria | Cuentas, saldos y movimientos sin límite, sincronizados una vez al día. Con lectura cada 3 horas cuesta **0,35 UF** al mes por banco. Desde 11 conexiones bancarias el precio baja por tramos (ver [Descuento por volumen](#descuento-por-volumen)). Tarjeta de crédito opcional en Banco Santander (Office Banking) y Banco de Chile empresas, por 0,15 UF más al mes por banco; en las conexiones de personas viene incluida (ver [Tarjetas de crédito](https://docs.tupana.ai/api-reference/v2/banking/guides/credit-cards)). |
+| **Recomendaciones de conciliación** | **0,1 UF** al mes por cada 1.000 movimientos (por bloque iniciado) | Adicional de la lectura bancaria: te decimos qué factura o boleta calza con cada movimiento. Se prende por banco conectado y revisa los movimientos de los últimos 60 días y los nuevos que lleguen. Se cobra según los movimientos del mes anterior; un mes sin movimientos no se cobra. Requiere el SII de la empresa conectado. Ver [Recomendaciones de conciliación](https://docs.tupana.ai/api-reference/v2/banking/guides/reconciliation-suggestions). |
+| **Lectura XML y PDF** | **0,1 UF** al mes por cada 1.000 documentos (por bloque iniciado) | Los XML y PDF de las facturas emitidas y recibidas, traídos desde el facturador de la empresa (Nubox, Bsale, Defontana, Facto, OpenFactura o Acepta) con su clave. Opcional: se ofrece al final del SII en Tupana Connect si lo activas en Personalizar. |
+| **Widget personalizado** | **0,5 UF** al mes por cuenta | Tupana Connect con tu nombre, tu color y tu logo. Lo configuras en la consola, en Personalización, y se cobra desde que tienes al menos una conexión en producción. |
 | **Recaudación** | **2% + IVA** de lo recaudado | Link de pago integrado a Transbank y webhook cuando llega el dinero. Sin costo fijo. |
-| **Sandbox** | **Gratis** | APIs, MCP, Tupana Connect, facturas y webhooks de prueba. |
+| **Sandbox** | **Gratis**, sin plazo | La misma API de producción con folios `SANDBOX-{n}`: empresas, facturas, webhooks, Tupana Connect y MCP de prueba. Nada llega al SII y nada se cobra. |
 | **Bases de datos gratuitas** | **Gratis** | [Nómina de empresas del SII](https://docs.tupana.ai/api-reference/v2/free-databases/introduction), con cualquier API key. No consume cupo. |
 
-¿Necesitas más de 100 documentos o 1.000 boletas al mes por empresa? Pide un plan a la medida en [developers.tupana.ai](https://developers.tupana.ai/pricing).
+#### Documentos sobre el cupo
+
+Cada empresa enrolada en Facturación trae al mes **100 documentos** y **1.000 boletas de venta**. Cuentan todos los DTE que la empresa emite por Tupana en producción con folio:
+
+- **Documentos**: facturas afectas y exentas (33 y 34), liquidaciones-factura (43), facturas de compra (46), guías de despacho (52), notas de débito (56) y de crédito (61), facturas de exportación y sus notas (110, 111 y 112), y boletas de honorarios de terceros.
+- **Boletas de venta**: boletas afectas y exentas (39 y 41).
+
+Lo que pase del cupo cuesta **0,004 UF + IVA por documento** y **0,0004 UF + IVA por boleta de venta**. Se cobra a mes vencido: el cobro de cada mes incluye lo que cada empresa emitió sobre su cupo en el período anterior. No cuentan los documentos de sandbox, los borradores ni lo que la empresa emitió fuera de Tupana. Las boletas de honorarios de personas naturales (DTE 80) son otro plan y tampoco cuentan.
+
+Por ejemplo, una empresa que emite 250 documentos en el mes paga 0,5 UF de Facturación más 150 × 0,004 UF = 0,6 UF de adicional.
+
+¿Volumen muy alto, contrato anual o soporte dedicado? Está el plan **Enterprise**, a la medida: [developers.tupana.ai/pricing](https://developers.tupana.ai/pricing).
+
+#### Descuento por volumen
+
+**Facturación.** Precio escalonado: cada tramo se suma. Las primeras 5 empresas enroladas pagan 0,5 UF cada una, con un máximo de 2 UF: la quinta va incluida.
+
+| Empresas enroladas | Precio |
+|---|---|
+| 1 a 5 | 0,5 UF cada una, máximo 2 UF (la quinta va incluida) |
+| 6 a 15 | +0,4 UF cada una |
+| 16 en adelante | +0,3 UF cada una |
+
+Ejemplos: 3 empresas = 1,5 UF; 5 empresas = 2 UF; 10 empresas = 4 UF; 15 empresas = 6 UF; 25 empresas = 9 UF. Cada empresa mantiene su cupo de 100 documentos y 1.000 boletas de venta al mes.
+
+**Lectura bancaria.** Precio escalonado: el precio de cada tramo se cobra solo por las conexiones bancarias que caen en ese tramo.
+
+| Conexiones | Diaria | Cada 3 horas |
+|---|---|---|
+| 1 a 10 | 0,2 UF | 0,35 UF |
+| 11 a 35 | 0,18 UF | 0,3 UF |
+| 36 a 100 | 0,15 UF | 0,25 UF |
+| 101 a 200 | 0,12 UF | 0,2 UF |
+| 201 o más | 0,1 UF | 0,18 UF |
+
+Ejemplos con lectura diaria: 10 conexiones = 2 UF; 50 conexiones = 8,75 UF (10 × 0,2 + 25 × 0,18 + 15 × 0,15). Con lectura cada 3 horas: 10 conexiones = 3,5 UF; 50 conexiones = 14,75 UF (10 × 0,35 + 25 × 0,3 + 15 × 0,25).
+
+Valores en UF al mes más IVA.
 
 #### Ejemplos de cálculo
+
+A precio de lista, sin el descuento por volumen.
 
 | Caso | Cálculo | Total al mes (neto) |
 |---|---|---|
 | 1 empresa facturando | 1 × 0,5 UF | 0,5 UF |
 | 10 empresas facturando | 10 × 0,5 UF | **5 UF** |
 | 10 empresas facturando y leyendo el SII | 10 × (0,5 + 0,2) UF | 7 UF |
-| 10 empresas facturando, con 1 banco cada una | 10 × 0,5 UF + 10 × 0,35 UF | 8,5 UF |
-| 1 empresa con 1 banco y recomendaciones de conciliación, 2.400 movimientos el mes anterior | 0,35 UF + 3 × 0,1 UF | 0,65 UF |
+| 10 empresas facturando, con 1 banco cada una (lectura diaria) | 10 × 0,5 UF + 10 × 0,2 UF | 7 UF |
+| 1 empresa facturando que emitió 250 documentos el mes anterior | 0,5 UF + 150 × 0,004 UF | 1,1 UF |
+| 1 empresa con 1 banco (lectura diaria) y recomendaciones de conciliación, 2.400 movimientos el mes anterior | 0,2 UF + 3 × 0,1 UF | 0,5 UF |
 | 100 empresas facturando | 100 × 0,5 UF | 50 UF |
 
 La recaudación se suma aparte: 2% + IVA de lo que cobras con el link de pago. Tabla completa en [developers.tupana.ai/pricing](https://developers.tupana.ai/pricing).
@@ -650,20 +692,23 @@ Son productos distintos. Los planes web (Independent 0,3 UF, Starter 1,0 UF, Pro
 **¿Cuánto pago si tengo 10 empresas facturando por la API?**
 5 UF al mes más IVA: 10 empresas por 0,5 UF. Si además lees el SII de esas 10 empresas, se suman 2 UF y el total queda en 7 UF al mes.
 
+**¿Qué pasa si una empresa emite más de 100 documentos o más de 1.000 boletas al mes?**
+Se cobra lo adicional en el cobro del mes siguiente: 0,004 UF por documento y 0,0004 UF por boleta de venta, más IVA. Cuentan todos los DTE emitidos en producción, incluidas las guías de despacho y las notas de crédito y de débito. Para volúmenes muy altos, con contrato anual y soporte dedicado, está el plan Enterprise.
+
 **¿Cuánto cuesta emitir boletas de honorarios por la API?**
 El plan **Boletas de honorarios** cuesta $9.990 al mes por persona, IVA incluido, y permite hasta 100 boletas de honorarios al mes. Se emiten con el mismo endpoint de emisión de documentos, con el código 80.
 
 **¿Cuánto cuestan las tarjetas de crédito?**
-Las tarjetas se conectan solo en los [bancos que las soportan](https://docs.tupana.ai/api-reference/v2/banking/guides/card-movement-lifecycle#bancos-con-carga-diaria-de-tarjetas): Banco Santander (personas, y empresas con Office Banking), Banco de Chile (personas y empresas), BICE y Banco Falabella (personas). En los demás bancos no se ofrecen en Tupana Connect. En las conexiones de personas (Banco Santander, Banco de Chile, BICE y Banco Falabella), las tarjetas vienen incluidas en la lectura bancaria. Si conectas solo las tarjetas, se cobra la lectura bancaria completa. Para los clientes de la plataforma Tupana, las tarjetas de empresas en Banco Santander (Office Banking) y Banco de Chile son un adicional de 0,15 UF + IVA al mes por banco por empresa, y si la empresa conecta solo las tarjetas paga solo ese adicional. Ver [Tarjetas de crédito](https://docs.tupana.ai/api-reference/v2/banking/guides/credit-cards).
+Las tarjetas se conectan solo en los [bancos que las soportan](https://docs.tupana.ai/api-reference/v2/banking/guides/card-movement-lifecycle#bancos-con-carga-diaria-de-tarjetas): Banco Santander (personas, y empresas con Office Banking), Banco de Chile (personas y empresas), BICE y Banco Falabella (personas). En los demás bancos no se ofrecen en Tupana Connect. En las conexiones de personas, las tarjetas vienen incluidas en la lectura bancaria; si conectas solo las tarjetas, se cobra la lectura bancaria completa. Las tarjetas de empresas en Banco Santander (Office Banking) y Banco de Chile son un adicional de 0,15 UF + IVA al mes por banco por empresa, y si la empresa conecta solo las tarjetas paga solo ese adicional. Ver [Tarjetas de crédito](https://docs.tupana.ai/api-reference/v2/banking/guides/credit-cards).
 
 **¿Cuánto cuestan las recomendaciones de conciliación?**
-0,1 UF + IVA al mes por cada 1.000 movimientos de la empresa, por bloque iniciado y según la fecha de los movimientos del mes anterior: con 2.400 movimientos en octubre, pagas 0,3 UF en noviembre. Un mes sin movimientos no se cobra. Es un adicional opcional de la API bancaria, se activa por conexión y requiere el SII de la empresa conectado en Tupana. En sandbox es gratis. Ver [Recomendaciones de conciliación](https://docs.tupana.ai/api-reference/v2/banking/guides/reconciliation-suggestions).
+0,1 UF + IVA al mes por cada 1.000 movimientos de la empresa, por bloque iniciado y según la fecha de los movimientos del mes anterior: con 2.400 movimientos en octubre, pagas 0,3 UF en noviembre. Un mes sin movimientos no se cobra. Es un adicional opcional de la lectura bancaria, se activa por banco conectado y requiere el SII de la empresa conectado en Tupana. En sandbox es gratis. Ver [Recomendaciones de conciliación](https://docs.tupana.ai/api-reference/v2/banking/guides/reconciliation-suggestions).
 
 **¿Hay precio mínimo o costo fijo?**
 No. Pagas por las empresas enroladas en el mes. Si un mes no tienes ninguna, no pagas nada.
 
 **¿El precio cambia si emito con el facturador de mercado o con el gratuito del SII?**
-No. Es el mismo precio. La diferencia está en los límites: el facturador gratuito del SII tiene topes de referencias, líneas, monto y volumen que el facturador de mercado de Tupana no tiene. Ver [Cómo elegir una API de facturación](https://docs.tupana.ai/elegir-api-facturacion-electronica).
+No. Es el mismo precio. Cambian los límites: el facturador gratuito del SII permite hasta 10 líneas de detalle y 3 referencias por documento, alrededor de $100 millones por factura y del orden de 600 a 700 facturas al mes; el facturador de mercado de Tupana permite hasta 60 líneas y 40 referencias por documento, el tope del formato DTE del SII. Ver [Cómo elegir una API de facturación](https://docs.tupana.ai/elegir-api-facturacion-electronica).
 
 **¿Qué pasa con los documentos emitidos en sandbox?**
 No se cobran y no llegan al SII. Su folio tiene la forma `SANDBOX-{n}`.
@@ -781,8 +826,10 @@ curl "https://api.tupana.ai/v2/documents/?master_entity_id=ment_4829301923847&js
 
 Tupana emite de dos maneras, y lo decide la configuración de cada empresa, no tu código:
 
-- **Facturador de mercado de Tupana**: emite directo al SII con los folios (CAF) y el certificado de la empresa. Sin los límites del portal del SII.
-- **Facturador gratuito del SII**: Tupana emite en el portal del SII con la clave de la empresa. Tiene límites propios del SII (referencias, líneas por documento, monto y volumen) y algunos campos no están disponibles.
+- **Facturador de mercado de Tupana**: emite directo al SII con los folios (CAF) y el certificado de la empresa. Sin los límites del portal del SII: hasta 60 líneas de detalle y 40 referencias por documento.
+- **Facturador gratuito del SII**: Tupana emite en el portal del SII con la clave de la empresa. Tiene límites propios del SII (hasta 10 líneas de detalle y 3 referencias por documento, además de topes de monto y volumen) y algunos campos no están disponibles.
+
+Un documento con más líneas o referencias que las que permite el facturador de la empresa se rechaza con **422** al recibir el batch, antes de emitir y sin usar folio.
 
 La comparación completa está en [Cómo elegir una API de facturación electrónica](https://docs.tupana.ai/elegir-api-facturacion-electronica).
 
@@ -1516,7 +1563,7 @@ Cuando un abono se concilia con una factura emitida, Tupana envía `document.pai
 
 ### Precio
 
-La lectura bancaria cuesta **0,35 UF al mes por banco** conectado, más IVA, con movimientos sincronizados sin límite. El sandbox es gratis. Detalle en [Precios](https://docs.tupana.ai/precios).
+La lectura bancaria cuesta **0,2 UF al mes por banco** conectado con lectura diaria, o **0,35 UF** con lectura cada 3 horas, más IVA, con movimientos sincronizados sin límite. Desde 11 conexiones el precio baja por tramos. El sandbox es gratis. Detalle en [Precios](https://docs.tupana.ai/precios).
 
 **[Leer el SII por API](https://docs.tupana.ai/guias/lectura-sii)**:
     Registro de compras y ventas, DTE emitidos y recibidos y boletas de honorarios.
@@ -2430,24 +2477,26 @@ Para emitir documentos tributarios electrónicos (DTE) en Chile por API hay dos 
 
 #### Facturador de mercado
 
-Un facturador de mercado es un software autorizado por el SII que **firma y envía los DTE directo al SII** con los folios (CAF) y el certificado digital de la empresa. Es el camino de los ERP y de los volúmenes altos: no tiene los límites del portal del SII y soporta todo el formato del DTE.
+Un facturador de mercado es un software autorizado por el SII que **firma y envía los DTE directo al SII** con los folios (CAF) y el certificado digital de la empresa. Es el camino de los ERP y de los volúmenes altos: no tiene los límites del portal del SII y soporta todo el formato del DTE, con los topes que fija el propio esquema del SII (60 líneas de detalle y 40 referencias por documento).
 
 #### Facturador gratuito del SII (MiPyme)
 
 El SII ofrece un portal gratuito para emitir. Una API sobre el facturador gratuito emite en ese portal con la clave de la empresa. Es rápido de habilitar (no hay certificación ni folios que administrar), pero hereda las restricciones del portal.
 
-### Límites del facturador gratuito del SII
+### Límites de cada facturador
 
 | | Facturador gratuito del SII | Facturador de mercado de Tupana |
 |---|---|---|
-| Referencias por documento | Hasta 3 | Sin ese límite |
-| Líneas de detalle por documento | Hasta 10 | Sin ese límite |
+| Referencias por documento | Hasta 3 | Hasta 40 |
+| Líneas de detalle por documento | Hasta 10 | Hasta 60 |
 | Monto por factura | Aprox. $100 millones | Sin ese límite |
 | Volumen mensual | Aprox. 600 a 700 facturas al mes | Sin ese límite |
 | Líneas exentas en guías de despacho, datos de Aduana | No disponibles | Disponibles |
 | Habilitación | Inmediata, con la clave del SII | Certificación de la empresa como emisor |
 
-Son límites del portal del SII, no de una API en particular: cualquier integración que emita a través del facturador gratuito los tiene.
+Los límites del facturador gratuito son del portal del SII, no de una API en particular: cualquier integración que emita a través de él los tiene. Los 60 detalles y 40 referencias del facturador de mercado son el máximo que admite el formato DTE del SII (esquema `DTE_v10.xsd`) para cualquier facturador de mercado.
+
+Si un documento trae más líneas o referencias que las que permite el facturador de la empresa, la API lo rechaza con **422** al recibir el batch, antes de emitir y sin usar folio. El mensaje dice qué documento excede el tope: agrupa las líneas o emite el documento en varios. Las boletas (39 y 41) no tienen tope de líneas de detalle.
 
 ### Cómo lo resuelve Tupana
 
@@ -2483,7 +2532,7 @@ Tupana **es un facturador de mercado**: emite directo al SII como facturador de 
 
 **¿Qué límites tiene el facturador gratuito del SII?**
 
-    Hasta 3 referencias y 10 líneas de detalle por documento, alrededor de $100 millones por factura y del orden de 600 a 700 facturas al mes. El facturador de mercado de Tupana no tiene esos límites.
+    Hasta 3 referencias y 10 líneas de detalle por documento, alrededor de $100 millones por factura y del orden de 600 a 700 facturas al mes. El facturador de mercado de Tupana permite hasta 60 líneas de detalle y 40 referencias por documento, el máximo del formato DTE del SII, y no tiene los topes de monto ni de volumen del portal.
 
 **¿Cuántos documentos puedo emitir por llamada?**
 
@@ -2491,7 +2540,7 @@ Tupana **es un facturador de mercado**: emite directo al SII como facturador de 
 
 **¿Cuánto cuesta la API de facturación de Tupana?**
 
-    0,5 UF al mes por empresa que enroles, sin precio mínimo, con el facturador de mercado o con el gratuito. El sandbox es gratis. Ver la página de precios.
+    0,5 UF al mes por empresa que enroles, sin precio mínimo, con el facturador de mercado o con el gratuito. Incluye 100 documentos y 1.000 boletas de venta al mes por empresa; lo adicional cuesta 0,004 UF por documento y se cobra el mes siguiente. El sandbox es gratis. Ver la página de precios.
 
 **¿Puedo probar sin emitir documentos reales?**
 
@@ -7514,12 +7563,13 @@ Incluye todos los campos de la Factura Electrónica, más:
 - **Tipo:** Array
 - **Descripción:** Referencias al documento que se anula o modifica
 - **Campos de cada elemento:**
-  - `dte_type_code` (String): Código del documento original (ej: "33", "34")
-  - `reference_folio` (Integer): Folio del documento original
-  - `reference_date` (String): Fecha del documento original (formato YYYY-MM-DD)
-  - `reference_reason` (String): Razón de la referencia
+  - `dte_type_code` (String): Tipo del documento referenciado. Un código del catálogo, como `"33"` o `"34"` (el documento original), `"801"` (orden de compra) o `"HES"` (hoja de entrada de servicio), o cualquier código de hasta 3 caracteres alfanuméricos
+  - `reference_folio` (String): Folio o número del documento referenciado, como texto y hasta 18 caracteres. Acepta letras y guiones, por ejemplo el número de una orden de compra de Mercado Público (`"OC12345"`). Si envías un número, se guarda como texto
+  - `reference_date` (String): Fecha del documento referenciado (formato YYYY-MM-DD)
+  - `reference_reason` (String): Razón de la referencia, hasta 90 caracteres
     - Para anulación total: `"ANULA DOCUMENTO DE LA REFERENCIA"`
     - Para corrección: Descripción del motivo de corrección
+- **Máximo por documento:** 40 referencias con el facturador de mercado y 3 con el facturador gratuito del SII. Sobre el tope, la API responde `422` al recibir el batch, antes de emitir y sin usar folio.
 
 **Casos de uso:**
 - Anulación total de un documento
@@ -7852,9 +7902,9 @@ Lista de productos/servicios del documento. Cada elemento contiene:
 
 **references (Array):**
 Referencias a otros documentos (solo para notas de crédito). Cada elemento contiene:
-- `dte_type_code` (String): Código del tipo de DTE de referencia
-- `reference_folio` (String): Folio del documento referenciado
-- `reference_date` (String): Fecha del documento referenciado
+- `dte_type_code` (String): Tipo del documento referenciado (código del catálogo, como `"33"`, `"801"` o `"HES"`, o un código propio de hasta 3 caracteres)
+- `reference_folio` (String): Folio o número del documento referenciado, siempre como texto (puede traer letras y guiones, como `"OC12345"`)
+- `reference_date` (String): Fecha del documento referenciado (YYYY-MM-DD)
 - `reference_reason` (String): Razón de la referencia
 
 **Archivos generados:**
@@ -8199,7 +8249,7 @@ La guía queda con `exempt_amount` 4.050.000, IVA 0 y total 4.050.000.
       "references": [
         {
           "dte_type_code": "33",
-          "reference_folio": 12345,
+          "reference_folio": "12345",
           "reference_date": "2024-01-15",
           "reference_reason": "Corrección de precio"
         }
@@ -9479,7 +9529,7 @@ específicos listados se están desplegando.
 | `receiver_required` | validation_error | 422 | Este tipo de documento exige receptor. |
 | `receiver_data_incomplete` | validation_error | 422 | Faltan datos del receptor (dirección, giro, comuna). Ver `param`. |
 | `dte_field_required` | validation_error | 422 | Falta un campo obligatorio para ese tipo de DTE. Ver `param`. |
-| `detail_line_limit` | validation_error | 422 | El facturador gratuito del SII permite máximo 10 líneas por documento. |
+| `detail_line_limit` | validation_error | 422 | El documento supera las líneas de detalle o referencias que permite el facturador de la empresa: 10 líneas y 3 referencias en el facturador gratuito del SII, 60 líneas y 40 referencias en el facturador de mercado. Se rechaza antes de emitir y sin usar folio. |
 | `negative_amount` | validation_error | 422 | Montos negativos solo se permiten en boletas (39/41). |
 | `folio_duplicate` | conflict_error | 409 | Ya existe ese folio para el tipo de DTE en el período. |
 
@@ -18144,7 +18194,7 @@ Cuerpo (`application/json`): `ScheduledDocumentUpdate`
 - `end_date` (string (date); ej: `2024-12-31`): Fecha de finalización de la programación (YYYY-MM-DD). Solo aplica y es requerido si end_type es 'on_date'. El documento programado dejará de ejecutarse después de esta fecha.
 - `max_occurrences` (integer, nullable; ej: `24`; mín. 1): Número máximo de ejecuciones. Solo aplica y es requerido si end_type es 'after_occurrences'. El documento programado dejará de ejecutarse después de alcanzar este número de ejecuciones.
 - `currency_day` (integer, nullable; ej: `10`; mín. 1; máx. 31): Día del mes (1-31) para tomar el valor del tipo de cambio (UF o USD). Si no se indica, se usa el día de emisión.
-- `references` (array de `ScheduledDocumentReferenceItem`; máx. ítems 3): Referencias a documentos (ej. factura anulada por nota de crédito). Máximo 3 referencias. Si se envía, reemplaza todas las referencias existentes.
+- `references` (array de `ScheduledDocumentReferenceItem`; máx. ítems 40): Referencias a documentos (ej. factura anulada por nota de crédito). Máximo 40 referencias con el facturador de mercado y 3 con el facturador gratuito del SII. Si se envía, reemplaza todas las referencias existentes.
 - `details` (array de `ScheduledDocumentDetailCreate`): Detalles/productos del documento. Si se envía, reemplaza todos los detalles existentes. Misma estructura que en creación.
 
 Ejemplo de cuerpo:
@@ -18275,7 +18325,7 @@ Cuerpo (`application/json`): `ScheduledDocumentCreate`
 - `end_date` (string (date); ej: `2024-12-31`): Fecha de finalización de la programación (YYYY-MM-DD). Solo aplica y es requerido si end_type es 'on_date'. El documento programado dejará de ejecutarse después de esta fecha.
 - `currency` (string; valores: `CLP`, `UF`, `USD`, `EUR`; default: `"CLP"`; ej: `CLP`): Moneda del documento
 - `currency_day` (integer, nullable; ej: `10`; mín. 1; máx. 31): Día del mes (1-31) para tomar el valor del tipo de cambio (UF o USD). Si no se indica, se usa el día de emisión.
-- `references` (array de `ScheduledDocumentReferenceItem`; máx. ítems 3): Referencias a documentos (ej. factura anulada por nota de crédito). Máximo 3 referencias.
+- `references` (array de `ScheduledDocumentReferenceItem`; máx. ítems 40): Referencias a documentos (ej. factura anulada por nota de crédito). Máximo 40 referencias con el facturador de mercado y 3 con el facturador gratuito del SII.
 - `status` (string; valores: `active`, `inactive`; default: `"active"`; ej: `active`): Estado inicial del documento programado
 - `max_occurrences` (integer; ej: `12`; mín. 1): Número máximo de ejecuciones (opcional, null = infinito). Solo aplica si end_type es 'after_occurrences'.
 - `details` (array de `ScheduledDocumentDetailCreate`; requerido): Detalles/productos del documento
@@ -20777,12 +20827,14 @@ Tipo: object
 
 #### `ReferenceItem`
 
+Referencia a otro documento (factura anulada por una nota de crédito, orden de compra, guía de despacho, etc.). Máximo 40 referencias por documento con el facturador de mercado y 3 con el facturador gratuito del SII; sobre el tope, el batch se rechaza con 422 antes de emitir y sin usar folio.
+
 Tipo: object
 
-- `reference_folio` (integer; requerido): Folio de referencia
-- `reference_date` (string (date); requerido): Fecha de referencia
-- `reference_reason` (string; ej: `ANULA DOCUMENTO DE LA REFERENCIA`): Razón de referencia. Para notas de crédito totales debe ser 'ANULA DOCUMENTO DE LA REFERENCIA'.
-- `dte_type_code` (string; requerido): Código del tipo de DTE del documento referenciado
+- `reference_folio` (string; requerido; ej: `12345`; máx. largo 18): Folio o número del documento referenciado, como texto. Acepta valores alfanuméricos con letras y guiones, por ejemplo el número de una orden de compra de Mercado Público (`"OC12345"`). Máximo 18 caracteres (`FolioRef` del SII). Si envías un número, se guarda como texto.
+- `reference_date` (string (date); requerido; ej: `2026-01-15`): Fecha del documento referenciado (YYYY-MM-DD).
+- `reference_reason` (string; ej: `ANULA DOCUMENTO DE LA REFERENCIA`; máx. largo 90): Razón de la referencia, hasta 90 caracteres (`RazonRef` del SII). Para notas de crédito que anulan el documento: 'ANULA DOCUMENTO DE LA REFERENCIA'.
+- `dte_type_code` (string; requerido; ej: `33`; máx. largo 3): Tipo del documento referenciado (`TpoDocRef` del SII). Acepta los códigos del catálogo, por ejemplo `"33"` (factura), `"61"` (nota de crédito), `"801"` (orden de compra) o `"HES"` (hoja de entrada de servicio), o cualquier código de hasta 3 caracteres alfanuméricos.
 
 #### `BatchResponse`
 
@@ -20996,15 +21048,15 @@ Tipo: object
 
 #### `ScheduledDocumentReferenceItem`
 
-Referencia a un documento (ej. para notas de crédito). Máximo 3 referencias por documento programado.
+Referencia a un documento (ej. para notas de crédito). Máximo 40 referencias por documento con el facturador de mercado y 3 con el facturador gratuito del SII; sobre el tope, el documento programado no se guarda.
 
 Tipo: object
 
 - `id` (string; ej: `scdo_6f1d8b3a9e2c7`): ID de la referencia (solo en respuesta)
-- `dte_type_code` (string; ej: `33`): Código del tipo de DTE del documento referenciado (ej: 33, 61)
-- `reference_folio` (string; ej: `123`): Folio del documento referenciado
-- `reference_date` (string (date); ej: `2024-01-15`): Fecha del documento referenciado (YYYY-MM-DD)
-- `reference_reason` (string, nullable; ej: `ANULA DOCUMENTO DE LA REFERENCIA`): Razón de la referencia. Para notas de crédito totales: 'ANULA DOCUMENTO DE LA REFERENCIA'.
+- `dte_type_code` (string; ej: `33`; máx. largo 3): Tipo del documento referenciado (`TpoDocRef` del SII). Acepta los códigos del catálogo, por ejemplo `"33"` (factura), `"61"` (nota de crédito), `"801"` (orden de compra) o `"HES"` (hoja de entrada de servicio), o cualquier código de hasta 3 caracteres alfanuméricos.
+- `reference_folio` (string; ej: `12345`; máx. largo 18): Folio o número del documento referenciado, como texto. Acepta valores alfanuméricos con letras y guiones, por ejemplo el número de una orden de compra de Mercado Público (`"OC12345"`). Máximo 18 caracteres (`FolioRef` del SII). Si envías un número, se guarda como texto.
+- `reference_date` (string (date); ej: `2026-01-15`): Fecha del documento referenciado (YYYY-MM-DD).
+- `reference_reason` (string, nullable; ej: `ANULA DOCUMENTO DE LA REFERENCIA`; máx. largo 90): Razón de la referencia, hasta 90 caracteres (`RazonRef` del SII). Para notas de crédito que anulan el documento: 'ANULA DOCUMENTO DE LA REFERENCIA'.
 
 #### `ScheduledDocumentListResponse`
 
@@ -21049,7 +21101,7 @@ Tipo: object
 - `end_type` (string; valores: `never`, `on_date`, `after_occurrences`; default: `"never"`; ej: `never`): Tipo de finalización de la programación: 'never' (nunca finaliza, se ejecuta indefinidamente), 'on_date' (finaliza en una fecha específica, requiere end_date), 'after_occurrences' (finaliza después de un número máximo de ejecuciones, requiere max_occurrences). Por defecto: 'never'.
 - `end_date` (string (date), nullable; ej: `2024-12-31`): Fecha de finalización de la programación (YYYY-MM-DD). Solo aplica y es requerido si end_type es 'on_date'. El documento programado dejará de ejecutarse después de esta fecha.
 - `details` (array de `ScheduledDocumentDetail`): Detalles/productos del documento
-- `references` (array de `ScheduledDocumentReferenceItem`; máx. ítems 3): Referencias a documentos (ej. factura anulada por nota de crédito). Máximo 3 referencias.
+- `references` (array de `ScheduledDocumentReferenceItem`; máx. ítems 40): Referencias a documentos (ej. factura anulada por nota de crédito). Máximo 40 referencias con el facturador de mercado y 3 con el facturador gratuito del SII.
 - `created_at` (string (date-time); ej: `2024-01-15T10:00:00Z`): Fecha de creación
 - `updated_at` (string (date-time); ej: `2024-01-20T15:30:00Z`): Fecha de última actualización
 
@@ -21069,7 +21121,7 @@ Tipo: object
 - `end_date` (string (date); ej: `2024-12-31`): Fecha de finalización de la programación (YYYY-MM-DD). Solo aplica y es requerido si end_type es 'on_date'. El documento programado dejará de ejecutarse después de esta fecha.
 - `currency` (string; valores: `CLP`, `UF`, `USD`, `EUR`; default: `"CLP"`; ej: `CLP`): Moneda del documento
 - `currency_day` (integer, nullable; ej: `10`; mín. 1; máx. 31): Día del mes (1-31) para tomar el valor del tipo de cambio (UF o USD). Si no se indica, se usa el día de emisión.
-- `references` (array de `ScheduledDocumentReferenceItem`; máx. ítems 3): Referencias a documentos (ej. factura anulada por nota de crédito). Máximo 3 referencias.
+- `references` (array de `ScheduledDocumentReferenceItem`; máx. ítems 40): Referencias a documentos (ej. factura anulada por nota de crédito). Máximo 40 referencias con el facturador de mercado y 3 con el facturador gratuito del SII.
 - `status` (string; valores: `active`, `inactive`; default: `"active"`; ej: `active`): Estado inicial del documento programado
 - `max_occurrences` (integer; ej: `12`; mín. 1): Número máximo de ejecuciones (opcional, null = infinito). Solo aplica si end_type es 'after_occurrences'.
 - `details` (array de `ScheduledDocumentDetailCreate`; requerido): Detalles/productos del documento
@@ -21089,7 +21141,7 @@ Tipo: object
 - `end_date` (string (date); ej: `2024-12-31`): Fecha de finalización de la programación (YYYY-MM-DD). Solo aplica y es requerido si end_type es 'on_date'. El documento programado dejará de ejecutarse después de esta fecha.
 - `max_occurrences` (integer, nullable; ej: `24`; mín. 1): Número máximo de ejecuciones. Solo aplica y es requerido si end_type es 'after_occurrences'. El documento programado dejará de ejecutarse después de alcanzar este número de ejecuciones.
 - `currency_day` (integer, nullable; ej: `10`; mín. 1; máx. 31): Día del mes (1-31) para tomar el valor del tipo de cambio (UF o USD). Si no se indica, se usa el día de emisión.
-- `references` (array de `ScheduledDocumentReferenceItem`; máx. ítems 3): Referencias a documentos (ej. factura anulada por nota de crédito). Máximo 3 referencias. Si se envía, reemplaza todas las referencias existentes.
+- `references` (array de `ScheduledDocumentReferenceItem`; máx. ítems 40): Referencias a documentos (ej. factura anulada por nota de crédito). Máximo 40 referencias con el facturador de mercado y 3 con el facturador gratuito del SII. Si se envía, reemplaza todas las referencias existentes.
 - `details` (array de `ScheduledDocumentDetailCreate`): Detalles/productos del documento. Si se envía, reemplaza todos los detalles existentes. Misma estructura que en creación.
 
 #### `ScheduledDocumentDetail`

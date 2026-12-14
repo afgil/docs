@@ -469,6 +469,7 @@
       },
       "ReferenceItem": {
         "type": "object",
+        "description": "Referencia a otro documento (factura anulada por una nota de crédito, orden de compra, guía de despacho, etc.). Máximo 40 referencias por documento con el facturador de mercado y 3 con el facturador gratuito del SII; sobre el tope, el batch se rechaza con 422 antes de emitir y sin usar folio.",
         "required": [
           "reference_folio",
           "reference_date",
@@ -476,22 +477,28 @@
         ],
         "properties": {
           "reference_folio": {
-            "type": "integer",
-            "description": "Folio de referencia"
+            "type": "string",
+            "maxLength": 18,
+            "description": "Folio o número del documento referenciado, como texto. Acepta valores alfanuméricos con letras y guiones, por ejemplo el número de una orden de compra de Mercado Público (`\"OC12345\"`). Máximo 18 caracteres (`FolioRef` del SII). Si envías un número, se guarda como texto.",
+            "example": "12345"
           },
           "reference_date": {
             "type": "string",
             "format": "date",
-            "description": "Fecha de referencia"
+            "description": "Fecha del documento referenciado (YYYY-MM-DD).",
+            "example": "2026-01-15"
           },
           "reference_reason": {
             "type": "string",
-            "description": "Razón de referencia. Para notas de crédito totales debe ser 'ANULA DOCUMENTO DE LA REFERENCIA'.",
+            "maxLength": 90,
+            "description": "Razón de la referencia, hasta 90 caracteres (`RazonRef` del SII). Para notas de crédito que anulan el documento: 'ANULA DOCUMENTO DE LA REFERENCIA'.",
             "example": "ANULA DOCUMENTO DE LA REFERENCIA"
           },
           "dte_type_code": {
             "type": "string",
-            "description": "Código del tipo de DTE del documento referenciado"
+            "maxLength": 3,
+            "description": "Tipo del documento referenciado (`TpoDocRef` del SII). Acepta los códigos del catálogo, por ejemplo `\"33\"` (factura), `\"61\"` (nota de crédito), `\"801\"` (orden de compra) o `\"HES\"` (hoja de entrada de servicio), o cualquier código de hasta 3 caracteres alfanuméricos.",
+            "example": "33"
           }
         }
       },
@@ -1360,7 +1367,7 @@
       },
       "ScheduledDocumentReferenceItem": {
         "type": "object",
-        "description": "Referencia a un documento (ej. para notas de crédito). Máximo 3 referencias por documento programado.",
+        "description": "Referencia a un documento (ej. para notas de crédito). Máximo 40 referencias por documento con el facturador de mercado y 3 con el facturador gratuito del SII; sobre el tope, el documento programado no se guarda.",
         "properties": {
           "id": {
             "type": "integer",
@@ -1369,25 +1376,28 @@
           },
           "dte_type_code": {
             "type": "string",
-            "description": "Código del tipo de DTE del documento referenciado (ej: 33, 61)",
+            "maxLength": 3,
+            "description": "Tipo del documento referenciado (`TpoDocRef` del SII). Acepta los códigos del catálogo, por ejemplo `\"33\"` (factura), `\"61\"` (nota de crédito), `\"801\"` (orden de compra) o `\"HES\"` (hoja de entrada de servicio), o cualquier código de hasta 3 caracteres alfanuméricos.",
             "example": "33"
           },
           "reference_folio": {
             "type": "string",
-            "description": "Folio del documento referenciado",
-            "example": "123"
+            "maxLength": 18,
+            "description": "Folio o número del documento referenciado, como texto. Acepta valores alfanuméricos con letras y guiones, por ejemplo el número de una orden de compra de Mercado Público (`\"OC12345\"`). Máximo 18 caracteres (`FolioRef` del SII). Si envías un número, se guarda como texto.",
+            "example": "12345"
           },
           "reference_date": {
             "type": "string",
             "format": "date",
-            "description": "Fecha del documento referenciado (YYYY-MM-DD)",
-            "example": "2024-01-15"
+            "description": "Fecha del documento referenciado (YYYY-MM-DD).",
+            "example": "2026-01-15"
           },
           "reference_reason": {
             "type": "string",
-            "description": "Razón de la referencia. Para notas de crédito totales: 'ANULA DOCUMENTO DE LA REFERENCIA'.",
-            "nullable": true,
-            "example": "ANULA DOCUMENTO DE LA REFERENCIA"
+            "maxLength": 90,
+            "description": "Razón de la referencia, hasta 90 caracteres (`RazonRef` del SII). Para notas de crédito que anulan el documento: 'ANULA DOCUMENTO DE LA REFERENCIA'.",
+            "example": "ANULA DOCUMENTO DE LA REFERENCIA",
+            "nullable": true
           }
         }
       },
@@ -1613,8 +1623,8 @@
           },
           "references": {
             "type": "array",
-            "maxItems": 3,
-            "description": "Referencias a documentos (ej. factura anulada por nota de crédito). Máximo 3 referencias.",
+            "maxItems": 40,
+            "description": "Referencias a documentos (ej. factura anulada por nota de crédito). Máximo 40 referencias con el facturador de mercado y 3 con el facturador gratuito del SII.",
             "items": {
               "$ref": "#/components/schemas/ScheduledDocumentReferenceItem"
             }
@@ -1741,8 +1751,8 @@
           },
           "references": {
             "type": "array",
-            "maxItems": 3,
-            "description": "Referencias a documentos (ej. factura anulada por nota de crédito). Máximo 3 referencias.",
+            "maxItems": 40,
+            "description": "Referencias a documentos (ej. factura anulada por nota de crédito). Máximo 40 referencias con el facturador de mercado y 3 con el facturador gratuito del SII.",
             "items": {
               "$ref": "#/components/schemas/ScheduledDocumentReferenceItem"
             }
@@ -1867,8 +1877,8 @@
           },
           "references": {
             "type": "array",
-            "maxItems": 3,
-            "description": "Referencias a documentos (ej. factura anulada por nota de crédito). Máximo 3 referencias. Si se envía, reemplaza todas las referencias existentes.",
+            "maxItems": 40,
+            "description": "Referencias a documentos (ej. factura anulada por nota de crédito). Máximo 40 referencias con el facturador de mercado y 3 con el facturador gratuito del SII. Si se envía, reemplaza todas las referencias existentes.",
             "items": {
               "$ref": "#/components/schemas/ScheduledDocumentReferenceItem"
             }

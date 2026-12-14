@@ -149,7 +149,7 @@ específicos listados se están desplegando.
 | `receiver_required` | validation_error | 422 | Este tipo de documento exige receptor. |
 | `receiver_data_incomplete` | validation_error | 422 | Faltan datos del receptor (dirección, giro, comuna). Ver `param`. |
 | `dte_field_required` | validation_error | 422 | Falta un campo obligatorio para ese tipo de DTE. Ver `param`. |
-| `detail_line_limit` | validation_error | 422 | El facturador gratuito del SII permite máximo 10 líneas por documento. |
+| `detail_line_limit` | validation_error | 422 | El documento supera las líneas de detalle o referencias que permite el facturador de la empresa: 10 líneas y 3 referencias en el facturador gratuito del SII, 60 líneas y 40 referencias en el facturador de mercado. Se rechaza antes de emitir y sin usar folio. |
 | `negative_amount` | validation_error | 422 | Montos negativos solo se permiten en boletas (39/41). |
 | `folio_duplicate` | conflict_error | 409 | Ya existe ese folio para el tipo de DTE en el período. |
 

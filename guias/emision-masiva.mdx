@@ -102,8 +102,10 @@ curl "https://api.tupana.ai/v2/documents/?master_entity_id=ment_4829301923847&js
 
 Tupana emite de dos maneras, y lo decide la configuración de cada empresa, no tu código:
 
-- **Facturador de mercado de Tupana**: emite directo al SII con los folios (CAF) y el certificado de la empresa. Sin los límites del portal del SII.
-- **Facturador gratuito del SII**: Tupana emite en el portal del SII con la clave de la empresa. Tiene límites propios del SII (referencias, líneas por documento, monto y volumen) y algunos campos no están disponibles.
+- **Facturador de mercado de Tupana**: emite directo al SII con los folios (CAF) y el certificado de la empresa. Sin los límites del portal del SII: hasta 60 líneas de detalle y 40 referencias por documento.
+- **Facturador gratuito del SII**: Tupana emite en el portal del SII con la clave de la empresa. Tiene límites propios del SII (hasta 10 líneas de detalle y 3 referencias por documento, además de topes de monto y volumen) y algunos campos no están disponibles.
+
+Un documento con más líneas o referencias que las que permite el facturador de la empresa se rechaza con **422** al recibir el batch, antes de emitir y sin usar folio.
 
 La comparación completa está en [Cómo elegir una API de facturación electrónica](/elegir-api-facturacion-electronica).
 
