@@ -55,7 +55,7 @@ curl -X POST https://api.tupana.ai/v2/documents/batch/ \
 
 | Header | Para qué |
 |---|---|
-| `Idempotency-Key` | Si la llamada se corta y la repites con la misma clave, recibes el lote original **sin volver a emitir al SII**. Máximo 256 caracteres; dura 24 horas. Usa una clave por lote, derivada de tus datos (no aleatoria en cada reintento). |
+| `Idempotency-Key` | Si la llamada se corta y la repites con la misma clave, recibes el lote original **sin volver a emitir al SII**. Máximo 256 caracteres; **no vence**. Usa una clave por lote, derivada de tus datos (no aleatoria en cada reintento). |
 | `X-Use-Defaults: true` | Completa fecha, actividad económica, dirección y forma de pago con la configuración de cada empresa. Recomendado siempre. |
 
 ## 3. Lee la respuesta
@@ -81,7 +81,9 @@ La API acepta el lote y lo procesa en segundo plano. La respuesta trae un `batch
 | Código | Qué significa | Qué hacer |
 |---|---|---|
 | `202` / `201` | Lote aceptado | Espera el webhook o consulta los documentos |
+| `200` | Esa `Idempotency-Key` ya se había usado: recibes el lote original con el estado actual de cada documento, sin volver a emitir | Nada: es el mismo lote. Si querías emitir documentos distintos, usa una clave nueva |
 | `400` | La empresa emisora no tiene una conexión activa | Conéctala con Tupana Connect |
+| `409` | Esa `Idempotency-Key` ya la usó otra cuenta | Envía una clave nueva, con un prefijo propio |
 | `413` | Más de 500 documentos | Divide el lote |
 | `422` | Error de validación, con la posición del documento y la ruta del campo | Corrige y reenvía con una **nueva** `Idempotency-Key` |
 

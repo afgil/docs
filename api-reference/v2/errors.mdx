@@ -406,6 +406,11 @@ Respuesta incluye el header `Retry-After: 5`.
 ## Idempotencia y errores
 
 Los endpoints de escritura (emisión, cobros) aceptan el header `Idempotency-Key`.
-Si reintentas **con la misma key y el mismo body**, la API devuelve la respuesta
-original **sin repetir la operación** (no se re-emite al SII). Si reutilizas la
-misma key con un **body distinto**, obtienes `idempotency_key_reused` (409).
+Si reintentas **con la misma key**, la API devuelve el resultado original **sin
+repetir la operación** (no se re-emite al SII). La key **no vence**.
+
+En la emisión en lote (`POST /v2/documents/batch/`) la repetición responde `200`
+con el lote original y **no compara el body**: si reenvías la misma key con
+documentos distintos, recibes el lote original y lo nuevo se ignora. Si la key la
+usó otra cuenta, responde `409`. El detalle está en
+[Emisión masiva de documentos](/api-reference/v2/documents/batch).
