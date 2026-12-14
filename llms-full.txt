@@ -781,7 +781,7 @@ curl -X POST https://api.tupana.ai/v2/documents/batch/ \
 
 | Header | Para qué |
 |---|---|
-| `Idempotency-Key` | Si la llamada se corta y la repites con la misma clave, recibes el lote original **sin volver a emitir al SII**. Máximo 256 caracteres; dura 24 horas. Usa una clave por lote, derivada de tus datos (no aleatoria en cada reintento). |
+| `Idempotency-Key` | Si la llamada se corta y la repites con la misma clave, recibes el lote original **sin volver a emitir al SII**. Máximo 256 caracteres; **no vence**. Usa una clave por lote, derivada de tus datos (no aleatoria en cada reintento). |
 | `X-Use-Defaults: true` | Completa fecha, actividad económica, dirección y forma de pago con la configuración de cada empresa. Recomendado siempre. |
 
 ### 3. Lee la respuesta
@@ -807,7 +807,9 @@ La API acepta el lote y lo procesa en segundo plano. La respuesta trae un `batch
 | Código | Qué significa | Qué hacer |
 |---|---|---|
 | `202` / `201` | Lote aceptado | Espera el webhook o consulta los documentos |
+| `200` | Esa `Idempotency-Key` ya se había usado: recibes el lote original con el estado actual de cada documento, sin volver a emitir | Nada: es el mismo lote. Si querías emitir documentos distintos, usa una clave nueva |
 | `400` | La empresa emisora no tiene una conexión activa | Conéctala con Tupana Connect |
+| `409` | Esa `Idempotency-Key` ya la usó otra cuenta | Envía una clave nueva, con un prefijo propio |
 | `413` | Más de 500 documentos | Divide el lote |
 | `422` | Error de validación, con la posición del documento y la ruta del campo | Corrige y reenvía con una **nueva** `Idempotency-Key` |
 
@@ -7191,8 +7193,21 @@ Crea hasta 500 documentos tributarios electrónicos en una sola llamada. La resp
 #### Idempotency-Key (Opcional)
 - **Tipo:** String
 - **Descripción:** Header opcional que previene la creación de lotes duplicados
-- **Restricciones:** Máximo 256 caracteres, expira después de 24 horas
+- **Restricciones:** Máximo 256 caracteres
 - **Ejemplo:** `"batch_2024_01_15_001"`
+
+**La clave no vence.** Queda asociada al lote para siempre: repetir la llamada con la misma clave, aunque sea meses después, devuelve el lote original y no vuelve a emitir al SII. Por lo mismo, cada clave sirve para un solo lote: derívala de tus datos (tu id de pedido o de cierre, con un prefijo propio) y usa una distinta para cada lote nuevo.
+
+**Qué responde la API cuando la clave ya se usó:**
+
+| Caso | Respuesta |
+|---|---|
+| La clave es de un lote tuyo | `200 OK` con el lote original: `batch_id`, `status`, `idempotency_key`, `created_at`, `updated_at` y `documents`, cada documento con su `index` y su estado actual. No se emite nada. |
+| La clave la usó otra cuenta | `409 Conflict` con `{"error": "Este Idempotency-Key ya fue usado. Envía uno nuevo."}` |
+
+La primera llamada responde `202` (o `201`) y la repetición `200`: no es un error, es la forma de saber que el lote ya existía. El `batch_id` es el mismo del lote original.
+
+> **Importante:** En la repetición **no se compara el cuerpo**. Si reenvías la misma clave con documentos distintos, recibes el lote original y los documentos nuevos se ignoran. Para emitir algo distinto usa siempre una clave nueva.
 
 #### X-Use-Defaults (Opcional)
 
@@ -9786,9 +9801,14 @@ Respuesta incluye el header `Retry-After: 5`.
 ### Idempotencia y errores
 
 Los endpoints de escritura (emisión, cobros) aceptan el header `Idempotency-Key`.
-Si reintentas **con la misma key y el mismo body**, la API devuelve la respuesta
-original **sin repetir la operación** (no se re-emite al SII). Si reutilizas la
-misma key con un **body distinto**, obtienes `idempotency_key_reused` (409).
+Si reintentas **con la misma key**, la API devuelve el resultado original **sin
+repetir la operación** (no se re-emite al SII). La key **no vence**.
+
+En la emisión en lote (`POST /v2/documents/batch/`) la repetición responde `200`
+con el lote original y **no compara el body**: si reenvías la misma key con
+documentos distintos, recibes el lote original y lo nuevo se ignora. Si la key la
+usó otra cuenta, responde `409`. El detalle está en
+[Emisión masiva de documentos](https://docs.tupana.ai/api-reference/v2/documents/batch).
 
 ---
 
@@ -17455,7 +17475,7 @@ URL completa: `POST https://api.tupana.ai/v2/documents/batch/`
 
 Parámetros:
 
-- `Idempotency-Key` (header, string): Previene lotes duplicados (≤ 256 caracteres, expira después de 24 h)
+- `Idempotency-Key` (header, string): Previene lotes duplicados (≤ 256 caracteres). No vence: repetir la llamada con la misma clave responde 200 con el lote original, sin volver a emitir al SII. Si la clave la usó otra cuenta, responde 409.
 - `X-Use-Defaults` (header, boolean; default: `false`): Si se establece como true, el sistema usará valores por defecto para campos no proporcionados: - Fecha actual para date_issued - Datos del emisor según configuración de la plataforma o primera actividad/dirección disponible - Datos del receptor según configuración del cliente o primera actividad/dirección disponible - Payment method = '2' (crédito) en el header del documento
 
 Cuerpo (`application/json`): `DocumentBatch`

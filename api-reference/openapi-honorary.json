@@ -222,7 +222,7 @@
           {
             "name": "Idempotency-Key",
             "in": "header",
-            "description": "Previene lotes duplicados (≤ 256 caracteres, expira después de 24 h)",
+            "description": "Previene lotes duplicados (≤ 256 caracteres). No vence: repetir la llamada con la misma clave responde 200 con el lote original, sin volver a emitir al SII. Si la clave la usó otra cuenta, responde 409.",
             "required": false,
             "schema": {
               "type": "string"

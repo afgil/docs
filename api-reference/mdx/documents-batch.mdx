@@ -10,7 +10,7 @@ Crea hasta 500 documentos tributarios electrónicos en una sola llamada. La resp
 ### Idempotency-Key (Opcional)
 - **Tipo:** String
 - **Descripción:** Header opcional que previene la creación de lotes duplicados
-- **Restricciones:** Máximo 256 caracteres, expira después de 24 horas
+- **Restricciones:** Máximo 256 caracteres. La clave no vence: repetirla devuelve el lote original (`200`) sin volver a emitir
 - **Ejemplo:** `"batch_2024_01_15_001"`
 
 ### X-Use-Defaults (Opcional)
