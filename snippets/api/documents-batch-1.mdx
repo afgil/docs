@@ -384,12 +384,13 @@ Incluye todos los campos de la Factura Electrónica, más:
 - **Tipo:** Array
 - **Descripción:** Referencias al documento que se anula o modifica
 - **Campos de cada elemento:**
-  - `dte_type_code` (String): Código del documento original (ej: "33", "34")
-  - `reference_folio` (Integer): Folio del documento original
-  - `reference_date` (String): Fecha del documento original (formato YYYY-MM-DD)
-  - `reference_reason` (String): Razón de la referencia
+  - `dte_type_code` (String): Tipo del documento referenciado. Un código del catálogo, como `"33"` o `"34"` (el documento original), `"801"` (orden de compra) o `"HES"` (hoja de entrada de servicio), o cualquier código de hasta 3 caracteres alfanuméricos
+  - `reference_folio` (String): Folio o número del documento referenciado, como texto y hasta 18 caracteres. Acepta letras y guiones, por ejemplo el número de una orden de compra de Mercado Público (`"OC12345"`). Si envías un número, se guarda como texto
+  - `reference_date` (String): Fecha del documento referenciado (formato YYYY-MM-DD)
+  - `reference_reason` (String): Razón de la referencia, hasta 90 caracteres
     - Para anulación total: `"ANULA DOCUMENTO DE LA REFERENCIA"`
     - Para corrección: Descripción del motivo de corrección
+- **Máximo por documento:** 40 referencias con el facturador de mercado y 3 con el facturador gratuito del SII. Sobre el tope, la API responde `422` al recibir el batch, antes de emitir y sin usar folio.
 
 **Casos de uso:**
 - Anulación total de un documento

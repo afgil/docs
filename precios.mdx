@@ -1,7 +1,7 @@
 ---
 title: 'Precios de la API de facturación electrónica'
 sidebarTitle: 'Precios'
-description: 'Precio de la API de Tupana en UF: facturación 0,5 UF al mes por empresa enrolada, boletas de honorarios $9.990 al mes por persona, lectura SII 0,2 UF, bancos 0,35 UF por banco y recaudación 2% + IVA. Sandbox gratis, sin mínimo. Los planes web son otro producto.'
+description: 'Precio de la API de Tupana en UF: facturación 0,5 UF al mes por empresa enrolada con 100 documentos y 1.000 boletas incluidos (adicional 0,004 UF por documento), lectura SII 0,2 UF, bancos 0,2 UF por banco con lectura diaria (0,35 UF cada 3 horas), recomendaciones de conciliación 0,1 UF por cada 1.000 movimientos, widget personalizado 0,5 UF y recaudación 2% + IVA. Sandbox gratis, sin mínimo. Los planes web son otro producto.'
 keywords: ['precio api facturación electrónica', 'precio api tupana', 'uf', 'sandbox gratis', 'precio por empresa', 'planes web tupana', 'api boletas de honorarios', 'plan boletas de honorarios']
 ---
 
@@ -13,30 +13,72 @@ Esta página tiene **dos productos distintos**: el precio de la API (developers)
 
 ## Precio de la API (developers)
 
-Para SaaS, ERP y plataformas que facturan por API para sus clientes. Pagas por empresa enrolada, sin precio mínimo y sin cobro por documento. Valores netos: se agrega IVA. Es solo API: no incluye la plataforma web.
+Para SaaS, ERP y plataformas que facturan por API para sus clientes. Pagas por empresa enrolada, sin costo fijo ni precio mínimo. Cada empresa trae un cupo de documentos al mes; lo que emita sobre ese cupo se cobra por documento en el cobro del mes siguiente. Valores netos: se agrega IVA. Es solo API: no incluye la plataforma web.
 
 | Producto | Precio | Qué incluye |
 |---|---|---|
-| **Facturación** | **0,5 UF** al mes por empresa que enroles | Hasta 100 documentos o 1.000 boletas de venta al mes por empresa. Facturas, boletas, notas de crédito y boletas de honorarios. XML, PDF y estados del SII. Con el facturador de mercado de Tupana (sin restricciones de monto, cantidad de productos ni referencias) o con el facturador gratuito del SII, al mismo precio. Solo por API: no incluye la plataforma web. |
+| **Facturación** | **0,5 UF** al mes por empresa que enroles | 100 documentos (facturas, guías de despacho, facturas de exportación, notas de crédito y de débito, y boletas de honorarios de terceros) y 1.000 boletas de venta al mes por cada empresa enrolada. Lo adicional cuesta **0,004 UF + IVA por documento** y **0,0004 UF + IVA por boleta de venta**, y se cobra en el cobro del mes siguiente (ver [Documentos sobre el cupo](#documentos-sobre-el-cupo)). XML, PDF y estados del SII. Con el facturador de mercado de Tupana o con el facturador gratuito del SII, al mismo precio. Solo por API: no incluye la plataforma web. |
 | **Boletas de honorarios** | **$9.990** al mes por persona, IVA incluido | Para personas naturales que emiten sus boletas de honorarios electrónicas (DTE 80) por API. Hasta 100 boletas de honorarios al mes, con la retención del año y el PDF oficial del SII. Ver [Emitir una boleta de honorarios](/api-reference/v2/honorary/emission). |
-| **Lectura SII** | **0,2 UF** al mes por empresa | Registro de compra y venta, boletas de honorarios emitidas y recibidas. Solo lectura; requiere la clave del SII de la empresa. |
-| **Lectura bancaria** | **0,35 UF** al mes por banco que enroles | Cuentas, saldos y movimientos sincronizados sin límite. Las tarjetas de crédito se conectan solo en los [bancos que las soportan](/api-reference/v2/banking/guides/card-movement-lifecycle#bancos-con-carga-diaria-de-tarjetas); en los de personas (Banco Santander, Banco de Chile, BICE y Banco Falabella) vienen incluidas. |
-| **Recomendaciones de conciliación** | **0,1 UF** + IVA al mes por cada 1.000 movimientos de la empresa | Adicional opcional de la API bancaria: para cada movimiento, qué factura, boleta o nota de crédito concilia, con un tipo y un puntaje. Se cobra por bloque iniciado, según la fecha de los movimientos del mes anterior; un mes sin movimientos no se cobra. Requiere el SII de la empresa conectado en Tupana. Ver [Recomendaciones de conciliación](/api-reference/v2/banking/guides/reconciliation-suggestions). |
+| **Lectura SII** | **0,2 UF** al mes por empresa | Registro de compras y ventas, y boletas de honorarios recibidas y de terceros emitidas por la empresa. También acuse de recibo, aceptación o reclamo de las facturas recibidas, confirmado en el SII. Requiere la clave del SII de la empresa. |
+| **Lectura bancaria** | **0,2 UF** al mes por banco enrolado, con lectura diaria | Cuentas, saldos y movimientos sin límite, sincronizados una vez al día. Con lectura cada 3 horas cuesta **0,35 UF** al mes por banco. Desde 11 conexiones bancarias el precio baja por tramos (ver [Descuento por volumen](#descuento-por-volumen)). Tarjeta de crédito opcional en Banco Santander (Office Banking) y Banco de Chile empresas, por 0,15 UF más al mes por banco; en las conexiones de personas viene incluida (ver [Tarjetas de crédito](/api-reference/v2/banking/guides/credit-cards)). |
+| **Recomendaciones de conciliación** | **0,1 UF** al mes por cada 1.000 movimientos (por bloque iniciado) | Adicional de la lectura bancaria: te decimos qué factura o boleta calza con cada movimiento. Se prende por banco conectado y revisa los movimientos de los últimos 60 días y los nuevos que lleguen. Se cobra según los movimientos del mes anterior; un mes sin movimientos no se cobra. Requiere el SII de la empresa conectado. Ver [Recomendaciones de conciliación](/api-reference/v2/banking/guides/reconciliation-suggestions). |
+| **Lectura XML y PDF** | **0,1 UF** al mes por cada 1.000 documentos (por bloque iniciado) | Los XML y PDF de las facturas emitidas y recibidas, traídos desde el facturador de la empresa (Nubox, Bsale, Defontana, Facto, OpenFactura o Acepta) con su clave. Opcional: se ofrece al final del SII en Tupana Connect si lo activas en Personalizar. |
+| **Widget personalizado** | **0,5 UF** al mes por cuenta | Tupana Connect con tu nombre, tu color y tu logo. Lo configuras en la consola, en Personalización, y se cobra desde que tienes al menos una conexión en producción. |
 | **Recaudación** | **2% + IVA** de lo recaudado | Link de pago integrado a Transbank y webhook cuando llega el dinero. Sin costo fijo. |
-| **Sandbox** | **Gratis** | APIs, MCP, Tupana Connect, facturas y webhooks de prueba. |
+| **Sandbox** | **Gratis**, sin plazo | La misma API de producción con folios `SANDBOX-{n}`: empresas, facturas, webhooks, Tupana Connect y MCP de prueba. Nada llega al SII y nada se cobra. |
 | **Bases de datos gratuitas** | **Gratis** | [Nómina de empresas del SII](/api-reference/v2/free-databases/introduction), con cualquier API key. No consume cupo. |
 
-¿Necesitas más de 100 documentos o 1.000 boletas al mes por empresa? Pide un plan a la medida en [developers.tupana.ai](https://developers.tupana.ai/pricing).
+### Documentos sobre el cupo
+
+Cada empresa enrolada en Facturación trae al mes **100 documentos** y **1.000 boletas de venta**. Cuentan todos los DTE que la empresa emite por Tupana en producción con folio:
+
+- **Documentos**: facturas afectas y exentas (33 y 34), liquidaciones-factura (43), facturas de compra (46), guías de despacho (52), notas de débito (56) y de crédito (61), facturas de exportación y sus notas (110, 111 y 112), y boletas de honorarios de terceros.
+- **Boletas de venta**: boletas afectas y exentas (39 y 41).
+
+Lo que pase del cupo cuesta **0,004 UF + IVA por documento** y **0,0004 UF + IVA por boleta de venta**. Se cobra a mes vencido: el cobro de cada mes incluye lo que cada empresa emitió sobre su cupo en el período anterior. No cuentan los documentos de sandbox, los borradores ni lo que la empresa emitió fuera de Tupana. Las boletas de honorarios de personas naturales (DTE 80) son otro plan y tampoco cuentan.
+
+Por ejemplo, una empresa que emite 250 documentos en el mes paga 0,5 UF de Facturación más 150 × 0,004 UF = 0,6 UF de adicional.
+
+¿Volumen muy alto, contrato anual o soporte dedicado? Está el plan **Enterprise**, a la medida: [developers.tupana.ai/pricing](https://developers.tupana.ai/pricing).
+
+### Descuento por volumen
+
+**Facturación.** Precio escalonado: cada tramo se suma. Las primeras 5 empresas enroladas pagan 0,5 UF cada una, con un máximo de 2 UF: la quinta va incluida.
+
+| Empresas enroladas | Precio |
+|---|---|
+| 1 a 5 | 0,5 UF cada una, máximo 2 UF (la quinta va incluida) |
+| 6 a 15 | +0,4 UF cada una |
+| 16 en adelante | +0,3 UF cada una |
+
+Ejemplos: 3 empresas = 1,5 UF; 5 empresas = 2 UF; 10 empresas = 4 UF; 15 empresas = 6 UF; 25 empresas = 9 UF. Cada empresa mantiene su cupo de 100 documentos y 1.000 boletas de venta al mes.
+
+**Lectura bancaria.** Precio escalonado: el precio de cada tramo se cobra solo por las conexiones bancarias que caen en ese tramo.
+
+| Conexiones | Diaria | Cada 3 horas |
+|---|---|---|
+| 1 a 10 | 0,2 UF | 0,35 UF |
+| 11 a 35 | 0,18 UF | 0,3 UF |
+| 36 a 100 | 0,15 UF | 0,25 UF |
+| 101 a 200 | 0,12 UF | 0,2 UF |
+| 201 o más | 0,1 UF | 0,18 UF |
+
+Ejemplos con lectura diaria: 10 conexiones = 2 UF; 50 conexiones = 8,75 UF (10 × 0,2 + 25 × 0,18 + 15 × 0,15). Con lectura cada 3 horas: 10 conexiones = 3,5 UF; 50 conexiones = 14,75 UF (10 × 0,35 + 25 × 0,3 + 15 × 0,25).
+
+Valores en UF al mes más IVA.
 
 ### Ejemplos de cálculo
+
+A precio de lista, sin el descuento por volumen.
 
 | Caso | Cálculo | Total al mes (neto) |
 |---|---|---|
 | 1 empresa facturando | 1 × 0,5 UF | 0,5 UF |
 | 10 empresas facturando | 10 × 0,5 UF | **5 UF** |
 | 10 empresas facturando y leyendo el SII | 10 × (0,5 + 0,2) UF | 7 UF |
-| 10 empresas facturando, con 1 banco cada una | 10 × 0,5 UF + 10 × 0,35 UF | 8,5 UF |
-| 1 empresa con 1 banco y recomendaciones de conciliación, 2.400 movimientos el mes anterior | 0,35 UF + 3 × 0,1 UF | 0,65 UF |
+| 10 empresas facturando, con 1 banco cada una (lectura diaria) | 10 × 0,5 UF + 10 × 0,2 UF | 7 UF |
+| 1 empresa facturando que emitió 250 documentos el mes anterior | 0,5 UF + 150 × 0,004 UF | 1,1 UF |
+| 1 empresa con 1 banco (lectura diaria) y recomendaciones de conciliación, 2.400 movimientos el mes anterior | 0,2 UF + 3 × 0,1 UF | 0,5 UF |
 | 100 empresas facturando | 100 × 0,5 UF | 50 UF |
 
 La recaudación se suma aparte: 2% + IVA de lo que cobras con el link de pago. Tabla completa en [developers.tupana.ai/pricing](https://developers.tupana.ai/pricing).
@@ -62,22 +104,25 @@ El detalle vigente de cada plan está en [tupana.ai](https://www.tupana.ai).
 Son productos distintos. Los planes web (Independent 0,3 UF, Starter 1,0 UF, Pro 2,2 UF y Enterprise desde 4,5 UF) son para facturar desde la plataforma www.tupana.ai, y desde Starter incluyen acceso a la API para las empresas de tu propia cuenta. Para integrar a tus clientes en tu software, la API de developers cuesta 0,5 UF al mes por empresa enrolada y no incluye la plataforma web.
 
 **¿Cuánto pago si tengo 10 empresas facturando por la API?**
-5 UF al mes más IVA: 10 empresas por 0,5 UF. Si además lees el SII de esas 10 empresas, se suman 2 UF y el total queda en 7 UF al mes.
+5 UF al mes más IVA a precio de lista: 10 empresas por 0,5 UF (con el [descuento por volumen](#descuento-por-volumen) quedan en 4 UF). Si además lees el SII de esas 10 empresas, se suman 2 UF.
+
+**¿Qué pasa si una empresa emite más de 100 documentos o más de 1.000 boletas al mes?**
+Se cobra lo adicional en el cobro del mes siguiente: 0,004 UF por documento y 0,0004 UF por boleta de venta, más IVA. Cuentan todos los DTE emitidos en producción, incluidas las guías de despacho y las notas de crédito y de débito. Para volúmenes muy altos, con contrato anual y soporte dedicado, está el plan Enterprise.
 
 **¿Cuánto cuesta emitir boletas de honorarios por la API?**
 El plan **Boletas de honorarios** cuesta $9.990 al mes por persona, IVA incluido, y permite hasta 100 boletas de honorarios al mes. Se emiten con el mismo endpoint de emisión de documentos, con el código 80.
 
 **¿Cuánto cuestan las tarjetas de crédito?**
-Las tarjetas se conectan solo en los [bancos que las soportan](/api-reference/v2/banking/guides/card-movement-lifecycle#bancos-con-carga-diaria-de-tarjetas): Banco Santander (personas, y empresas con Office Banking), Banco de Chile (personas y empresas), BICE y Banco Falabella (personas). En los demás bancos no se ofrecen en Tupana Connect. En las conexiones de personas (Banco Santander, Banco de Chile, BICE y Banco Falabella), las tarjetas vienen incluidas en la lectura bancaria. Si conectas solo las tarjetas, se cobra la lectura bancaria completa. Para los clientes de la plataforma Tupana, las tarjetas de empresas en Banco Santander (Office Banking) y Banco de Chile son un adicional de 0,15 UF + IVA al mes por banco por empresa, y si la empresa conecta solo las tarjetas paga solo ese adicional. Ver [Tarjetas de crédito](/api-reference/v2/banking/guides/credit-cards).
+Las tarjetas se conectan solo en los [bancos que las soportan](/api-reference/v2/banking/guides/card-movement-lifecycle#bancos-con-carga-diaria-de-tarjetas): Banco Santander (personas, y empresas con Office Banking), Banco de Chile (personas y empresas), BICE y Banco Falabella (personas). En los demás bancos no se ofrecen en Tupana Connect. En las conexiones de personas, las tarjetas vienen incluidas en la lectura bancaria; si conectas solo las tarjetas, se cobra la lectura bancaria completa. Las tarjetas de empresas en Banco Santander (Office Banking) y Banco de Chile son un adicional de 0,15 UF + IVA al mes por banco por empresa, y si la empresa conecta solo las tarjetas paga solo ese adicional. Ver [Tarjetas de crédito](/api-reference/v2/banking/guides/credit-cards).
 
 **¿Cuánto cuestan las recomendaciones de conciliación?**
-0,1 UF + IVA al mes por cada 1.000 movimientos de la empresa, por bloque iniciado y según la fecha de los movimientos del mes anterior: con 2.400 movimientos en octubre, pagas 0,3 UF en noviembre. Un mes sin movimientos no se cobra. Es un adicional opcional de la API bancaria, se activa por conexión y requiere el SII de la empresa conectado en Tupana. En sandbox es gratis. Ver [Recomendaciones de conciliación](/api-reference/v2/banking/guides/reconciliation-suggestions).
+0,1 UF + IVA al mes por cada 1.000 movimientos de la empresa, por bloque iniciado y según la fecha de los movimientos del mes anterior: con 2.400 movimientos en octubre, pagas 0,3 UF en noviembre. Un mes sin movimientos no se cobra. Es un adicional opcional de la lectura bancaria, se activa por banco conectado y requiere el SII de la empresa conectado en Tupana. En sandbox es gratis. Ver [Recomendaciones de conciliación](/api-reference/v2/banking/guides/reconciliation-suggestions).
 
 **¿Hay precio mínimo o costo fijo?**
 No. Pagas por las empresas enroladas en el mes. Si un mes no tienes ninguna, no pagas nada.
 
 **¿El precio cambia si emito con el facturador de mercado o con el gratuito del SII?**
-No. Es el mismo precio. La diferencia está en los límites: el facturador gratuito del SII tiene topes de referencias, líneas, monto y volumen que el facturador de mercado de Tupana no tiene. Ver [Cómo elegir una API de facturación](/elegir-api-facturacion-electronica).
+No. Es el mismo precio. Cambian los límites: el facturador gratuito del SII permite hasta 10 líneas de detalle y 3 referencias por documento, alrededor de $100 millones por factura y del orden de 600 a 700 facturas al mes; el facturador de mercado de Tupana permite hasta 60 líneas y 40 referencias por documento, el tope del formato DTE del SII. Ver [Cómo elegir una API de facturación](/elegir-api-facturacion-electronica).
 
 **¿Qué pasa con los documentos emitidos en sandbox?**
 No se cobran y no llegan al SII. Su folio tiene la forma `SANDBOX-{n}`.

@@ -177,9 +177,9 @@ Lista de productos/servicios del documento. Cada elemento contiene:
 
 **references (Array):**
 Referencias a otros documentos (solo para notas de crédito). Cada elemento contiene:
-- `dte_type_code` (String): Código del tipo de DTE de referencia
-- `reference_folio` (String): Folio del documento referenciado
-- `reference_date` (String): Fecha del documento referenciado
+- `dte_type_code` (String): Tipo del documento referenciado (código del catálogo, como `"33"`, `"801"` o `"HES"`, o un código propio de hasta 3 caracteres)
+- `reference_folio` (String): Folio o número del documento referenciado, siempre como texto (puede traer letras y guiones, como `"OC12345"`)
+- `reference_date` (String): Fecha del documento referenciado (YYYY-MM-DD)
 - `reference_reason` (String): Razón de la referencia
 
 **Archivos generados:**
@@ -538,7 +538,7 @@ La guía queda con `exempt_amount` 4.050.000, IVA 0 y total 4.050.000.
       "references": [
         {
           "dte_type_code": "33",
-          "reference_folio": 12345,
+          "reference_folio": "12345",
           "reference_date": "2024-01-15",
           "reference_reason": "Corrección de precio"
         }
