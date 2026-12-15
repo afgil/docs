@@ -245,6 +245,13 @@
             "type": "string",
             "description": "Código de sucursal SII"
           },
+          "seller_code": {
+            "type": "string",
+            "nullable": true,
+            "maxLength": 60,
+            "description": "Código del vendedor (opcional). Sale en el XML como CdgVendedor del emisor solo en documentos emitidos con el facturador de mercado de Tupana; sin valor o con null, el XML no lleva ese campo.",
+            "example": "V-12"
+          },
           "address": {
             "type": "string",
             "description": "Dirección"

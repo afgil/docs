@@ -143,6 +143,7 @@ Cuando un documento se emite exitosamente, Tupana envía un webhook con la sigui
 - `email` (String): Email
 - `activity_code` (Integer): Código de actividad económica
 - `sii_branch_code` (String): Código de sucursal SII
+- `seller_code` (String, opcional): Código del vendedor, máximo 60 caracteres. Sale en el XML como `CdgVendedor` del emisor solo en documentos emitidos con el facturador de mercado de Tupana; sin valor o con `null`, el XML no lleva ese campo.
 - `address` (String): Dirección
 - `district` (String): Comuna
 - `city` (String): Ciudad

@@ -5645,6 +5645,9 @@ Fuente: https://docs.tupana.ai/changelog · Sección: Guía de Usuario / Novedad
 
 Aquí registramos cada cambio de la API de Tupana que se nota desde tu integración: endpoints nuevos, campos, eventos de webhook, tipos de documento, límites y cambios de comportamiento. Las fechas son las de salida a producción. Suscríbete por RSS para enterarte de cada novedad.
 
+  - Nuevo campo opcional [`document_issuer.seller_code`](https://docs.tupana.ai/api-reference/v2/documents/batch) (texto, máximo 60 caracteres) en `POST /v1/documents/batch/` y `POST /v2/documents/batch/`: sale en el XML como `CdgVendedor` del emisor. Solo aplica a documentos emitidos con el facturador de mercado de Tupana; en los demás se acepta y no tiene efecto.
+  - **Cambio de comportamiento:** el XML de los documentos emitidos con el facturador de mercado ya no trae `CdgVendedor` con el valor fijo `tupana`. Sin `seller_code`, o con `null`, el XML no lleva ese campo.
+
   - [`GET /v2/connections/`](https://docs.tupana.ai/api-reference/v2/connections/list#por-qué-pide-acción-error_code) y el webhook `connection.requires_action` traen `error_code` en las conexiones de banco: `second_factor_required` (el banco pide un segundo factor), `invalid_credentials` (el banco rechazó la clave dos veces seguidas) o `credentials_blocked` (el banco dice que la clave está bloqueada). Con clave rechazada o bloqueada, Tupana deja de intentar para no empeorar el bloqueo.
   - Tupana Connect pide el **Multipass de BCI** cuando el banco lo exige al conectar: el usuario escribe el código de 6 dígitos en el widget.
   - Nuevo endpoint [`POST /v2/connections/{connection_id}/refreshes/`](https://docs.tupana.ai/api-reference/v2/connections/refresh): abre Tupana Connect con la clave guardada para aprobar el segundo factor (Santander Pass o Multipass de BCI), sin volver a escribir la clave.
@@ -7885,6 +7888,7 @@ Cuando un documento se emite exitosamente, Tupana envía un webhook con la sigui
 - `email` (String): Email
 - `activity_code` (Integer): Código de actividad económica
 - `sii_branch_code` (String): Código de sucursal SII
+- `seller_code` (String, opcional): Código del vendedor, máximo 60 caracteres. Sale en el XML como `CdgVendedor` del emisor solo en documentos emitidos con el facturador de mercado de Tupana; sin valor o con `null`, el XML no lleva ese campo.
 - `address` (String): Dirección
 - `district` (String): Comuna
 - `city` (String): Ciudad
@@ -20798,6 +20802,7 @@ Tipo: object
 - `business_activity` (string): Giro comercial
 - `activity_code` (integer): Código de actividad económica
 - `sii_branch_code` (string): Código de sucursal SII
+- `seller_code` (string, nullable; ej: `V-12`; máx. largo 60): Código del vendedor (opcional). Sale en el XML como CdgVendedor del emisor solo en documentos emitidos con el facturador de mercado de Tupana; sin valor o con null, el XML no lleva ese campo.
 - `address` (string): Dirección
 - `district` (string): Comuna
 - `city` (string): Ciudad

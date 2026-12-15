@@ -8,6 +8,11 @@ rss: true
 
 Aquí registramos cada cambio de la API de Tupana que se nota desde tu integración: endpoints nuevos, campos, eventos de webhook, tipos de documento, límites y cambios de comportamiento. Las fechas son las de salida a producción. Suscríbete por RSS para enterarte de cada novedad.
 
+<Update label="15 de diciembre de 2026" description="Código de vendedor en el XML">
+  - Nuevo campo opcional [`document_issuer.seller_code`](/api-reference/v2/documents/batch) (texto, máximo 60 caracteres) en `POST /v1/documents/batch/` y `POST /v2/documents/batch/`: sale en el XML como `CdgVendedor` del emisor. Solo aplica a documentos emitidos con el facturador de mercado de Tupana; en los demás se acepta y no tiene efecto.
+  - **Cambio de comportamiento:** el XML de los documentos emitidos con el facturador de mercado ya no trae `CdgVendedor` con el valor fijo `tupana`. Sin `seller_code`, o con `null`, el XML no lleva ese campo.
+</Update>
+
 <Update label="11 de diciembre de 2026" description="Conexiones de banco: error_code y Multipass de BCI">
   - [`GET /v2/connections/`](/api-reference/v2/connections/list#por-qué-pide-acción-error_code) y el webhook `connection.requires_action` traen `error_code` en las conexiones de banco: `second_factor_required` (el banco pide un segundo factor), `invalid_credentials` (el banco rechazó la clave dos veces seguidas) o `credentials_blocked` (el banco dice que la clave está bloqueada). Con clave rechazada o bloqueada, Tupana deja de intentar para no empeorar el bloqueo.
   - Tupana Connect pide el **Multipass de BCI** cuando el banco lo exige al conectar: el usuario escribe el código de 6 dígitos en el widget.
