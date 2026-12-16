@@ -365,6 +365,8 @@ Se acepta el código o el nombre **exacto** tal como aparece en la tabla. Recome
 
 `gross_weight_unit_code` (`Aduana/CodUnidPesoBruto`), la unidad en que va `gross_weight` (`Aduana/PesoBruto`).
 
+En la factura de exportación (`export_data`) la misma tabla sirve para las tres unidades: `gross_weight_unit_code`, `net_weight_unit_code` (`Aduana/CodUnidPesoNeto`) y `tare_weight_unit_code` (`Aduana/CodUnidMedTara`). Se acepta el código o el nombre (`"6"` o `"KN"`).
+
 <Info>
   Para peso bruto **en kilos**, el código es `6` (KN). La tabla no tiene un código aparte de "kilo bruto": la distinción entre peso bruto y neto la da el campo, no la unidad. Para toneladas brutas, usa `1` (TMB).
 </Info>

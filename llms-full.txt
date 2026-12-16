@@ -3975,6 +3975,8 @@ Se acepta el código o el nombre **exacto** tal como aparece en la tabla. Recome
 
 `gross_weight_unit_code` (`Aduana/CodUnidPesoBruto`), la unidad en que va `gross_weight` (`Aduana/PesoBruto`).
 
+En la factura de exportación (`export_data`) la misma tabla sirve para las tres unidades: `gross_weight_unit_code`, `net_weight_unit_code` (`Aduana/CodUnidPesoNeto`) y `tare_weight_unit_code` (`Aduana/CodUnidMedTara`). Se acepta el código o el nombre (`"6"` o `"KN"`).
+
 > **Info:** Para peso bruto **en kilos**, el código es `6` (KN). La tabla no tiene un código aparte de "kilo bruto": la distinción entre peso bruto y neto la da el campo, no la unidad. Para toneladas brutas, usa `1` (TMB).
 
 | Código | Nombre | Código | Nombre | Código | Nombre |
@@ -7548,7 +7550,7 @@ Igual a la Boleta Electrónica (DTE 39), pero el documento no incluye IVA en los
   - `total_packages` (Integer): Total de bultos
   - `gross_weight` / `net_weight` / `tare_weight` (String o Number): **Peso bruto, peso neto y tara** — `PesoBruto`, `PesoNeto` y `Tara` del bloque Aduana
     - Mayores que cero, con hasta 2 decimales. Cada uno va con su unidad: `gross_weight_unit_code`, `net_weight_unit_code`, `tare_weight_unit_code`.
-    - La unidad es la de la tabla de Aduana del SII, por código o nombre (`"6"` o `"KN"` = kilo neto). Un peso sin unidad, o una unidad fuera de la tabla, devuelve `400`.
+    - La unidad es la de la tabla de Aduana del SII, por código o nombre (`"6"` o `"KN"` = kilo neto); ver la tabla completa en [Unidades de peso](https://docs.tupana.ai/user-guide/transport-codes#unidades-de-peso). Un peso sin unidad, o una unidad fuera de la tabla, devuelve `400`.
   - `freight_amount` / `insurance_amount` (String o Number): **Flete y seguro** — `MntFlete` y `MntSeguro` del bloque Aduana
     - En la moneda de la operación, mayores o iguales a cero.
     - **Se suman al total del documento**: el DTE los lleva además como recargos globales (`FLETE`, `SEGURO`). No los envíes también como líneas de `details`, o quedarán cobrados dos veces.
@@ -8732,7 +8734,7 @@ Datos del bloque Aduana del DTE, todos opcionales. Solo están disponibles para 
 | `freight_amount` | `Aduana/MntFlete` | Flete, en la moneda de la operación |
 | `insurance_amount` | `Aduana/MntSeguro` | Seguro, en la moneda de la operación |
 
-- **Pesos**: mayores que cero, con hasta 2 decimales. La unidad es obligatoria junto al peso y se acepta por código o nombre de la tabla de Aduana del SII (`"6"` o `"KN"` = kilo neto).
+- **Pesos**: mayores que cero, con hasta 2 decimales. La unidad es obligatoria junto al peso y se acepta por código o nombre de la tabla de Aduana del SII (`"6"` o `"KN"` = kilo neto). Tabla completa: [Unidades de peso](https://docs.tupana.ai/user-guide/transport-codes#unidades-de-peso).
 - **Flete y seguro se suman al total del documento.** El DTE los lleva en el bloque Aduana y además como recargos globales (`FLETE`, `SEGURO`), que es como el SII los exige. No los envíes también como líneas de `details`, o quedarán cobrados dos veces.
 
 ```json
@@ -21275,11 +21277,11 @@ Tipo: object
 - `receiver_country_code` (string; ej: `515`): Código de país del SII donde está el receptor (Aduana/CodPaisRecep), cuando es distinto del destino, por ejemplo en una triangulación. Opcional: si no se envía, se usa destination_country_code. Misma tabla que destination_country_code.
 - `receiver_nationality_code` (string; ej: `515`): Código de país del SII de la nacionalidad del receptor (Receptor/Extranjero/Nacionalidad). Opcional: si no se envía, se usa receiver_country_code y, si tampoco viene, destination_country_code. Misma tabla que destination_country_code.
 - `gross_weight` (string; ej: `1250.50`): Peso bruto de la carga (Aduana/PesoBruto). Mayor que cero, hasta 2 decimales. Solo para empresas que emiten con el facturador de mercado.
-- `gross_weight_unit_code` (string; ej: `6`): Unidad del peso bruto (Aduana/CodUnidPesoBruto). Unidad de medida del SII (tabla de Aduana): código o nombre, por ejemplo "6" o "KN" (kilo neto). Obligatoria cuando se envía el peso.
+- `gross_weight_unit_code` (string; ej: `6`): Unidad del peso bruto (Aduana/CodUnidPesoBruto). Unidad de medida del SII (tabla de Aduana): código o nombre, por ejemplo "6" o "KN" (kilo neto). Obligatoria cuando se envía el peso. Ver /user-guide/transport-codes
 - `net_weight` (string; ej: `1200.00`): Peso neto de la carga (Aduana/PesoNeto). Mayor que cero, hasta 2 decimales. Solo para empresas que emiten con el facturador de mercado.
-- `net_weight_unit_code` (string; ej: `6`): Unidad del peso neto (Aduana/CodUnidPesoNeto). Unidad de medida del SII (tabla de Aduana): código o nombre, por ejemplo "6" o "KN" (kilo neto). Obligatoria cuando se envía el peso.
+- `net_weight_unit_code` (string; ej: `6`): Unidad del peso neto (Aduana/CodUnidPesoNeto). Unidad de medida del SII (tabla de Aduana): código o nombre, por ejemplo "6" o "KN" (kilo neto). Obligatoria cuando se envía el peso. Ver /user-guide/transport-codes
 - `tare_weight` (string; ej: `50.50`): Tara (Aduana/Tara). Mayor que cero, hasta 2 decimales. Solo para empresas que emiten con el facturador de mercado.
-- `tare_weight_unit_code` (string; ej: `6`): Unidad de la tara (Aduana/CodUnidMedTara). Unidad de medida del SII (tabla de Aduana): código o nombre, por ejemplo "6" o "KN" (kilo neto). Obligatoria cuando se envía el peso.
+- `tare_weight_unit_code` (string; ej: `6`): Unidad de la tara (Aduana/CodUnidMedTara). Unidad de medida del SII (tabla de Aduana): código o nombre, por ejemplo "6" o "KN" (kilo neto). Obligatoria cuando se envía el peso. Ver /user-guide/transport-codes
 - `freight_amount` (string; ej: `150.25`): Monto del flete en la moneda de la operación (Aduana/MntFlete). Se suma al total del documento como recargo global: no debe venir además como línea de detalle. Solo para empresas que emiten con el facturador de mercado.
 - `insurance_amount` (string; ej: `20.00`): Monto del seguro en la moneda de la operación (Aduana/MntSeguro). Se suma al total del documento como recargo global: no debe venir además como línea de detalle. Solo para empresas que emiten con el facturador de mercado.
 - `currency_code` (string; ej: `13`): Código de moneda del SII (tabla de Aduana). No es código ISO 4217. Ver /user-guide/export-currencies

@@ -367,7 +367,7 @@ Igual a la Boleta Electrónica (DTE 39), pero el documento no incluye IVA en los
   - `total_packages` (Integer): Total de bultos
   - `gross_weight` / `net_weight` / `tare_weight` (String o Number): **Peso bruto, peso neto y tara** — `PesoBruto`, `PesoNeto` y `Tara` del bloque Aduana
     - Mayores que cero, con hasta 2 decimales. Cada uno va con su unidad: `gross_weight_unit_code`, `net_weight_unit_code`, `tare_weight_unit_code`.
-    - La unidad es la de la tabla de Aduana del SII, por código o nombre (`"6"` o `"KN"` = kilo neto). Un peso sin unidad, o una unidad fuera de la tabla, devuelve `400`.
+    - La unidad es la de la tabla de Aduana del SII, por código o nombre (`"6"` o `"KN"` = kilo neto); ver la tabla completa en [Unidades de peso](/user-guide/transport-codes#unidades-de-peso). Un peso sin unidad, o una unidad fuera de la tabla, devuelve `400`.
   - `freight_amount` / `insurance_amount` (String o Number): **Flete y seguro** — `MntFlete` y `MntSeguro` del bloque Aduana
     - En la moneda de la operación, mayores o iguales a cero.
     - **Se suman al total del documento**: el DTE los lleva además como recargos globales (`FLETE`, `SEGURO`). No los envíes también como líneas de `details`, o quedarán cobrados dos veces.
