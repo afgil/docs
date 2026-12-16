@@ -7786,6 +7786,46 @@
             "description": "Código de país del SII de la nacionalidad del receptor (Receptor/Extranjero/Nacionalidad). Opcional: si no se envía, se usa receiver_country_code y, si tampoco viene, destination_country_code. Misma tabla que destination_country_code.",
             "example": "515"
           },
+          "gross_weight": {
+            "type": "string",
+            "description": "Peso bruto de la carga (Aduana/PesoBruto). Mayor que cero, hasta 2 decimales. Solo para empresas que emiten con el facturador de mercado.",
+            "example": "1250.50"
+          },
+          "gross_weight_unit_code": {
+            "type": "string",
+            "description": "Unidad del peso bruto (Aduana/CodUnidPesoBruto). Unidad de medida del SII (tabla de Aduana): código o nombre, por ejemplo \"6\" o \"KN\" (kilo neto). Obligatoria cuando se envía el peso.",
+            "example": "6"
+          },
+          "net_weight": {
+            "type": "string",
+            "description": "Peso neto de la carga (Aduana/PesoNeto). Mayor que cero, hasta 2 decimales. Solo para empresas que emiten con el facturador de mercado.",
+            "example": "1200.00"
+          },
+          "net_weight_unit_code": {
+            "type": "string",
+            "description": "Unidad del peso neto (Aduana/CodUnidPesoNeto). Unidad de medida del SII (tabla de Aduana): código o nombre, por ejemplo \"6\" o \"KN\" (kilo neto). Obligatoria cuando se envía el peso.",
+            "example": "6"
+          },
+          "tare_weight": {
+            "type": "string",
+            "description": "Tara (Aduana/Tara). Mayor que cero, hasta 2 decimales. Solo para empresas que emiten con el facturador de mercado.",
+            "example": "50.50"
+          },
+          "tare_weight_unit_code": {
+            "type": "string",
+            "description": "Unidad de la tara (Aduana/CodUnidMedTara). Unidad de medida del SII (tabla de Aduana): código o nombre, por ejemplo \"6\" o \"KN\" (kilo neto). Obligatoria cuando se envía el peso.",
+            "example": "6"
+          },
+          "freight_amount": {
+            "type": "string",
+            "description": "Monto del flete en la moneda de la operación (Aduana/MntFlete). Se suma al total del documento como recargo global: no debe venir además como línea de detalle. Solo para empresas que emiten con el facturador de mercado.",
+            "example": "150.25"
+          },
+          "insurance_amount": {
+            "type": "string",
+            "description": "Monto del seguro en la moneda de la operación (Aduana/MntSeguro). Se suma al total del documento como recargo global: no debe venir además como línea de detalle. Solo para empresas que emiten con el facturador de mercado.",
+            "example": "20.00"
+          },
           "currency_code": {
             "type": "string",
             "description": "Código de moneda del SII (tabla de Aduana). No es código ISO 4217. Ver /user-guide/export-currencies",
