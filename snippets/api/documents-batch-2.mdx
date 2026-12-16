@@ -1002,7 +1002,7 @@ Datos del bloque Aduana del DTE, todos opcionales. Solo están disponibles para 
 | `freight_amount` | `Aduana/MntFlete` | Flete, en la moneda de la operación |
 | `insurance_amount` | `Aduana/MntSeguro` | Seguro, en la moneda de la operación |
 
-- **Pesos**: mayores que cero, con hasta 2 decimales. La unidad es obligatoria junto al peso y se acepta por código o nombre de la tabla de Aduana del SII (`"6"` o `"KN"` = kilo neto).
+- **Pesos**: mayores que cero, con hasta 2 decimales. La unidad es obligatoria junto al peso y se acepta por código o nombre de la tabla de Aduana del SII (`"6"` o `"KN"` = kilo neto). Tabla completa: [Unidades de peso](/user-guide/transport-codes#unidades-de-peso).
 - **Flete y seguro se suman al total del documento.** El DTE los lleva en el bloque Aduana y además como recargos globales (`FLETE`, `SEGURO`), que es como el SII los exige. No los envíes también como líneas de `details`, o quedarán cobrados dos veces.
 
 ```json
