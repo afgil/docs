@@ -78,8 +78,11 @@ curl "https://api.tupana.ai/v2/connections/?company_id=ment_3672486436546233854"
 ## Tipos de conexión
 
 Una empresa puede tener una conexión tributaria (`type: "tax"`, `provider: "sii"`)
-y una o más conexiones de banco (`type: "bank"`, `provider` con el banco:
-`santander`, `estado`, `bci`…). `?type=tax` o `?type=bank` trae solo unas u
+y una o más conexiones de banco (`type: "bank"`). En una conexión de banco,
+`provider` es el código de la institución (`cl_banco_santander`,
+`cl_banco_estado`, `cl_banco_bci`…), el mismo `code` de
+[`GET /institutions/`](/api-reference/v2/institutions/list), e `institution`
+trae ese código con el nombre del banco. `?type=tax` o `?type=bank` trae solo unas u
 otras; `meta.total` cuenta las conexiones de ese tipo. Otro
 valor responde `400`.
 

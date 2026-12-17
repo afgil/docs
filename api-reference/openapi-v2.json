@@ -99,7 +99,7 @@
                         },
                         "is_enabled": {
                           "type": "boolean",
-                          "description": "true si la entidad tiene habilitado el scrape de resumen de libros (BOOK_SUMMARY). Si es false, `data` estará vacío aunque el período sea válido."
+                          "description": "true si la entidad tiene habilitado el scrape de resumen de libros (book_summary). Si es false, `data` estará vacío aunque el período sea válido."
                         }
                       }
                     },
@@ -4241,17 +4241,17 @@
                       "id": "syre_5b6c7d8e9f0a1",
                       "master_entity_id": "ment_4829301923847",
                       "requested_types": [
-                        "ISSUED_DOCS",
-                        "RECEIVED_DOCS"
+                        "issued_docs",
+                        "received_docs"
                       ],
                       "status": "completed",
                       "webhook_url": "",
                       "results": {
-                        "ISSUED_DOCS": {
+                        "issued_docs": {
                           "success": true,
                           "new_documents": 3
                         },
-                        "RECEIVED_DOCS": {
+                        "received_docs": {
                           "success": true,
                           "new_documents": 0
                         }
@@ -4329,7 +4329,7 @@
           }
         ],
         "summary": "Crear solicitud de sincronización a demanda",
-        "description": "Crea una solicitud de sincronización a demanda para una entidad. Es un **recurso asíncrono**: la API crea el objeto, responde 201 de inmediato con `status: \"pending\"` y el scrape corre en segundo plano — la llamada nunca bloquea esperando al SII. Luego puedes hacer polling con `GET /sync-requests/{id}` o registrar un `webhook_url` para que te avisemos al terminar.\n\nDisponible **solo para entidades en el plan de 24 horas**. Si la entidad ya está en un plan de 12 h o 3 h, responde 400: su cartera ya se sincroniza sola con mayor frecuencia y no necesita solicitudes a demanda.",
+        "description": "Crea una solicitud de sincronización a demanda para una entidad. Es un **recurso asíncrono**: la API crea el objeto, responde 201 de inmediato con `status: \"pending\"` y el scrape corre en segundo plano — la llamada nunca bloquea esperando al SII. Luego puedes hacer polling con `GET /sync-requests/{id}` o registrar un `webhook_url` para que te avisemos al terminar.\n\nDisponible **solo para entidades en el plan de 24 horas**. Si la entidad ya está en un plan de 12 h o 3 h, responde 400: su cartera ya se sincroniza sola con mayor frecuencia y no necesita solicitudes a demanda.\n\n`scrape_types` acepta los tipos en minúsculas (`purchase_book`) y, por compatibilidad, en mayúsculas (`PURCHASE_BOOK`). Las respuestas y el webhook `sync_request.completed` de un pedido hecho por la API v2 los devuelven siempre en minúsculas.",
         "requestBody": {
           "required": true,
           "content": {
@@ -4351,19 +4351,19 @@
                     "items": {
                       "type": "string",
                       "enum": [
-                        "ISSUED_DOCS",
-                        "RECEIVED_DOCS",
-                        "RECEIVED_HONORARY_BILLS",
-                        "THIRD_PARTY_HONORARY",
-                        "EMITTED_HONORARY_BILLS",
-                        "PURCHASE_BOOK",
-                        "SALE_BOOK",
-                        "BOOK_SUMMARY"
+                        "issued_docs",
+                        "received_docs",
+                        "received_honorary_bills",
+                        "third_party_honorary",
+                        "emitted_honorary_bills",
+                        "purchase_book",
+                        "sale_book",
+                        "book_summary"
                       ]
                     },
                     "example": [
-                      "ISSUED_DOCS",
-                      "RECEIVED_DOCS"
+                      "issued_docs",
+                      "received_docs"
                     ]
                   },
                   "webhook_url": {
@@ -4389,8 +4389,8 @@
                   "id": "syre_5b6c7d8e9f0a1",
                   "master_entity_id": "ment_4829301923847",
                   "requested_types": [
-                    "ISSUED_DOCS",
-                    "RECEIVED_DOCS"
+                    "issued_docs",
+                    "received_docs"
                   ],
                   "status": "pending",
                   "webhook_url": "https://miapp.cl/webhooks/tupana-sync",
@@ -4473,17 +4473,17 @@
                   "id": "syre_5b6c7d8e9f0a1",
                   "master_entity_id": "ment_4829301923847",
                   "requested_types": [
-                    "ISSUED_DOCS",
-                    "RECEIVED_DOCS"
+                    "issued_docs",
+                    "received_docs"
                   ],
                   "status": "completed",
                   "webhook_url": "https://miapp.cl/webhooks/tupana-sync",
                   "results": {
-                    "ISSUED_DOCS": {
+                    "issued_docs": {
                       "success": true,
                       "new_documents": 3
                     },
-                    "RECEIVED_DOCS": {
+                    "received_docs": {
                       "success": true,
                       "new_documents": 0
                     }
@@ -4541,7 +4541,7 @@
           }
         ],
         "summary": "Estado de sincronización de una entidad",
-        "description": "Devuelve la frecuencia de sincronización contratada para la entidad (`sync_frequency_hours`: 24, 12 o 3) y la última actualización por tipo de scrape. Cada fila de `types` indica cuándo fue la última carga exitosa (`last_success_at`) y el estado de la última ejecución (`last_status`). Solo aparecen los tipos que se han sincronizado al menos una vez para la entidad.",
+        "description": "Devuelve la frecuencia de sincronización contratada para la entidad (`sync_frequency_hours`: 24, 12 o 3), la última actualización por tipo de dato (`types`) y el estado de cada conexión de la empresa (`connections`).\n\nCada fila de `types` indica cuándo terminó la última sincronización (`last_success_at`) y el estado de la última ejecución (`last_status`). Solo aparecen los tipos que se han sincronizado al menos una vez para la entidad.\n\nCada fila de `connections` es una conexión de la empresa —la del SII y cada banco— con el mismo `status` y `error_code` que entrega `GET /connections/`, más `next_sync_at`: la hora para la que está programada su próxima lectura. Úsalo para mostrar \"próxima actualización a las…\" y para avisar a tu usuario cuando una clave dejó de servir (`status: requires_action`, `error_code: invalid_credentials`).\n\n`next_sync_at` es la hora programada, no una garantía: la lectura puede correr unos minutos después según la carga, y en los bancos cada pasada se mueve hasta ±30 minutos. Es `null` cuando nada lee la conexión de forma programada: está `inactive`, espera a que el usuario reconecte (`requires_action`), es una conexión con Santander Pass (se lee a pedido) o son cartolas subidas a mano.",
         "parameters": [
           {
             "name": "master_entity_id",
@@ -4563,9 +4563,9 @@
                   "type": "object",
                   "properties": {
                     "master_entity_id": {
-                      "type": "integer",
-                      "description": "ID entero de la entidad",
-                      "example": 48213
+                      "type": "string",
+                      "description": "Public ID de la entidad (`ment_...`).",
+                      "example": "ment_4829301923847"
                     },
                     "sync_frequency_hours": {
                       "type": "integer",
@@ -4579,31 +4579,79 @@
                     },
                     "types": {
                       "type": "array",
-                      "description": "Última actualización por tipo de scrape",
+                      "description": "Última actualización por tipo de dato",
                       "items": {
                         "$ref": "#/components/schemas/SyncStatusType"
+                      }
+                    },
+                    "connections": {
+                      "type": "array",
+                      "description": "Estado y próxima lectura de cada conexión de la empresa: la tributaria (SII) y cada banco.",
+                      "items": {
+                        "$ref": "#/components/schemas/SyncStatusConnection"
                       }
                     }
                   }
                 },
                 "example": {
                   "master_entity_id": "ment_4829301923847",
-                  "sync_frequency_hours": 24,
+                  "sync_frequency_hours": 12,
                   "types": [
                     {
-                      "scrape_type": "ISSUED_DOCS",
-                      "last_success_at": "2026-07-20T06:12:41Z",
-                      "last_status": "completed"
+                      "scrape_type": "purchase_book",
+                      "last_status": "completed",
+                      "last_success_at": "2026-12-17T12:42:10Z",
+                      "last_new_documents_at": "2026-12-17T00:41:55Z"
                     },
                     {
-                      "scrape_type": "RECEIVED_DOCS",
-                      "last_success_at": "2026-07-20T06:15:03Z",
-                      "last_status": "completed"
+                      "scrape_type": "sale_book",
+                      "last_status": "failed",
+                      "last_success_at": "2026-12-17T12:42:31Z",
+                      "last_new_documents_at": "2026-12-10T12:40:02Z"
+                    }
+                  ],
+                  "connections": [
+                    {
+                      "connection_id": "cred_2959001189629508554",
+                      "type": "tax",
+                      "provider": "sii",
+                      "institution": null,
+                      "status": "active",
+                      "error_code": null,
+                      "refresh_frequency": null,
+                      "last_read_at": null,
+                      "next_sync_at": "2026-12-18T00:42:00Z",
+                      "refresh_required": false
                     },
                     {
-                      "scrape_type": "PURCHASE_BOOK",
-                      "last_success_at": "2026-07-19T06:14:10Z",
-                      "last_status": "failed"
+                      "connection_id": "cred_5028174639201877421",
+                      "type": "bank",
+                      "provider": "cl_banco_santander",
+                      "institution": {
+                        "code": "cl_banco_santander",
+                        "name": "Banco Santander"
+                      },
+                      "status": "active",
+                      "error_code": null,
+                      "refresh_frequency": "3hours",
+                      "last_read_at": "2026-12-17T15:14:03Z",
+                      "next_sync_at": "2026-12-17T18:20:00Z",
+                      "refresh_required": false
+                    },
+                    {
+                      "connection_id": "cred_7731904426618350092",
+                      "type": "bank",
+                      "provider": "cl_banco_estado",
+                      "institution": {
+                        "code": "cl_banco_estado",
+                        "name": "Banco Estado"
+                      },
+                      "status": "requires_action",
+                      "error_code": "invalid_credentials",
+                      "refresh_frequency": "daily",
+                      "last_read_at": "2026-12-11T06:05:40Z",
+                      "next_sync_at": null,
+                      "refresh_required": false
                     }
                   ]
                 }
@@ -5264,8 +5312,24 @@
                           },
                           "provider": {
                             "type": "string",
+                            "nullable": true,
                             "example": "sii",
-                            "description": "`sii` en la conexión tributaria; el banco (`santander`, `estado`, `bci`…) en una conexión de banco."
+                            "description": "`sii` en la conexión tributaria; en una conexión de banco, el código de la institución (`cl_banco_santander`, `cl_banco_estado`, `cl_banco_bci`…), el mismo `code` de `GET /institutions/` y de `institution.code` en las cuentas. `sandbox_fake_bank` es el banco de pruebas."
+                          },
+                          "institution": {
+                            "type": "object",
+                            "nullable": true,
+                            "description": "El banco de una conexión de banco; `null` en la tributaria.",
+                            "properties": {
+                              "code": {
+                                "type": "string",
+                                "example": "cl_banco_santander"
+                              },
+                              "name": {
+                                "type": "string",
+                                "example": "Banco Santander"
+                              }
+                            }
                           },
                           "type": {
                             "type": "string",
@@ -5306,6 +5370,11 @@
                               "inactive"
                             ],
                             "description": "`requires_action`: la clave dejó de servir o el banco pidió reconectar; el usuario final reconecta con Tupana Connect. `degraded`: alguna cuenta del banco quedó detenida. `inactive`: desactivada con DELETE. `pending`: conector propio leyendo por primera vez."
+                          },
+                          "error_code": {
+                            "type": "string",
+                            "nullable": true,
+                            "description": "Por qué pide acción, cuando se sabe: `invalid_credentials` (el SII o el banco rechazó la clave), `credentials_blocked`, `second_factor_required`. `null` si no aplica."
                           },
                           "refresh_frequency": {
                             "type": "string",
@@ -5733,7 +5802,7 @@
                         },
                         "is_enabled": {
                           "type": "boolean",
-                          "description": "true si la entidad tiene habilitado el scrape del libro consultado (PURCHASE_BOOK para COMPRA, SALE_BOOK para VENTA). Si es false, `data` estará vacío aunque el período sea válido."
+                          "description": "true si la entidad tiene habilitado el scrape del libro consultado (purchase_book para COMPRA, sale_book para VENTA). Si es false, `data` estará vacío aunque el período sea válido."
                         }
                       }
                     },
@@ -5923,7 +5992,7 @@
                         },
                         "is_enabled": {
                           "type": "boolean",
-                          "description": "true si la empresa tiene habilitada la sincronización del resumen de libros (BOOK_SUMMARY), que también trae este desglose. Si es false, `data` estará vacío."
+                          "description": "true si la empresa tiene habilitada la sincronización del resumen de libros (book_summary), que también trae este desglose. Si es false, `data` estará vacío."
                         }
                       }
                     },
@@ -6137,7 +6206,7 @@
                     },
                     "provider": {
                       "type": "string",
-                      "example": "santander"
+                      "example": "cl_banco_santander"
                     },
                     "type": {
                       "type": "string",
@@ -13382,17 +13451,17 @@
           "scrape_type": {
             "type": "string",
             "enum": [
-              "ISSUED_DOCS",
-              "RECEIVED_DOCS",
-              "RECEIVED_HONORARY_BILLS",
-              "THIRD_PARTY_HONORARY",
-              "EMITTED_HONORARY_BILLS",
-              "PURCHASE_BOOK",
-              "SALE_BOOK",
-              "BOOK_SUMMARY"
+              "issued_docs",
+              "received_docs",
+              "received_honorary_bills",
+              "third_party_honorary",
+              "emitted_honorary_bills",
+              "purchase_book",
+              "sale_book",
+              "book_summary"
             ],
-            "description": "Tipo de scrape: ISSUED_DOCS (facturas emitidas), RECEIVED_DOCS (facturas recibidas), RECEIVED_HONORARY_BILLS (boletas de honorarios recibidas), THIRD_PARTY_HONORARY (boletas de honorarios de terceros), EMITTED_HONORARY_BILLS (boletas de honorarios emitidas), PURCHASE_BOOK (libro de compras), SALE_BOOK (libro de ventas), BOOK_SUMMARY (resumen de libro de compras/ventas).",
-            "example": "ISSUED_DOCS"
+            "description": "Tipo de scrape: issued_docs (facturas emitidas), received_docs (facturas recibidas), received_honorary_bills (boletas de honorarios recibidas), third_party_honorary (boletas de honorarios de terceros), emitted_honorary_bills (boletas de honorarios emitidas), purchase_book (libro de compras), sale_book (libro de ventas), book_summary (resumen de libro de compras/ventas). En la API v2 los tipos van en minúsculas, como el resto de sus valores.",
+            "example": "issued_docs"
           },
           "last_success_at": {
             "type": "string",
@@ -13433,19 +13502,19 @@
             "items": {
               "type": "string",
               "enum": [
-                "ISSUED_DOCS",
-                "RECEIVED_DOCS",
-                "RECEIVED_HONORARY_BILLS",
-                "THIRD_PARTY_HONORARY",
-                "EMITTED_HONORARY_BILLS",
-                "PURCHASE_BOOK",
-                "SALE_BOOK",
-                "BOOK_SUMMARY"
+                "issued_docs",
+                "received_docs",
+                "received_honorary_bills",
+                "third_party_honorary",
+                "emitted_honorary_bills",
+                "purchase_book",
+                "sale_book",
+                "book_summary"
               ]
             },
             "example": [
-              "ISSUED_DOCS",
-              "RECEIVED_DOCS"
+              "issued_docs",
+              "received_docs"
             ]
           },
           "status": {
@@ -13471,11 +13540,11 @@
               "type": "object"
             },
             "example": {
-              "ISSUED_DOCS": {
+              "issued_docs": {
                 "success": true,
                 "new_documents": 3
               },
-              "RECEIVED_DOCS": {
+              "received_docs": {
                 "success": true,
                 "new_documents": 0
               }
@@ -15726,6 +15795,98 @@
             "format": "uri",
             "nullable": true,
             "description": "URL del logo, o `null` si no hay."
+          }
+        }
+      },
+      "SyncStatusConnection": {
+        "type": "object",
+        "description": "Una conexión de la empresa: su estado y cuándo se lee de nuevo. Los campos compartidos con `GET /connections/` tienen los mismos valores.",
+        "properties": {
+          "connection_id": {
+            "type": "string",
+            "description": "ID de la conexión (`cred_...`), el mismo de `GET /connections/`.",
+            "example": "cred_2959001189629508554"
+          },
+          "type": {
+            "type": "string",
+            "enum": [
+              "tax",
+              "bank",
+              "invoicer"
+            ],
+            "description": "`tax`: la conexión con el SII. `bank`: un banco. `invoicer`: el login de un facturador (solo lectura).",
+            "example": "bank"
+          },
+          "provider": {
+            "type": "string",
+            "nullable": true,
+            "description": "`sii` en la conexión tributaria; en un banco, el código de la institución (`cl_banco_santander`), el mismo `code` de `GET /institutions/`.",
+            "example": "cl_banco_santander"
+          },
+          "institution": {
+            "type": "object",
+            "nullable": true,
+            "description": "El banco de la conexión, igual que en las cuentas bancarias. `null` si la conexión no es de un banco.",
+            "properties": {
+              "code": {
+                "type": "string",
+                "example": "cl_banco_santander"
+              },
+              "name": {
+                "type": "string",
+                "example": "Banco Santander"
+              }
+            }
+          },
+          "status": {
+            "type": "string",
+            "enum": [
+              "active",
+              "pending",
+              "requires_action",
+              "degraded",
+              "inactive"
+            ],
+            "description": "`active`: se está leyendo. `requires_action`: la clave dejó de servir o el banco pidió reconectar; el usuario final reconecta con Tupana Connect. `degraded`: alguna cuenta del banco quedó detenida. `inactive`: desactivada con DELETE. `pending`: leyendo por primera vez.",
+            "example": "active"
+          },
+          "error_code": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "invalid_credentials",
+              "credentials_blocked",
+              "second_factor_required",
+              null
+            ],
+            "description": "Por qué pide acción, cuando se sabe. `invalid_credentials`: el SII o el banco rechazó la clave. `credentials_blocked`: el banco bloqueó la clave. `second_factor_required`: el banco pide su segundo factor. `null` si no aplica.",
+            "example": null
+          },
+          "refresh_frequency": {
+            "type": "string",
+            "nullable": true,
+            "enum": [
+              "3hours",
+              "daily",
+              null
+            ],
+            "description": "Solo bancos: cada cuánto se lee (`3hours` o `daily`). `null` en las demás; la frecuencia del SII es `sync_frequency_hours`."
+          },
+          "last_read_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Solo bancos: última lectura de sus cuentas. La última sincronización del SII va por tipo en `types`."
+          },
+          "next_sync_at": {
+            "type": "string",
+            "format": "date-time",
+            "nullable": true,
+            "description": "Hora para la que está programada la próxima lectura de la conexión. `null` si nada la lee de forma programada (ver la descripción del endpoint)."
+          },
+          "refresh_required": {
+            "type": "boolean",
+            "description": "Solo Santander Pass: pasaron 24 h sin lectura y hay que pedirla con `POST /connections/{connection_id}/refreshes/`."
           }
         }
       }

@@ -38,15 +38,15 @@ Trae la frecuencia de la empresa y la última sincronización por tipo de dato. 
 
 | Tipo | Qué trae |
 |---|---|
-| `ISSUED_DOCS` | Documentos emitidos |
-| `RECEIVED_DOCS` | Documentos recibidos |
-| `PURCHASE_BOOK` | Libro de compras del RCV |
-| `SALE_BOOK` | Libro de ventas del RCV |
-| `BOOK_SUMMARY` | Resumen del RCV por tipo de documento (se habilita por empresa) |
-| `EMITTED_HONORARY_BILLS` | Boletas de honorarios emitidas |
-| `RECEIVED_HONORARY_BILLS` | Boletas de honorarios recibidas |
-| `THIRD_PARTY_HONORARY` | Boletas de prestación de servicios de terceros |
-| `CESSIONS_EMITTED`, `CESSIONS_RECEIVED` | Cesiones de facturas (se habilitan por empresa) |
+| `issued_docs` | Documentos emitidos |
+| `received_docs` | Documentos recibidos |
+| `purchase_book` | Libro de compras del RCV |
+| `sale_book` | Libro de ventas del RCV |
+| `book_summary` | Resumen del RCV por tipo de documento (se habilita por empresa) |
+| `emitted_honorary_bills` | Boletas de honorarios emitidas |
+| `received_honorary_bills` | Boletas de honorarios recibidas |
+| `third_party_honorary` | Boletas de prestación de servicios de terceros |
+| `cessions_emitted`, `cessions_received` | Cesiones de facturas (se habilitan por empresa) |
 
 ## 3. Lee el Registro de Compras y Ventas
 
@@ -111,7 +111,7 @@ curl -X POST https://api.tupana.ai/v2/sync-requests/ \
   -H "Content-Type: application/json" \
   -d '{
     "master_entity_id": "ment_4829301923847",
-    "scrape_types": ["RECEIVED_DOCS", "PURCHASE_BOOK"],
+    "scrape_types": ["received_docs", "purchase_book"],
     "webhook_url": "https://mi-sistema.com/webhooks/tupana-sync"
   }'
 ```

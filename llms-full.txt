@@ -1165,15 +1165,15 @@ Trae la frecuencia de la empresa y la última sincronización por tipo de dato. 
 
 | Tipo | Qué trae |
 |---|---|
-| `ISSUED_DOCS` | Documentos emitidos |
-| `RECEIVED_DOCS` | Documentos recibidos |
-| `PURCHASE_BOOK` | Libro de compras del RCV |
-| `SALE_BOOK` | Libro de ventas del RCV |
-| `BOOK_SUMMARY` | Resumen del RCV por tipo de documento (se habilita por empresa) |
-| `EMITTED_HONORARY_BILLS` | Boletas de honorarios emitidas |
-| `RECEIVED_HONORARY_BILLS` | Boletas de honorarios recibidas |
-| `THIRD_PARTY_HONORARY` | Boletas de prestación de servicios de terceros |
-| `CESSIONS_EMITTED`, `CESSIONS_RECEIVED` | Cesiones de facturas (se habilitan por empresa) |
+| `issued_docs` | Documentos emitidos |
+| `received_docs` | Documentos recibidos |
+| `purchase_book` | Libro de compras del RCV |
+| `sale_book` | Libro de ventas del RCV |
+| `book_summary` | Resumen del RCV por tipo de documento (se habilita por empresa) |
+| `emitted_honorary_bills` | Boletas de honorarios emitidas |
+| `received_honorary_bills` | Boletas de honorarios recibidas |
+| `third_party_honorary` | Boletas de prestación de servicios de terceros |
+| `cessions_emitted`, `cessions_received` | Cesiones de facturas (se habilitan por empresa) |
 
 ### 3. Lee el Registro de Compras y Ventas
 
@@ -1235,7 +1235,7 @@ curl -X POST https://api.tupana.ai/v2/sync-requests/ \
   -H "Content-Type: application/json" \
   -d '{
     "master_entity_id": "ment_4829301923847",
-    "scrape_types": ["RECEIVED_DOCS", "PURCHASE_BOOK"],
+    "scrape_types": ["received_docs", "purchase_book"],
     "webhook_url": "https://mi-sistema.com/webhooks/tupana-sync"
   }'
 ```
@@ -1309,7 +1309,7 @@ curl "https://api.tupana.ai/v2/sync-status/?master_entity_id=ment_4829301923847"
   -H "Authorization: Api-Key $TUPANA_API_KEY"
 ```
 
-Cuando `PURCHASE_BOOK` y `SALE_BOOK` tienen una última sincronización, el libro está listo. Las boletas son `RECEIVED_HONORARY_BILLS` (recibidas), `EMITTED_HONORARY_BILLS` (emitidas por una persona) y `THIRD_PARTY_HONORARY` (de terceros). Si no quieres esperar el ciclo, pide una con `POST /v2/sync-requests/` (ver [Leer datos del SII](https://docs.tupana.ai/guias/lectura-sii#5-frecuencia-y-sincronizacion-a-demanda)).
+Cuando `purchase_book` y `sale_book` tienen una última sincronización, el libro está listo. Las boletas son `received_honorary_bills` (recibidas), `emitted_honorary_bills` (emitidas por una persona) y `third_party_honorary` (de terceros). Si no quieres esperar el ciclo, pide una con `POST /v2/sync-requests/` (ver [Leer datos del SII](https://docs.tupana.ai/guias/lectura-sii#5-frecuencia-y-sincronizacion-a-demanda)).
 
 Cada empresa se sincroniza sola cada 24 horas; hay planes de 12 y de 3 horas. Usa `sync-status` para mostrar "actualizado hace X horas" en vez de suponer la frecuencia.
 
@@ -5647,6 +5647,12 @@ Fuente: https://docs.tupana.ai/changelog · Sección: Guía de Usuario / Novedad
 
 Aquí registramos cada cambio de la API de Tupana que se nota desde tu integración: endpoints nuevos, campos, eventos de webhook, tipos de documento, límites y cambios de comportamiento. Las fechas son las de salida a producción. Suscríbete por RSS para enterarte de cada novedad.
 
+  - [`GET /v2/sync-status/`](https://docs.tupana.ai/api-reference/v2/sync/status) trae `connections`: cada conexión de la empresa (la del SII y cada banco) con su `status`, su `error_code` y `next_sync_at`, la hora para la que está programada su próxima lectura. Sirve para mostrar "próxima actualización a las…" y para avisar cuando una clave dejó de servir.
+  - La conexión tributaria ahora trae `error_code: "invalid_credentials"` cuando el SII rechazó la clave, en `sync-status` y en [`GET /v2/connections/`](https://docs.tupana.ai/api-reference/v2/connections/list).
+  - Las conexiones de banco traen `institution` (`{code, name}`), igual que las cuentas bancarias.
+  - **Cambio de comportamiento:** el `provider` de una conexión de banco es ahora el código de la institución (`cl_banco_santander`), el mismo `code` de `GET /v2/institutions/` y el que ya entregaba Tupana Connect. Antes `GET /v2/connections/`, la reautorización y los webhooks `connection.*` lo entregaban recortado (`santander`). El banco de pruebas pasa de `sandbox` a `sandbox_fake_bank`. Si comparas `provider` contra el nombre corto, cambia la comparación.
+  - **Cambio de comportamiento:** en la API v2 los tipos de sincronización van en minúsculas (`purchase_book`, `sale_book`…), como el resto de los valores de la API: `scrape_type` en `sync-status`, `requested_types`, `skipped_types` y las llaves de `results` en [`sync-requests`](https://docs.tupana.ai/api-reference/v2/sync/request-create), y el webhook `sync_request.completed` de un pedido hecho por v2. `scrape_types` sigue aceptando mayúsculas al pedir. La API v1 no cambia.
+
   - Nuevo campo opcional [`document_issuer.seller_code`](https://docs.tupana.ai/api-reference/v2/documents/batch) (texto, máximo 60 caracteres) en `POST /v1/documents/batch/` y `POST /v2/documents/batch/`: sale en el XML como `CdgVendedor` del emisor. Solo aplica a documentos emitidos con el facturador de mercado de Tupana; en los demás se acepta y no tiene efecto.
   - **Cambio de comportamiento:** el XML de los documentos emitidos con el facturador de mercado ya no trae `CdgVendedor` con el valor fijo `tupana`. Sin `seller_code`, o con `null`, el XML no lleva ese campo.
 
@@ -6824,8 +6830,11 @@ curl "https://api.tupana.ai/v2/connections/?company_id=ment_3672486436546233854"
 ### Tipos de conexión
 
 Una empresa puede tener una conexión tributaria (`type: "tax"`, `provider: "sii"`)
-y una o más conexiones de banco (`type: "bank"`, `provider` con el banco:
-`santander`, `estado`, `bci`…). `?type=tax` o `?type=bank` trae solo unas u
+y una o más conexiones de banco (`type: "bank"`). En una conexión de banco,
+`provider` es el código de la institución (`cl_banco_santander`,
+`cl_banco_estado`, `cl_banco_bci`…), el mismo `code` de
+[`GET /institutions/`](https://docs.tupana.ai/api-reference/v2/institutions/list), e `institution`
+trae ese código con el nombre del banco. `?type=tax` o `?type=bank` trae solo unas u
 otras; `meta.total` cuenta las conexiones de ese tipo. Otro
 valor responde `400`.
 
@@ -6914,7 +6923,7 @@ curl -X POST https://api.tupana.ai/v2/connections/cred_5028174639201/reauthoriza
 {
   "connection_id": "cred_5028174639201",
   "company_id": "ment_3672486436546233854",
-  "provider": "santander",
+  "provider": "cl_banco_santander",
   "type": "bank",
   "status": "requires_action",
   "connect_session_id": "cses_8831027465012",
@@ -12504,7 +12513,7 @@ conectadas; no hay permiso que activar. Cada key ve solo sus propias empresas.
 
 La conexión de banco es la misma `connection_id` que devuelve Tupana Connect y que
 lista [`GET /connections/`](https://docs.tupana.ai/api-reference/v2/connections/list) con `type: "bank"`.
-Su `provider` es el banco (`santander`, `estado`, `bci`…) y su `source` dice por
+Su `provider` es el código del banco (`cl_banco_santander`, `cl_banco_estado`, `cl_banco_bci`…, el `code` de `GET /institutions/`) y su `source` dice por
 dónde lee Tupana: el conector de Tupana Connect o `manual_upload` (cartolas
 subidas a mano). Para ti es informativo: los datos se leen igual.
 
@@ -16263,7 +16272,7 @@ Endpoint: `GET /tax-folders/{id}/pdf/` (detalle completo en la Parte 2).
 
 Fuente: https://docs.tupana.ai/api-reference/v2/sync/status · Sección: API SII / Sincronización
 
-> Cuándo se sincronizaron por última vez los datos del SII de una empresa en Tupana.
+> Cuándo se sincronizaron por última vez los datos de una empresa, cuándo es la próxima lectura y en qué estado está cada conexión (SII y bancos).
 
 Endpoint: `GET /sync-status/` (detalle completo en la Parte 2).
 
@@ -18561,17 +18570,17 @@ Esquema: object
       "id": "syre_5b6c7d8e9f0a1",
       "master_entity_id": "ment_4829301923847",
       "requested_types": [
-        "ISSUED_DOCS",
-        "RECEIVED_DOCS"
+        "issued_docs",
+        "received_docs"
       ],
       "status": "completed",
       "webhook_url": "",
       "results": {
-        "ISSUED_DOCS": {
+        "issued_docs": {
           "success": true,
           "new_documents": 3
         },
-        "RECEIVED_DOCS": {
+        "received_docs": {
           "success": true,
           "new_documents": 0
         }
@@ -18619,6 +18628,8 @@ Crea una solicitud de sincronización a demanda para una entidad. Es un **recurs
 
 Disponible **solo para entidades en el plan de 24 horas**. Si la entidad ya está en un plan de 12 h o 3 h, responde 400: su cartera ya se sincroniza sola con mayor frecuencia y no necesita solicitudes a demanda.
 
+`scrape_types` acepta los tipos en minúsculas (`purchase_book`) y, por compatibilidad, en mayúsculas (`PURCHASE_BOOK`). Las respuestas y el webhook `sync_request.completed` de un pedido hecho por la API v2 los devuelven siempre en minúsculas.
+
 URL completa: `POST https://api.tupana.ai/v2/sync-requests/`
 
 Cuerpo (`application/json`): object
@@ -18636,8 +18647,8 @@ Esquema: `SyncRequest`
   "id": "syre_5b6c7d8e9f0a1",
   "master_entity_id": "ment_4829301923847",
   "requested_types": [
-    "ISSUED_DOCS",
-    "RECEIVED_DOCS"
+    "issued_docs",
+    "received_docs"
   ],
   "status": "pending",
   "webhook_url": "https://miapp.cl/webhooks/tupana-sync",
@@ -18676,17 +18687,17 @@ Esquema: `SyncRequest`
   "id": "syre_5b6c7d8e9f0a1",
   "master_entity_id": "ment_4829301923847",
   "requested_types": [
-    "ISSUED_DOCS",
-    "RECEIVED_DOCS"
+    "issued_docs",
+    "received_docs"
   ],
   "status": "completed",
   "webhook_url": "https://miapp.cl/webhooks/tupana-sync",
   "results": {
-    "ISSUED_DOCS": {
+    "issued_docs": {
       "success": true,
       "new_documents": 3
     },
-    "RECEIVED_DOCS": {
+    "received_docs": {
       "success": true,
       "new_documents": 0
     }
@@ -18708,7 +18719,13 @@ Esquema: object
 
 **Estado de sincronización de una entidad**
 
-Devuelve la frecuencia de sincronización contratada para la entidad (`sync_frequency_hours`: 24, 12 o 3) y la última actualización por tipo de scrape. Cada fila de `types` indica cuándo fue la última carga exitosa (`last_success_at`) y el estado de la última ejecución (`last_status`). Solo aparecen los tipos que se han sincronizado al menos una vez para la entidad.
+Devuelve la frecuencia de sincronización contratada para la entidad (`sync_frequency_hours`: 24, 12 o 3), la última actualización por tipo de dato (`types`) y el estado de cada conexión de la empresa (`connections`).
+
+Cada fila de `types` indica cuándo terminó la última sincronización (`last_success_at`) y el estado de la última ejecución (`last_status`). Solo aparecen los tipos que se han sincronizado al menos una vez para la entidad.
+
+Cada fila de `connections` es una conexión de la empresa —la del SII y cada banco— con el mismo `status` y `error_code` que entrega `GET /connections/`, más `next_sync_at`: la hora para la que está programada su próxima lectura. Úsalo para mostrar "próxima actualización a las…" y para avisar a tu usuario cuando una clave dejó de servir (`status: requires_action`, `error_code: invalid_credentials`).
+
+`next_sync_at` es la hora programada, no una garantía: la lectura puede correr unos minutos después según la carga, y en los bancos cada pasada se mueve hasta ±30 minutos. Es `null` cuando nada lee la conexión de forma programada: está `inactive`, espera a que el usuario reconecte (`requires_action`), es una conexión con Santander Pass (se lee a pedido) o son cartolas subidas a mano.
 
 URL completa: `GET https://api.tupana.ai/v2/sync-status/`
 
@@ -18723,22 +18740,63 @@ Esquema: object
 ```json
 {
   "master_entity_id": "ment_4829301923847",
-  "sync_frequency_hours": 24,
+  "sync_frequency_hours": 12,
   "types": [
     {
-      "scrape_type": "ISSUED_DOCS",
-      "last_success_at": "2026-07-20T06:12:41Z",
-      "last_status": "completed"
+      "scrape_type": "purchase_book",
+      "last_status": "completed",
+      "last_success_at": "2026-12-17T12:42:10Z",
+      "last_new_documents_at": "2026-12-17T00:41:55Z"
     },
     {
-      "scrape_type": "RECEIVED_DOCS",
-      "last_success_at": "2026-07-20T06:15:03Z",
-      "last_status": "completed"
+      "scrape_type": "sale_book",
+      "last_status": "failed",
+      "last_success_at": "2026-12-17T12:42:31Z",
+      "last_new_documents_at": "2026-12-10T12:40:02Z"
+    }
+  ],
+  "connections": [
+    {
+      "connection_id": "cred_2959001189629508554",
+      "type": "tax",
+      "provider": "sii",
+      "institution": null,
+      "status": "active",
+      "error_code": null,
+      "refresh_frequency": null,
+      "last_read_at": null,
+      "next_sync_at": "2026-12-18T00:42:00Z",
+      "refresh_required": false
     },
     {
-      "scrape_type": "PURCHASE_BOOK",
-      "last_success_at": "2026-07-19T06:14:10Z",
-      "last_status": "failed"
+      "connection_id": "cred_5028174639201877421",
+      "type": "bank",
+      "provider": "cl_banco_santander",
+      "institution": {
+        "code": "cl_banco_santander",
+        "name": "Banco Santander"
+      },
+      "status": "active",
+      "error_code": null,
+      "refresh_frequency": "3hours",
+      "last_read_at": "2026-12-17T15:14:03Z",
+      "next_sync_at": "2026-12-17T18:20:00Z",
+      "refresh_required": false
+    },
+    {
+      "connection_id": "cred_7731904426618350092",
+      "type": "bank",
+      "provider": "cl_banco_estado",
+      "institution": {
+        "code": "cl_banco_estado",
+        "name": "Banco Estado"
+      },
+      "status": "requires_action",
+      "error_code": "invalid_credentials",
+      "refresh_frequency": "daily",
+      "last_read_at": "2026-12-11T06:05:40Z",
+      "next_sync_at": null,
+      "refresh_required": false
     }
   ]
 }
@@ -21319,7 +21377,7 @@ Tipo: object
 
 Tipo: object
 
-- `scrape_type` (string; valores: `ISSUED_DOCS`, `RECEIVED_DOCS`, `RECEIVED_HONORARY_BILLS`, `THIRD_PARTY_HONORARY`, `EMITTED_HONORARY_BILLS`, `PURCHASE_BOOK`, `SALE_BOOK`, `BOOK_SUMMARY`; ej: `ISSUED_DOCS`): Tipo de scrape: ISSUED_DOCS (facturas emitidas), RECEIVED_DOCS (facturas recibidas), RECEIVED_HONORARY_BILLS (boletas de honorarios recibidas), THIRD_PARTY_HONORARY (boletas de honorarios de terceros), EMITTED_HONORARY_BILLS (boletas de honorarios emitidas), PURCHASE_BOOK (libro de compras), SALE_BOOK (libro de ventas), BOOK_SUMMARY (resumen de libro de compras/ventas).
+- `scrape_type` (string; valores: `issued_docs`, `received_docs`, `received_honorary_bills`, `third_party_honorary`, `emitted_honorary_bills`, `purchase_book`, `sale_book`, `book_summary`; ej: `issued_docs`): Tipo de scrape: issued_docs (facturas emitidas), received_docs (facturas recibidas), received_honorary_bills (boletas de honorarios recibidas), third_party_honorary (boletas de honorarios de terceros), emitted_honorary_bills (boletas de honorarios emitidas), purchase_book (libro de compras), sale_book (libro de ventas), book_summary (resumen de libro de compras/ventas). En la API v2 los tipos van en minúsculas, como el resto de sus valores.
 - `last_success_at` (string (date-time), nullable; ej: `2026-07-20T06:12:41Z`): Fecha/hora de la última sincronización exitosa de este tipo. null si nunca ha cargado con éxito.
 - `last_status` (string; valores: `in_progress`, `completed`, `failed`; ej: `completed`): Estado de la última ejecución de este tipo de scrape
 
@@ -21873,6 +21931,25 @@ Tipo: object
 - `brand_color` (string; ej: `#10B981`): Color de marca del PDF en hex `#RRGGBB`. Por defecto `#10B981`.
 - `has_logo` (boolean)
 - `logo_url` (string (uri), nullable): URL del logo, o `null` si no hay.
+
+#### `SyncStatusConnection`
+
+Una conexión de la empresa: su estado y cuándo se lee de nuevo. Los campos compartidos con `GET /connections/` tienen los mismos valores.
+
+Tipo: object
+
+- `connection_id` (string; ej: `cred_2959001189629508554`): ID de la conexión (`cred_...`), el mismo de `GET /connections/`.
+- `type` (string; valores: `tax`, `bank`, `invoicer`; ej: `bank`): `tax`: la conexión con el SII. `bank`: un banco. `invoicer`: el login de un facturador (solo lectura).
+- `provider` (string, nullable; ej: `cl_banco_santander`): `sii` en la conexión tributaria; en un banco, el código de la institución (`cl_banco_santander`), el mismo `code` de `GET /institutions/`.
+- `institution` (object, nullable): El banco de la conexión, igual que en las cuentas bancarias. `null` si la conexión no es de un banco.
+  - `code` (string; ej: `cl_banco_santander`)
+  - `name` (string; ej: `Banco Santander`)
+- `status` (string; valores: `active`, `pending`, `requires_action`, `degraded`, `inactive`; ej: `active`): `active`: se está leyendo. `requires_action`: la clave dejó de servir o el banco pidió reconectar; el usuario final reconecta con Tupana Connect. `degraded`: alguna cuenta del banco quedó detenida. `inactive`: desactivada con DELETE. `pending`: leyendo por primera vez.
+- `error_code` (string, nullable; valores: `invalid_credentials`, `credentials_blocked`, `second_factor_required`, `None`; ej: `None`): Por qué pide acción, cuando se sabe. `invalid_credentials`: el SII o el banco rechazó la clave. `credentials_blocked`: el banco bloqueó la clave. `second_factor_required`: el banco pide su segundo factor. `null` si no aplica.
+- `refresh_frequency` (string, nullable; valores: `3hours`, `daily`, `None`): Solo bancos: cada cuánto se lee (`3hours` o `daily`). `null` en las demás; la frecuencia del SII es `sync_frequency_hours`.
+- `last_read_at` (string (date-time), nullable): Solo bancos: última lectura de sus cuentas. La última sincronización del SII va por tipo en `types`.
+- `next_sync_at` (string (date-time), nullable): Hora para la que está programada la próxima lectura de la conexión. `null` si nada la lee de forma programada (ver la descripción del endpoint).
+- `refresh_required` (boolean): Solo Santander Pass: pasaron 24 h sin lectura y hay que pedirla con `POST /connections/{connection_id}/refreshes/`.
 
 ## Tupana API - Recaudación (OpenAPI 1.0.0)
 
