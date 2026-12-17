@@ -1161,7 +1161,7 @@ curl "https://api.tupana.ai/v2/sync-status/?master_entity_id=ment_4829301923847"
   -H "Authorization: Api-Key $TUPANA_API_KEY"
 ```
 
-Trae la frecuencia de la empresa y la última sincronización por tipo de dato. Sirve para mostrar en tu producto "datos actualizados hace X horas".
+Trae cada conexión de la empresa en `connections`. La del SII (`type: "tax"`) lleva su frecuencia (`refresh_frequency`), la hora de su próxima lectura (`next_sync_at`) y, en `types`, la última sincronización por tipo de dato. Sirve para mostrar en tu producto "datos actualizados hace X horas" y "próxima actualización a las…".
 
 | Tipo | Qué trae |
 |---|---|
@@ -1309,7 +1309,7 @@ curl "https://api.tupana.ai/v2/sync-status/?master_entity_id=ment_4829301923847"
   -H "Authorization: Api-Key $TUPANA_API_KEY"
 ```
 
-Cuando `purchase_book` y `sale_book` tienen una última sincronización, el libro está listo. Las boletas son `received_honorary_bills` (recibidas), `emitted_honorary_bills` (emitidas por una persona) y `third_party_honorary` (de terceros). Si no quieres esperar el ciclo, pide una con `POST /v2/sync-requests/` (ver [Leer datos del SII](https://docs.tupana.ai/guias/lectura-sii#5-frecuencia-y-sincronizacion-a-demanda)).
+Los tipos vienen en `types`, dentro de la conexión del SII (la fila de `connections` con `type: "tax"`). Cuando `purchase_book` y `sale_book` tienen una última sincronización, el libro está listo. Las boletas son `received_honorary_bills` (recibidas), `emitted_honorary_bills` (emitidas por una persona) y `third_party_honorary` (de terceros). Si no quieres esperar el ciclo, pide una con `POST /v2/sync-requests/` (ver [Leer datos del SII](https://docs.tupana.ai/guias/lectura-sii#5-frecuencia-y-sincronizacion-a-demanda)).
 
 Cada empresa se sincroniza sola cada 24 horas; hay planes de 12 y de 3 horas. Usa `sync-status` para mostrar "actualizado hace X horas" en vez de suponer la frecuencia.
 
@@ -5648,6 +5648,7 @@ Fuente: https://docs.tupana.ai/changelog · Sección: Guía de Usuario / Novedad
 Aquí registramos cada cambio de la API de Tupana que se nota desde tu integración: endpoints nuevos, campos, eventos de webhook, tipos de documento, límites y cambios de comportamiento. Las fechas son las de salida a producción. Suscríbete por RSS para enterarte de cada novedad.
 
   - [`GET /v2/sync-status/`](https://docs.tupana.ai/api-reference/v2/sync/status) trae `connections`: cada conexión de la empresa (la del SII y cada banco) con su `status`, su `error_code` y `next_sync_at`, la hora para la que está programada su próxima lectura. Sirve para mostrar "próxima actualización a las…" y para avisar cuando una clave dejó de servir.
+  - **Cambio de comportamiento:** en `GET /v2/sync-status/` la frecuencia y los tipos del SII pasan a vivir dentro de la conexión del SII (`type: "tax"`): `types` va en esa fila y la frecuencia es su `refresh_frequency` (`daily`, `12hours` o `3hours`). `sync_frequency_hours` y `types` ya no vienen en el nivel superior de la respuesta v2. La conexión tributaria trae el mismo `refresh_frequency` en `GET /v2/connections/` (antes `null`). La API v1 no cambia.
   - La conexión tributaria ahora trae `error_code: "invalid_credentials"` cuando el SII rechazó la clave, en `sync-status` y en [`GET /v2/connections/`](https://docs.tupana.ai/api-reference/v2/connections/list).
   - Las conexiones de banco traen `institution` (`{code, name}`), igual que las cuentas bancarias.
   - **Cambio de comportamiento:** el `provider` de una conexión de banco es ahora el código de la institución (`cl_banco_santander`), el mismo `code` de `GET /v2/institutions/` y el que ya entregaba Tupana Connect. Antes `GET /v2/connections/`, la reautorización y los webhooks `connection.*` lo entregaban recortado (`santander`). El banco de pruebas pasa de `sandbox` a `sandbox_fake_bank`. Si comparas `provider` contra el nombre corto, cambia la comparación.
@@ -18719,11 +18720,11 @@ Esquema: object
 
 **Estado de sincronización de una entidad**
 
-Devuelve la frecuencia de sincronización contratada para la entidad (`sync_frequency_hours`: 24, 12 o 3), la última actualización por tipo de dato (`types`) y el estado de cada conexión de la empresa (`connections`).
+Devuelve el estado de sincronización de cada conexión de la empresa (`connections`): la del SII y cada banco.
 
-Cada fila de `types` indica cuándo terminó la última sincronización (`last_success_at`) y el estado de la última ejecución (`last_status`). Solo aparecen los tipos que se han sincronizado al menos una vez para la entidad.
+Cada fila trae el mismo `status`, `error_code` y `refresh_frequency` que entrega `GET /connections/`, más `next_sync_at`: la hora para la que está programada su próxima lectura. Úsalo para mostrar "próxima actualización a las…" y para avisar a tu usuario cuando una clave dejó de servir (`status: requires_action`, `error_code: invalid_credentials`).
 
-Cada fila de `connections` es una conexión de la empresa —la del SII y cada banco— con el mismo `status` y `error_code` que entrega `GET /connections/`, más `next_sync_at`: la hora para la que está programada su próxima lectura. Úsalo para mostrar "próxima actualización a las…" y para avisar a tu usuario cuando una clave dejó de servir (`status: requires_action`, `error_code: invalid_credentials`).
+La conexión del SII (`type: "tax"`) trae además `types`: la última sincronización por tipo de dato, con cuándo terminó (`last_success_at`) y el estado de la última ejecución (`last_status`). Solo aparecen los tipos que se han sincronizado al menos una vez. Su `refresh_frequency` es la frecuencia contratada para la empresa: `daily` (cada 24 horas, el plan por defecto), `12hours` o `3hours`.
 
 `next_sync_at` es la hora programada, no una garantía: la lectura puede correr unos minutos después según la carga, y en los bancos cada pasada se mueve hasta ±30 minutos. Es `null` cuando nada lee la conexión de forma programada: está `inactive`, espera a que el usuario reconecte (`requires_action`), es una conexión con Santander Pass (se lee a pedido) o son cartolas subidas a mano.
 
@@ -18740,21 +18741,6 @@ Esquema: object
 ```json
 {
   "master_entity_id": "ment_4829301923847",
-  "sync_frequency_hours": 12,
-  "types": [
-    {
-      "scrape_type": "purchase_book",
-      "last_status": "completed",
-      "last_success_at": "2026-12-17T12:42:10Z",
-      "last_new_documents_at": "2026-12-17T00:41:55Z"
-    },
-    {
-      "scrape_type": "sale_book",
-      "last_status": "failed",
-      "last_success_at": "2026-12-17T12:42:31Z",
-      "last_new_documents_at": "2026-12-10T12:40:02Z"
-    }
-  ],
   "connections": [
     {
       "connection_id": "cred_2959001189629508554",
@@ -18763,10 +18749,24 @@ Esquema: object
       "institution": null,
       "status": "active",
       "error_code": null,
-      "refresh_frequency": null,
+      "refresh_frequency": "12hours",
       "last_read_at": null,
       "next_sync_at": "2026-12-18T00:42:00Z",
-      "refresh_required": false
+      "refresh_required": false,
+      "types": [
+        {
+          "scrape_type": "purchase_book",
+          "last_status": "completed",
+          "last_success_at": "2026-12-17T12:42:10Z",
+          "last_new_documents_at": "2026-12-17T00:41:55Z"
+        },
+        {
+          "scrape_type": "sale_book",
+          "last_status": "failed",
+          "last_success_at": "2026-12-17T12:42:31Z",
+          "last_new_documents_at": "2026-12-10T12:40:02Z"
+        }
+      ]
     },
     {
       "connection_id": "cred_5028174639201877421",
@@ -21946,10 +21946,11 @@ Tipo: object
   - `name` (string; ej: `Banco Santander`)
 - `status` (string; valores: `active`, `pending`, `requires_action`, `degraded`, `inactive`; ej: `active`): `active`: se está leyendo. `requires_action`: la clave dejó de servir o el banco pidió reconectar; el usuario final reconecta con Tupana Connect. `degraded`: alguna cuenta del banco quedó detenida. `inactive`: desactivada con DELETE. `pending`: leyendo por primera vez.
 - `error_code` (string, nullable; valores: `invalid_credentials`, `credentials_blocked`, `second_factor_required`, `None`; ej: `None`): Por qué pide acción, cuando se sabe. `invalid_credentials`: el SII o el banco rechazó la clave. `credentials_blocked`: el banco bloqueó la clave. `second_factor_required`: el banco pide su segundo factor. `null` si no aplica.
-- `refresh_frequency` (string, nullable; valores: `3hours`, `daily`, `None`): Solo bancos: cada cuánto se lee (`3hours` o `daily`). `null` en las demás; la frecuencia del SII es `sync_frequency_hours`.
+- `refresh_frequency` (string, nullable; valores: `3hours`, `12hours`, `daily`, `None`): Cada cuánto se lee la conexión. Banco: `3hours` o `daily`. SII: la frecuencia contratada para la empresa, `daily` (cada 24 horas, el plan por defecto), `12hours` o `3hours`. `null` en el login de un facturador.
 - `last_read_at` (string (date-time), nullable): Solo bancos: última lectura de sus cuentas. La última sincronización del SII va por tipo en `types`.
 - `next_sync_at` (string (date-time), nullable): Hora para la que está programada la próxima lectura de la conexión. `null` si nada la lee de forma programada (ver la descripción del endpoint).
 - `refresh_required` (boolean): Solo Santander Pass: pasaron 24 h sin lectura y hay que pedirla con `POST /connections/{connection_id}/refreshes/`.
+- `types` (array de `SyncStatusType`): Solo en la conexión del SII (`type: "tax"`): última sincronización por tipo de dato. Las demás conexiones no traen este campo.
 
 ## Tupana API - Recaudación (OpenAPI 1.0.0)
 
