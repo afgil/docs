@@ -34,7 +34,7 @@ curl "https://api.tupana.ai/v2/sync-status/?master_entity_id=ment_4829301923847"
   -H "Authorization: Api-Key $TUPANA_API_KEY"
 ```
 
-Trae la frecuencia de la empresa y la última sincronización por tipo de dato. Sirve para mostrar en tu producto "datos actualizados hace X horas".
+Trae cada conexión de la empresa en `connections`. La del SII (`type: "tax"`) lleva su frecuencia (`refresh_frequency`), la hora de su próxima lectura (`next_sync_at`) y, en `types`, la última sincronización por tipo de dato. Sirve para mostrar en tu producto "datos actualizados hace X horas" y "próxima actualización a las…".
 
 | Tipo | Qué trae |
 |---|---|
