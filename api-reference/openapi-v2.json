@@ -4541,7 +4541,7 @@
           }
         ],
         "summary": "Estado de sincronización de una entidad",
-        "description": "Devuelve la frecuencia de sincronización contratada para la entidad (`sync_frequency_hours`: 24, 12 o 3), la última actualización por tipo de dato (`types`) y el estado de cada conexión de la empresa (`connections`).\n\nCada fila de `types` indica cuándo terminó la última sincronización (`last_success_at`) y el estado de la última ejecución (`last_status`). Solo aparecen los tipos que se han sincronizado al menos una vez para la entidad.\n\nCada fila de `connections` es una conexión de la empresa —la del SII y cada banco— con el mismo `status` y `error_code` que entrega `GET /connections/`, más `next_sync_at`: la hora para la que está programada su próxima lectura. Úsalo para mostrar \"próxima actualización a las…\" y para avisar a tu usuario cuando una clave dejó de servir (`status: requires_action`, `error_code: invalid_credentials`).\n\n`next_sync_at` es la hora programada, no una garantía: la lectura puede correr unos minutos después según la carga, y en los bancos cada pasada se mueve hasta ±30 minutos. Es `null` cuando nada lee la conexión de forma programada: está `inactive`, espera a que el usuario reconecte (`requires_action`), es una conexión con Santander Pass (se lee a pedido) o son cartolas subidas a mano.",
+        "description": "Devuelve el estado de sincronización de cada conexión de la empresa (`connections`): la del SII y cada banco.\n\nCada fila trae el mismo `status`, `error_code` y `refresh_frequency` que entrega `GET /connections/`, más `next_sync_at`: la hora para la que está programada su próxima lectura. Úsalo para mostrar \"próxima actualización a las…\" y para avisar a tu usuario cuando una clave dejó de servir (`status: requires_action`, `error_code: invalid_credentials`).\n\nLa conexión del SII (`type: \"tax\"`) trae además `types`: la última sincronización por tipo de dato, con cuándo terminó (`last_success_at`) y el estado de la última ejecución (`last_status`). Solo aparecen los tipos que se han sincronizado al menos una vez. Su `refresh_frequency` es la frecuencia contratada para la empresa: `daily` (cada 24 horas, el plan por defecto), `12hours` o `3hours`.\n\n`next_sync_at` es la hora programada, no una garantía: la lectura puede correr unos minutos después según la carga, y en los bancos cada pasada se mueve hasta ±30 minutos. Es `null` cuando nada lee la conexión de forma programada: está `inactive`, espera a que el usuario reconecte (`requires_action`), es una conexión con Santander Pass (se lee a pedido) o son cartolas subidas a mano.",
         "parameters": [
           {
             "name": "master_entity_id",
@@ -4567,23 +4567,6 @@
                       "description": "Public ID de la entidad (`ment_...`).",
                       "example": "ment_4829301923847"
                     },
-                    "sync_frequency_hours": {
-                      "type": "integer",
-                      "enum": [
-                        24,
-                        12,
-                        3
-                      ],
-                      "description": "Frecuencia de sincronización contratada, en horas. 24 es el plan por defecto; 12 y 3 (casi tiempo real) son planes de mayor frecuencia.",
-                      "example": 24
-                    },
-                    "types": {
-                      "type": "array",
-                      "description": "Última actualización por tipo de dato",
-                      "items": {
-                        "$ref": "#/components/schemas/SyncStatusType"
-                      }
-                    },
                     "connections": {
                       "type": "array",
                       "description": "Estado y próxima lectura de cada conexión de la empresa: la tributaria (SII) y cada banco.",
@@ -4595,21 +4578,6 @@
                 },
                 "example": {
                   "master_entity_id": "ment_4829301923847",
-                  "sync_frequency_hours": 12,
-                  "types": [
-                    {
-                      "scrape_type": "purchase_book",
-                      "last_status": "completed",
-                      "last_success_at": "2026-12-17T12:42:10Z",
-                      "last_new_documents_at": "2026-12-17T00:41:55Z"
-                    },
-                    {
-                      "scrape_type": "sale_book",
-                      "last_status": "failed",
-                      "last_success_at": "2026-12-17T12:42:31Z",
-                      "last_new_documents_at": "2026-12-10T12:40:02Z"
-                    }
-                  ],
                   "connections": [
                     {
                       "connection_id": "cred_2959001189629508554",
@@ -4618,10 +4586,24 @@
                       "institution": null,
                       "status": "active",
                       "error_code": null,
-                      "refresh_frequency": null,
+                      "refresh_frequency": "12hours",
                       "last_read_at": null,
                       "next_sync_at": "2026-12-18T00:42:00Z",
-                      "refresh_required": false
+                      "refresh_required": false,
+                      "types": [
+                        {
+                          "scrape_type": "purchase_book",
+                          "last_status": "completed",
+                          "last_success_at": "2026-12-17T12:42:10Z",
+                          "last_new_documents_at": "2026-12-17T00:41:55Z"
+                        },
+                        {
+                          "scrape_type": "sale_book",
+                          "last_status": "failed",
+                          "last_success_at": "2026-12-17T12:42:31Z",
+                          "last_new_documents_at": "2026-12-10T12:40:02Z"
+                        }
+                      ]
                     },
                     {
                       "connection_id": "cred_5028174639201877421",
@@ -5381,9 +5363,11 @@
                             "nullable": true,
                             "enum": [
                               "3hours",
-                              "daily"
+                              "12hours",
+                              "daily",
+                              null
                             ],
-                            "description": "Solo bancos: cada cuánto se lee (`3hours` o `daily`). `null` en la conexión tributaria."
+                            "description": "Cada cuánto se lee la conexión. Banco: `3hours` o `daily`. Conexión tributaria: la frecuencia SII contratada para la empresa, `daily`, `12hours` o `3hours`. `null` en el login de un facturador."
                           },
                           "last_verified_at": {
                             "type": "string",
@@ -15867,10 +15851,11 @@
             "nullable": true,
             "enum": [
               "3hours",
+              "12hours",
               "daily",
               null
             ],
-            "description": "Solo bancos: cada cuánto se lee (`3hours` o `daily`). `null` en las demás; la frecuencia del SII es `sync_frequency_hours`."
+            "description": "Cada cuánto se lee la conexión. Banco: `3hours` o `daily`. SII: la frecuencia contratada para la empresa, `daily` (cada 24 horas, el plan por defecto), `12hours` o `3hours`. `null` en el login de un facturador."
           },
           "last_read_at": {
             "type": "string",
@@ -15887,6 +15872,13 @@
           "refresh_required": {
             "type": "boolean",
             "description": "Solo Santander Pass: pasaron 24 h sin lectura y hay que pedirla con `POST /connections/{connection_id}/refreshes/`."
+          },
+          "types": {
+            "type": "array",
+            "description": "Solo en la conexión del SII (`type: \"tax\"`): última sincronización por tipo de dato. Las demás conexiones no traen este campo.",
+            "items": {
+              "$ref": "#/components/schemas/SyncStatusType"
+            }
           }
         }
       }
