@@ -252,7 +252,7 @@ Detalle: https://docs.tupana.ai/precios · https://developers.tupana.ai/pricing
 - [Obtener una carpeta tributaria (API v2)](https://docs.tupana.ai/api-reference/v2/sii-tax/tax-folders-get): Estado de una carpeta tributaria, su código y clave en el SII, la ruta del PDF y los datos de la empresa.
 - [Listar las carpetas tributarias de una empresa (API v2)](https://docs.tupana.ai/api-reference/v2/sii-tax/tax-folders-list): Las carpetas tributarias que pediste por la API para una empresa, de la más nueva a la más antigua.
 - [Descargar el PDF de una carpeta tributaria (API v2)](https://docs.tupana.ai/api-reference/v2/sii-tax/tax-folders-pdf): El PDF de una carpeta tributaria lista, tal como lo entrega Mi SII.
-- [Estado de sincronización con el SII (API v2)](https://docs.tupana.ai/api-reference/v2/sync/status): Cuándo se sincronizaron por última vez los datos del SII de una empresa en Tupana.
+- [Estado de sincronización con el SII (API v2)](https://docs.tupana.ai/api-reference/v2/sync/status): Cuándo se sincronizaron por última vez los datos de una empresa, cuándo es la próxima lectura y en qué estado está cada conexión (SII y bancos).
 - [Listar solicitudes de sincronización con el SII (API v2)](https://docs.tupana.ai/api-reference/v2/sync/request-list): Lista las solicitudes recientes de sincronización a demanda de datos del SII.
 - [Sincronizar datos del SII a demanda (API v2)](https://docs.tupana.ai/api-reference/v2/sync/request-create): Pide a Tupana una sincronización inmediata de los libros y documentos del SII de una empresa.
 - [Detalle de una solicitud de sincronización con el SII (API v2)](https://docs.tupana.ai/api-reference/v2/sync/request-get): Estado y resultado de una sincronización a demanda de datos del SII.
