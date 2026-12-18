@@ -14129,6 +14129,12 @@
             "nullable": true,
             "example": "pagos@comercialandina.cl",
             "description": "Correo de la contraparte, cuando el banco lo informa con la transferencia. `null` si no viene."
+          },
+          "alias": {
+            "type": "string",
+            "nullable": true,
+            "example": "ANDINA",
+            "description": "Solo en movimientos salientes (`direction: outbound`): el nombre corto con que la empresa inscribió a este destinatario en su banco. Se busca por RUT y cuenta del destinatario en la lista de destinatarios del banco, que Tupana sincroniza una vez por semana (hoy BCI Pyme). `null` si el destinatario no está inscrito o el banco no entrega la lista."
           }
         }
       },

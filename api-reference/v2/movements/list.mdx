@@ -33,7 +33,8 @@ curl "https://api.tupana.ai/v2/bank-accounts/bacc_7Hk2938475610293/movements/?si
         "name": "Comercial Andina SpA",
         "institution": { "code": "cl_banco_de_chile", "name": "Banco de Chile" },
         "account_number_mask": "0912",
-        "email": "pagos@comercialandina.cl"
+        "email": "pagos@comercialandina.cl",
+        "alias": null
       },
       "category": "customer_payment"
     }
@@ -89,6 +90,13 @@ Un valor inválido responde `400` con `code: parameter_invalid` y `param`.
   El número de cuenta de la contraparte completo nunca sale.
   `counterparty.email` es el correo de la contraparte cuando el banco lo
   informa con la transferencia; si no, `null`.
+- `counterparty.alias`: en un pago (`outbound`), el nombre corto con que la
+  empresa inscribió al destinatario en su banco (por ejemplo «ENTEL» para
+  Empresa Nacional de Telecomunicaciones S.A.). Tupana lee la lista de
+  destinatarios del banco una vez por semana y lo busca por el RUT y la cuenta
+  del destinatario; si la empresa cambia el alias en su banco, cambia también
+  en sus pagos anteriores. Hoy lo entrega BCI Pyme. `null` en los abonos, en
+  destinatarios no inscritos y en bancos que todavía no lo entregan.
 - `category`: qué es el dinero según la clasificación de Tupana:
   `customer_payment`, `supplier_payment`, `payroll`, `taxes`, `bank_fees`,
   `internal_transfer`, `card_settlement`. `null` si todavía no se clasificó o
