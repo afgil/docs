@@ -701,7 +701,7 @@ Se cobra lo adicional en el cobro del mes siguiente: 0,004 UF por documento y 0,
 El plan **Boletas de honorarios** cuesta $9.990 al mes por persona, IVA incluido, y permite hasta 100 boletas de honorarios al mes. Se emiten con el mismo endpoint de emisión de documentos, con el código 80.
 
 **¿Cuánto cuestan las tarjetas de crédito?**
-Las tarjetas se conectan solo en los [bancos que las soportan](https://docs.tupana.ai/api-reference/v2/banking/guides/card-movement-lifecycle#bancos-con-carga-diaria-de-tarjetas): Banco Santander (personas, y empresas con Office Banking), Banco de Chile (personas y empresas), BICE y Banco Falabella (personas). En los demás bancos no se ofrecen en Tupana Connect. En las conexiones de personas, las tarjetas vienen incluidas en la lectura bancaria; si conectas solo las tarjetas, se cobra la lectura bancaria completa. Las tarjetas de empresas en Banco Santander (Office Banking) y Banco de Chile son un adicional de 0,15 UF + IVA al mes por banco por empresa, y si la empresa conecta solo las tarjetas paga solo ese adicional. Ver [Tarjetas de crédito](https://docs.tupana.ai/api-reference/v2/banking/guides/credit-cards).
+Las tarjetas se conectan solo en los [bancos que las soportan](https://docs.tupana.ai/api-reference/v2/banking/guides/card-movement-lifecycle#bancos-con-carga-diaria-de-tarjetas): en personas, Banco Santander, Banco de Chile, BCI, BICE y Banco Falabella; en empresas, Banco Santander (Office Banking), Banco de Chile, BCI (portal BCI 360), Scotiabank, BancoEstado y Banco Security. En los demás bancos no se ofrecen en Tupana Connect. En las conexiones de personas, las tarjetas vienen incluidas en la lectura bancaria; si conectas solo las tarjetas, se cobra la lectura bancaria completa. Las tarjetas de empresas son un adicional de 0,15 UF + IVA al mes por banco por empresa, que se cobra recién cuando se carga al menos una tarjeta, y si la empresa conecta solo las tarjetas paga solo ese adicional. Ver [Tarjetas de crédito](https://docs.tupana.ai/api-reference/v2/banking/guides/credit-cards).
 
 **¿Cuánto cuestan las recomendaciones de conciliación?**
 0,1 UF + IVA al mes por cada 1.000 movimientos de la empresa, por bloque iniciado y según la fecha de los movimientos del mes anterior: con 2.400 movimientos en octubre, pagas 0,3 UF en noviembre. Un mes sin movimientos no se cobra. Es un adicional opcional de la lectura bancaria, se activa por banco conectado y requiere el SII de la empresa conectado en Tupana. En sandbox es gratis. Ver [Recomendaciones de conciliación](https://docs.tupana.ai/api-reference/v2/banking/guides/reconciliation-suggestions).
@@ -5646,6 +5646,10 @@ Fuente: https://docs.tupana.ai/changelog · Sección: Guía de Usuario / Novedad
 > Historial completo de cambios de la API de facturación electrónica de Tupana para Chile: API v1 y v2, emisión de DTE al SII, webhooks, sandbox, Tupana Connect, cesiones, recaudación, folios, libros del SII, servidor MCP y SDKs.
 
 Aquí registramos cada cambio de la API de Tupana que se nota desde tu integración: endpoints nuevos, campos, eventos de webhook, tipos de documento, límites y cambios de comportamiento. Las fechas son las de salida a producción. Suscríbete por RSS para enterarte de cada novedad.
+
+  - Tupana Connect ofrece las tarjetas de crédito de **BCI** en personas, y de **Scotiabank**, **BancoEstado**, **Banco Security** y **BCI** (portal BCI 360) en empresas. Ver [Bancos con carga diaria de tarjetas](https://docs.tupana.ai/api-reference/v2/banking/guides/card-movement-lifecycle#bancos-con-carga-diaria-de-tarjetas).
+  - Las tarjetas de empresas de **BICE** se pueden pedir en Tupana Connect: quedan pendientes, sin costo, hasta que se carguen.
+  - El adicional de tarjetas de empresas (0,15 UF + IVA al mes por banco por empresa) se cobra recién cuando se carga al menos una tarjeta.
 
   - [`GET /v2/sync-status/`](https://docs.tupana.ai/api-reference/v2/sync/status) trae `connections`: cada conexión de la empresa (la del SII y cada banco) con su `status`, su `error_code` y `next_sync_at`, la hora para la que está programada su próxima lectura. Sirve para mostrar "próxima actualización a las…" y para avisar cuando una clave dejó de servir.
   - **Cambio de comportamiento:** en `GET /v2/sync-status/` la frecuencia y los tipos del SII pasan a vivir dentro de la conexión del SII (`type: "tax"`): `types` va en esa fila y la frecuencia es su `refresh_frequency` (`daily`, `12hours` o `3hours`). `sync_frequency_hours` y `types` ya no vienen en el nivel superior de la respuesta v2. La conexión tributaria trae el mismo `refresh_frequency` en `GET /v2/connections/` (antes `null`). La API v1 no cambia.
@@ -12764,9 +12768,8 @@ Una tarjeta de crédito es una cuenta más en
 movimientos y estados de cuenta sirven para la tarjeta.
 
 > **Nota:** Las tarjetas de crédito no están en todos los bancos: Tupana Connect ofrece
-conectarlas solo en los bancos que las soportan, hoy Banco Santander (personas,
-y empresas con Office Banking), Banco de Chile (personas y empresas), BICE y
-Banco Falabella (personas). Ver
+conectarlas solo en los bancos que las soportan. Hoy, en **personas**:
+Banco Santander, Banco de Chile, BCI, BICE y Banco Falabella; en **empresas**: Banco Santander (Office Banking), Banco de Chile, BCI (portal BCI 360), Scotiabank, BancoEstado y Banco Security. Ver
 [Bancos con carga diaria de tarjetas](https://docs.tupana.ai/api-reference/v2/banking/guides/card-movement-lifecycle#bancos-con-carga-diaria-de-tarjetas).
 
 > **Info:** En los bancos con carga diaria de tarjetas, los cargos también están en
@@ -12841,11 +12844,8 @@ Hoy las tarjetas entran por **cartola en PDF** (o por la integración con el
 emisor cuando existe), y la API lo dice en la conexión: `source: "manual_upload"`.
 Cuando se carga una cartola, la tarjeta aparece como cuenta, sus cargos como
 movimientos y la cartola como estado de cuenta, con el PDF original
-descargable. En Banco Santander (personas, y empresas con Office Banking),
-Banco de Chile (personas y empresas), BICE (personas) y Banco Falabella
-(personas),
-Tupana Connect además carga los movimientos de la
-tarjeta todos los días: ver
+descargable. En los bancos con carga diaria de tarjetas, Tupana Connect además
+carga los movimientos de la tarjeta todos los días: ver
 [Ciclo de vida de un movimiento de tarjeta](https://docs.tupana.ai/api-reference/v2/banking/guides/card-movement-lifecycle#bancos-con-carga-diaria-de-tarjetas).
 
 Para conectar tarjetas, crea la sesión con `"products": ["movements",
@@ -12856,14 +12856,13 @@ movimientos** o **Tarjetas de crédito** (puede conectar solo las tarjetas). En
 los demás bancos esa opción no aparece. Ver
 [Crear sesión](https://docs.tupana.ai/api-reference/v2/connect/create-session#qué-se-le-pregunta-a-tu-usuario-ask_user).
 
-En las conexiones de personas (Banco Santander, Banco de Chile, BICE y Banco
-Falabella), la tarjeta viene incluida en la conexión del banco, sin costo
-adicional. Si conecta solo las tarjetas, se cobra la conexión del banco
+En las conexiones de personas (Banco Santander, Banco de Chile, BCI, BICE y Banco Falabella), la tarjeta viene incluida en la
+conexión del banco, sin costo adicional. Si conecta solo las tarjetas, se cobra la conexión del banco
 completa, igual que si conectara saldos y movimientos.
 
-Para los clientes de la plataforma Tupana, las tarjetas de empresas en Banco
-Santander (Office Banking) y Banco de Chile son un adicional de 0,15 UF + IVA al mes por banco
-por empresa. Esta opción se ofrece en el Connect que se abre desde la
+Para los clientes de la plataforma Tupana, las tarjetas de empresas
+(Banco Santander (Office Banking), Banco de Chile, BCI (portal BCI 360), Scotiabank, BancoEstado y Banco Security) son un adicional de 0,15 UF + IVA al mes por banco por empresa,
+que se cobra recién cuando se carga al menos una tarjeta. Esta opción se ofrece en el Connect que se abre desde la
 plataforma Tupana. Si la empresa conecta solo las tarjetas, paga solo esos
 0,15 UF.
 
@@ -13167,8 +13166,16 @@ Estos bancos cargan los movimientos de tarjeta todos los días a través de
 | --- | :---: | :---: |
 | Banco Santander | ✓ | ✓ (Office Banking) |
 | Banco de Chile | ✓ | ✓ |
-| BICE | ✓ | |
+| BCI | ✓ | ✓ (portal BCI 360)¹ |
+| Scotiabank | | ✓ |
+| BancoEstado | | ✓ |
+| Banco Security | | ✓ |
+| BICE | ✓ | Próximamente² |
 | Banco Falabella | ✓ | |
+
+¹ Las empresas BCI que usan el portal BCI Pyme: próximamente.
+² Se pueden pedir en Tupana Connect: quedan pendientes, sin costo, hasta que se
+carguen.
 
 En los demás bancos, las tarjetas entran por cartola, como se explica en
 [Tarjetas de crédito](https://docs.tupana.ai/api-reference/v2/banking/guides/credit-cards).
@@ -13180,21 +13187,21 @@ La carga de tarjetas se activa desde
 el widget para que le pregunte al usuario qué quiere conectar: saldos y
 movimientos de sus cuentas, sus tarjetas de crédito, o ambos.
 
-- **Personas** (Banco Santander, Banco de Chile, BICE y Banco Falabella): la
-  tarjeta de crédito viene incluida en la conexión del banco.
-- **Empresas** (Banco Santander con Office Banking y Banco de Chile): la
-  tarjeta de crédito se lee aparte de las cuentas, y por eso tiene un costo adicional.
+- **Personas** (Banco Santander, Banco de Chile, BCI, BICE y Banco Falabella): la tarjeta de crédito viene incluida en la
+  conexión del banco.
+- **Empresas** (Banco Santander (Office Banking), Banco de Chile, BCI (portal BCI 360), Scotiabank, BancoEstado y Banco Security): la tarjeta de crédito es un adicional con costo.
 
 ### Precio
 
-- **Personas** (Banco Santander, Banco de Chile, BICE y Banco Falabella): la
+- **Personas** (Banco Santander, Banco de Chile, BCI, BICE y Banco Falabella): la
   tarjeta de crédito viene incluida en la conexión del banco, sin costo
   adicional. Si se conectan solo las tarjetas, se cobra la conexión del banco
   completa.
-- **Empresas** (Banco Santander con Office Banking y Banco de Chile): para los clientes de la
+- **Empresas** (Banco Santander (Office Banking), Banco de Chile, BCI (portal BCI 360), Scotiabank, BancoEstado y Banco Security): para los clientes de la
   plataforma Tupana, la tarjeta de crédito es un adicional de
   **0,15 UF + IVA al mes por banco por empresa**, que se ofrece en el Connect
-  abierto desde la plataforma. Si la empresa conecta solo las tarjetas, paga
+  abierto desde la plataforma y se cobra recién cuando se carga al menos una
+  tarjeta. Si la empresa conecta solo las tarjetas, paga
   solo esos 0,15 UF. Ver [Precios](https://docs.tupana.ai/precios).
 
 ---
