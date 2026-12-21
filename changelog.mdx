@@ -8,6 +8,12 @@ rss: true
 
 Aquí registramos cada cambio de la API de Tupana que se nota desde tu integración: endpoints nuevos, campos, eventos de webhook, tipos de documento, límites y cambios de comportamiento. Las fechas son las de salida a producción. Suscríbete por RSS para enterarte de cada novedad.
 
+<Update label="21 de diciembre de 2026" description="Tarjetas de crédito en más bancos">
+  - Tupana Connect ofrece las tarjetas de crédito de **BCI** en personas, y de **Scotiabank**, **BancoEstado**, **Banco Security** y **BCI** (portal BCI 360) en empresas. Ver [Bancos con carga diaria de tarjetas](/api-reference/v2/banking/guides/card-movement-lifecycle#bancos-con-carga-diaria-de-tarjetas).
+  - Las tarjetas de empresas de **BICE** se pueden pedir en Tupana Connect: quedan pendientes, sin costo, hasta que se carguen.
+  - El adicional de tarjetas de empresas (0,15 UF + IVA al mes por banco por empresa) se cobra recién cuando se carga al menos una tarjeta.
+</Update>
+
 <Update label="17 de diciembre de 2026" description="Estado de conexiones y próxima actualización en sync-status">
   - [`GET /v2/sync-status/`](/api-reference/v2/sync/status) trae `connections`: cada conexión de la empresa (la del SII y cada banco) con su `status`, su `error_code` y `next_sync_at`, la hora para la que está programada su próxima lectura. Sirve para mostrar "próxima actualización a las…" y para avisar cuando una clave dejó de servir.
   - **Cambio de comportamiento:** en `GET /v2/sync-status/` la frecuencia y los tipos del SII pasan a vivir dentro de la conexión del SII (`type: "tax"`): `types` va en esa fila y la frecuencia es su `refresh_frequency` (`daily`, `12hours` o `3hours`). `sync_frequency_hours` y `types` ya no vienen en el nivel superior de la respuesta v2. La conexión tributaria trae el mismo `refresh_frequency` en `GET /v2/connections/` (antes `null`). La API v1 no cambia.

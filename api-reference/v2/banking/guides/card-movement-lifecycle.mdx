@@ -292,8 +292,16 @@ Estos bancos cargan los movimientos de tarjeta todos los días a través de
 | --- | :---: | :---: |
 | Banco Santander | ✓ | ✓ (Office Banking) |
 | Banco de Chile | ✓ | ✓ |
-| BICE | ✓ | |
+| BCI | ✓ | ✓ (portal BCI 360)¹ |
+| Scotiabank | | ✓ |
+| BancoEstado | | ✓ |
+| Banco Security | | ✓ |
+| BICE | ✓ | Próximamente² |
 | Banco Falabella | ✓ | |
+
+¹ Las empresas BCI que usan el portal BCI Pyme: próximamente.
+² Se pueden pedir en Tupana Connect: quedan pendientes, sin costo, hasta que se
+carguen.
 
 En los demás bancos, las tarjetas entran por cartola, como se explica en
 [Tarjetas de crédito](/api-reference/v2/banking/guides/credit-cards).
@@ -305,19 +313,19 @@ La carga de tarjetas se activa desde
 el widget para que le pregunte al usuario qué quiere conectar: saldos y
 movimientos de sus cuentas, sus tarjetas de crédito, o ambos.
 
-- **Personas** (Banco Santander, Banco de Chile, BICE y Banco Falabella): la
-  tarjeta de crédito viene incluida en la conexión del banco.
-- **Empresas** (Banco Santander con Office Banking y Banco de Chile): la
-  tarjeta de crédito se lee aparte de las cuentas, y por eso tiene un costo adicional.
+- **Personas** (Banco Santander, Banco de Chile, BCI, BICE y Banco Falabella): la tarjeta de crédito viene incluida en la
+  conexión del banco.
+- **Empresas** (Banco Santander (Office Banking), Banco de Chile, BCI (portal BCI 360), Scotiabank, BancoEstado y Banco Security): la tarjeta de crédito es un adicional con costo.
 
 ## Precio
 
-- **Personas** (Banco Santander, Banco de Chile, BICE y Banco Falabella): la
+- **Personas** (Banco Santander, Banco de Chile, BCI, BICE y Banco Falabella): la
   tarjeta de crédito viene incluida en la conexión del banco, sin costo
   adicional. Si se conectan solo las tarjetas, se cobra la conexión del banco
   completa.
-- **Empresas** (Banco Santander con Office Banking y Banco de Chile): para los clientes de la
+- **Empresas** (Banco Santander (Office Banking), Banco de Chile, BCI (portal BCI 360), Scotiabank, BancoEstado y Banco Security): para los clientes de la
   plataforma Tupana, la tarjeta de crédito es un adicional de
   **0,15 UF + IVA al mes por banco por empresa**, que se ofrece en el Connect
-  abierto desde la plataforma. Si la empresa conecta solo las tarjetas, paga
+  abierto desde la plataforma y se cobra recién cuando se carga al menos una
+  tarjeta. Si la empresa conecta solo las tarjetas, paga
   solo esos 0,15 UF. Ver [Precios](/precios).
