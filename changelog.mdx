@@ -14,6 +14,10 @@ Aquí registramos cada cambio de la API de Tupana que se nota desde tu integraci
   - El adicional de tarjetas de empresas (0,15 UF + IVA al mes por banco por empresa) se cobra recién cuando se carga al menos una tarjeta.
 </Update>
 
+<Update label="21 de diciembre de 2026" description="Webhook de movimientos de tarjeta nuevos, documentado">
+  - [Webhooks bancarios](/api-reference/v2/banking/webhooks#card_movementcreated): `card_movement.created` documentado en detalle (cuándo llega, payload y campos, uno por tarjeta y lectura, la primera carga y los reintentos). No cambia el comportamiento.
+</Update>
+
 <Update label="17 de diciembre de 2026" description="Estado de conexiones y próxima actualización en sync-status">
   - [`GET /v2/sync-status/`](/api-reference/v2/sync/status) trae `connections`: cada conexión de la empresa (la del SII y cada banco) con su `status`, su `error_code` y `next_sync_at`, la hora para la que está programada su próxima lectura. Sirve para mostrar "próxima actualización a las…" y para avisar cuando una clave dejó de servir.
   - **Cambio de comportamiento:** en `GET /v2/sync-status/` la frecuencia y los tipos del SII pasan a vivir dentro de la conexión del SII (`type: "tax"`): `types` va en esa fila y la frecuencia es su `refresh_frequency` (`daily`, `12hours` o `3hours`). `sync_frequency_hours` y `types` ya no vienen en el nivel superior de la respuesta v2. La conexión tributaria trae el mismo `refresh_frequency` en `GET /v2/connections/` (antes `null`). La API v1 no cambia.
