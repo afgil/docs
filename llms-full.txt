@@ -855,7 +855,7 @@ Emitir es asíncrono: la API acepta el lote al tiro y el resultado llega despué
 
 ### 1. Crea el webhook
 
-Un webhook es por empresa (`master_entity_id`). Elige solo los eventos que vas a usar y define un `secret` para firmar.
+Un webhook puede ser de una empresa (`master_entity_id`) o de tu cuenta (`"scope": "account"`, sin `master_entity_id`): uno de cuenta recibe los eventos de todas tus empresas, también las que conectes después. Si manejas muchas empresas, usa uno de cuenta en vez de repetir el mismo webhook en cada una. Elige solo los eventos que vas a usar y define un `secret` para firmar.
 
 ```bash
 curl -X POST https://api.tupana.ai/v2/webhooks/ \
@@ -4475,6 +4475,15 @@ A diferencia de las APIs donde tú haces las consultas, con los webhooks **Tupan
    - **Activo**: Marca esta opción para activar el webhook
 4. Haz clic en **Guardar**
 
+#### Para una empresa o para todas tus empresas
+
+Un webhook puede ser de una empresa o de tu cuenta. Uno de cuenta recibe los eventos de **todas las empresas a las que tienes acceso**, también las que conectes después: una sola URL y un solo secret en vez de repetir el webhook en cada empresa.
+
+- **Consola de developers:** en **Webhooks**, elige **Todas mis empresas** arriba y registra la URL.
+- **API:** [`POST /v2/webhooks/`](https://docs.tupana.ai/api-reference/v2/webhooks-pages/create) con `"scope": "account"` y sin `master_entity_id`.
+
+El payload no cambia: cada evento dice de qué empresa es. Si se te quita el acceso a una empresa, el webhook de cuenta deja de recibir sus eventos.
+
 #### Ejemplo de configuración
 
 ```
@@ -5646,6 +5655,10 @@ Fuente: https://docs.tupana.ai/changelog · Sección: Guía de Usuario / Novedad
 > Historial completo de cambios de la API de facturación electrónica de Tupana para Chile: API v1 y v2, emisión de DTE al SII, webhooks, sandbox, Tupana Connect, cesiones, recaudación, folios, libros del SII, servidor MCP y SDKs.
 
 Aquí registramos cada cambio de la API de Tupana que se nota desde tu integración: endpoints nuevos, campos, eventos de webhook, tipos de documento, límites y cambios de comportamiento. Las fechas son las de salida a producción. Suscríbete por RSS para enterarte de cada novedad.
+
+  - [`POST /v2/webhooks/`](https://docs.tupana.ai/api-reference/v2/webhooks-pages/create) acepta `"scope": "account"` (sin `master_entity_id`): un webhook de tu cuenta que recibe los eventos de todas las empresas a las que tienes acceso, también las que conectes después. Antes había que crear el mismo webhook en cada empresa.
+  - Cada webhook trae `scope` (`account` o `company`). [`GET /v2/webhooks/`](https://docs.tupana.ai/api-reference/v2/webhooks-pages/list) incluye los webhooks de tu cuenta y acepta `?scope=account` para ver solo esos. El detalle, la edición y el borrado también los alcanzan.
+  - En la consola, la sección Webhooks tiene **Una empresa | Todas mis empresas**.
 
   - Tupana Connect ofrece las tarjetas de crédito de **BCI** en personas, y de **Scotiabank**, **BancoEstado**, **Banco Security** y **BCI** (portal BCI 360) en empresas. Ver [Bancos con carga diaria de tarjetas](https://docs.tupana.ai/api-reference/v2/banking/guides/card-movement-lifecycle#bancos-con-carga-diaria-de-tarjetas).
   - Las tarjetas de empresas de **BICE** se pueden pedir en Tupana Connect: quedan pendientes, sin costo, hasta que se carguen.
@@ -9295,7 +9308,7 @@ Fuente: https://docs.tupana.ai/api-reference/v2/webhooks-pages/list · Sección:
 
 Endpoint: `GET /webhooks/` (detalle completo en la Parte 2).
 
-Este endpoint permite obtener la lista de webhooks configurados para las entidades accesibles del usuario autenticado. Si se proporciona `master_entity_id`, filtra solo los webhooks de esa entidad específica.
+Este endpoint permite obtener la lista de webhooks configurados para las entidades accesibles del usuario autenticado y los webhooks de su cuenta (`scope: account`, para todas sus empresas). Si se proporciona `master_entity_id`, filtra solo los webhooks de esa entidad específica; con `scope=account`, solo los de la cuenta.
 
 ### ¿Para qué se usa?
 
@@ -9308,6 +9321,8 @@ Permite obtener la lista de webhooks configurados para las entidades accesibles 
 
 - Retorna todos los webhooks de las entidades accesibles del usuario
 - Si se proporciona `master_entity_id`, filtra solo los webhooks de esa entidad específica
+- Con `scope=account`, retorna solo los webhooks de tu cuenta, que reciben los eventos de todas tus empresas
+- Cada webhook trae `scope`: `account` (todas tus empresas) o `company` (una empresa)
 - Incluye información de eventos configurados, URLs de callback, estado activo/inactivo y métricas de entrega
 - Solo retorna webhooks de entidades a las que el usuario tiene acceso
 
@@ -9335,7 +9350,7 @@ Fuente: https://docs.tupana.ai/api-reference/v2/webhooks-pages/create · Secció
 
 Endpoint: `POST /webhooks/` (detalle completo en la Parte 2).
 
-Crea un nuevo webhook para recibir notificaciones automáticas cuando ocurren eventos relacionados con documentos. El webhook se asocia con una entidad específica del usuario autenticado.
+Crea un nuevo webhook para recibir notificaciones automáticas cuando ocurren eventos relacionados con documentos. El webhook es de una empresa (`master_entity_id`) o de tu cuenta (`scope: account`), y en ese caso recibe los eventos de todas tus empresas.
 
 ### ¿Para qué se usa?
 
@@ -9361,8 +9376,23 @@ Crea un nuevo webhook para recibir notificaciones automáticas cuando ocurren ev
 
 ### Consideraciones Importantes
 
-#### Entidad maestra
-Debes especificar el `master_entity_id` de la entidad para la cual quieres crear el webhook. El usuario debe tener acceso a la entidad especificada.
+#### Una empresa o todas tus empresas (`scope`)
+- **Una empresa** (`scope: company`, por defecto): envía el `master_entity_id` de la empresa. Debes tener acceso a ella.
+- **Todas tus empresas** (`scope: account`): no envíes `master_entity_id`. El webhook recibe los eventos de todas las empresas a las que tienes acceso, también las que conectes después. Es una sola URL y un solo `secret`, en vez de crear el mismo webhook en cada empresa. Si se te quita el acceso a una empresa, deja de recibir sus eventos.
+
+```bash
+curl -X POST https://api.tupana.ai/v2/webhooks/ \
+  -H "Authorization: Api-Key $TUPANA_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "scope": "account",
+    "url": "https://mi-sistema.com/webhooks/tupana",
+    "events": ["document.issued", "document.rejected"],
+    "secret": "un-secreto-largo-y-aleatorio"
+  }'
+```
+
+Cada webhook trae `scope` en la respuesta. Con una API key de sandbox, un webhook de cuenta nace con `environment: sandbox` si no indicas otro. El payload de cada evento ya dice de qué empresa es, igual que en un webhook de empresa.
 
 #### Ambiente (`environment`)
 `both` (default) recibe los documentos de producción y de sandbox; `production` o `sandbox` los separan sobre la misma empresa. Los eventos que no son de documento (credenciales, folios, cobros, programados) se entregan como producción.
@@ -9371,7 +9401,7 @@ Debes especificar el `master_entity_id` de la entidad para la cual quieres crear
 `2`: todos los ids del payload son públicos (`docu_…`, `ment_…`), igual que la API v2. `1`: ids enteros, el contrato de la API v1. Si lo omites, el default sigue la ruta: `/v2/webhooks/` crea en 2 y `/v1/webhooks/` crea en 1. Ver [Identificadores en el payload](https://docs.tupana.ai/user-guide/webhooks#identificadores-en-el-payload).
 
 #### Validación de URL
-No puede existir un webhook con la misma URL para la misma entidad. Si intentas crear un webhook duplicado, recibirás un error de validación.
+No puede existir un webhook con la misma URL para la misma empresa, ni dos webhooks de cuenta tuyos con la misma URL. Si intentas crear un webhook duplicado, recibirás un error de validación.
 
 #### Eventos disponibles
 - `document.issued` - Documento emitido exitosamente
@@ -18893,13 +18923,14 @@ Esquema: object
 
 **Listar webhooks**
 
-Obtiene la lista de webhooks configurados para las entidades accesibles del usuario autenticado. Si se proporciona master_entity_id, filtra solo los webhooks de esa entidad.
+Obtiene la lista de webhooks configurados para las entidades accesibles del usuario autenticado. Si se proporciona master_entity_id, filtra solo los webhooks de esa entidad. Incluye los webhooks de tu cuenta (`scope: account`), que reciben los eventos de todas tus empresas.
 
 URL completa: `GET https://api.tupana.ai/v2/webhooks/`
 
 Parámetros:
 
 - `master_entity_id` (query, integer): ID de la entidad maestra para filtrar webhooks. Opcional. Si no se proporciona, retorna webhooks de todas las entidades accesibles del usuario autenticado.
+- `scope` (query, string; valores: `account`): `account`: solo los webhooks de tu cuenta (todas tus empresas). Si no lo envías, la lista trae los webhooks de tus empresas y los de tu cuenta.
 
 Respuesta `200`: Lista de webhooks obtenida exitosamente
 
@@ -18961,13 +18992,14 @@ Esquema: `Error`
 
 **Crear webhook**
 
-Crea un nuevo webhook para una entidad específica del usuario autenticado.
+Crea un webhook para una empresa (`master_entity_id`) o para tu cuenta (`scope: account`). Un webhook de cuenta recibe los eventos de todas las empresas a las que tienes acceso, también las que conectes después: una sola URL y un solo secret en vez de un webhook por empresa.
 
 URL completa: `POST https://api.tupana.ai/v2/webhooks/`
 
 Cuerpo (`application/json`): `WebhookCreate`
 
-- `master_entity_id` (string; requerido; ej: `ment_4829301923847`): ID de la entidad maestra para la cual se crea el webhook
+- `scope` (string; valores: `company`, `account`; default: `"company"`; ej: `account`): `company` (por defecto): el webhook es de la empresa de `master_entity_id`. `account`: es de tu cuenta y recibe los eventos de todas tus empresas, también las que conectes después; no lleva `master_entity_id`. Con una API key de sandbox, un webhook de cuenta nace con `environment: sandbox` si no indicas otro.
+- `master_entity_id` (string; ej: `ment_4829301923847`): ID de la empresa para la cual se crea el webhook. Requerido salvo con `scope: account`, donde no se envía.
 - `url` (string (uri); requerido): URL del endpoint que recibirá las notificaciones
 - `events` (array de string; requerido): Lista de eventos a notificar
 - `secret` (string; máx. largo 255): Clave secreta para verificar la autenticidad de las notificaciones
@@ -20855,7 +20887,8 @@ Tipo: object
 
 Tipo: object
 
-- `master_entity_id` (string; requerido; ej: `ment_4829301923847`): ID de la entidad maestra para la cual se crea el webhook
+- `scope` (string; valores: `company`, `account`; default: `"company"`; ej: `account`): `company` (por defecto): el webhook es de la empresa de `master_entity_id`. `account`: es de tu cuenta y recibe los eventos de todas tus empresas, también las que conectes después; no lleva `master_entity_id`. Con una API key de sandbox, un webhook de cuenta nace con `environment: sandbox` si no indicas otro.
+- `master_entity_id` (string; ej: `ment_4829301923847`): ID de la empresa para la cual se crea el webhook. Requerido salvo con `scope: account`, donde no se envía.
 - `url` (string (uri); requerido): URL del endpoint que recibirá las notificaciones
 - `events` (array de string; requerido): Lista de eventos a notificar
 - `secret` (string; máx. largo 255): Clave secreta para verificar la autenticidad de las notificaciones
@@ -20868,6 +20901,7 @@ Tipo: object
 Tipo: object
 
 - `id` (string; ej: `dowe_2c9e5a1b7f3d0`): ID único del webhook
+- `scope` (string; valores: `company`, `account`; ej: `company`): `account`: recibe los eventos de todas las empresas de tu cuenta, también las que conectes después. `company`: los de una empresa.
 - `url` (string (uri)): URL del endpoint que recibe las notificaciones
 - `events` (array de string): Lista de eventos configurados
 - `events_display` (array de string): Nombres legibles de los eventos
