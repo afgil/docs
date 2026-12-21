@@ -4703,7 +4703,7 @@
           }
         ],
         "summary": "Listar webhooks",
-        "description": "Obtiene la lista de webhooks configurados para las entidades accesibles del usuario autenticado. Si se proporciona master_entity_id, filtra solo los webhooks de esa entidad.",
+        "description": "Obtiene la lista de webhooks configurados para las entidades accesibles del usuario autenticado. Si se proporciona master_entity_id, filtra solo los webhooks de esa entidad. Incluye los webhooks de tu cuenta (`scope: account`), que reciben los eventos de todas tus empresas.",
         "parameters": [
           {
             "name": "master_entity_id",
@@ -4714,6 +4714,19 @@
               "type": "integer"
             },
             "example": 123
+          },
+          {
+            "name": "scope",
+            "in": "query",
+            "required": false,
+            "description": "`account`: solo los webhooks de tu cuenta (todas tus empresas). Si no lo envías, la lista trae los webhooks de tus empresas y los de tu cuenta.",
+            "schema": {
+              "type": "string",
+              "enum": [
+                "account"
+              ]
+            },
+            "example": "account"
           }
         ],
         "responses": {
@@ -4842,7 +4855,7 @@
           }
         ],
         "summary": "Crear webhook",
-        "description": "Crea un nuevo webhook para una entidad específica del usuario autenticado.",
+        "description": "Crea un webhook para una empresa (`master_entity_id`) o para tu cuenta (`scope: account`). Un webhook de cuenta recibe los eventos de todas las empresas a las que tienes acceso, también las que conectes después: una sola URL y un solo secret en vez de un webhook por empresa.",
         "requestBody": {
           "required": true,
           "content": {
@@ -10707,14 +10720,23 @@
       "WebhookCreate": {
         "type": "object",
         "required": [
-          "master_entity_id",
           "url",
           "events"
         ],
         "properties": {
+          "scope": {
+            "type": "string",
+            "enum": [
+              "company",
+              "account"
+            ],
+            "default": "company",
+            "description": "`company` (por defecto): el webhook es de la empresa de `master_entity_id`. `account`: es de tu cuenta y recibe los eventos de todas tus empresas, también las que conectes después; no lleva `master_entity_id`. Con una API key de sandbox, un webhook de cuenta nace con `environment: sandbox` si no indicas otro.",
+            "example": "account"
+          },
           "master_entity_id": {
             "type": "string",
-            "description": "ID de la entidad maestra para la cual se crea el webhook",
+            "description": "ID de la empresa para la cual se crea el webhook. Requerido salvo con `scope: account`, donde no se envía.",
             "example": "ment_4829301923847"
           },
           "url": {
@@ -10780,6 +10802,16 @@
             "type": "string",
             "description": "ID único del webhook",
             "example": "dowe_2c9e5a1b7f3d0"
+          },
+          "scope": {
+            "type": "string",
+            "enum": [
+              "company",
+              "account"
+            ],
+            "readOnly": true,
+            "description": "`account`: recibe los eventos de todas las empresas de tu cuenta, también las que conectes después. `company`: los de una empresa.",
+            "example": "company"
           },
           "url": {
             "type": "string",

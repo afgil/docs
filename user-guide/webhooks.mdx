@@ -29,6 +29,15 @@ A diferencia de las APIs donde tú haces las consultas, con los webhooks **Tupan
    - **Activo**: Marca esta opción para activar el webhook
 4. Haz clic en **Guardar**
 
+### Para una empresa o para todas tus empresas
+
+Un webhook puede ser de una empresa o de tu cuenta. Uno de cuenta recibe los eventos de **todas las empresas a las que tienes acceso**, también las que conectes después: una sola URL y un solo secret en vez de repetir el webhook en cada empresa.
+
+- **Consola de developers:** en **Webhooks**, elige **Todas mis empresas** arriba y registra la URL.
+- **API:** [`POST /v2/webhooks/`](/api-reference/v2/webhooks-pages/create) con `"scope": "account"` y sin `master_entity_id`.
+
+El payload no cambia: cada evento dice de qué empresa es. Si se te quita el acceso a una empresa, el webhook de cuenta deja de recibir sus eventos.
+
 ### Ejemplo de configuración
 
 ```
