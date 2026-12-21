@@ -1,5 +1,5 @@
 
-Este endpoint permite obtener la lista de webhooks configurados para las entidades accesibles del usuario autenticado. Si se proporciona `master_entity_id`, filtra solo los webhooks de esa entidad específica.
+Este endpoint permite obtener la lista de webhooks configurados para las entidades accesibles del usuario autenticado y los webhooks de su cuenta (`scope: account`, para todas sus empresas). Si se proporciona `master_entity_id`, filtra solo los webhooks de esa entidad específica; con `scope=account`, solo los de la cuenta.
 
 ## ¿Para qué se usa?
 
@@ -12,6 +12,8 @@ Permite obtener la lista de webhooks configurados para las entidades accesibles 
 
 - Retorna todos los webhooks de las entidades accesibles del usuario
 - Si se proporciona `master_entity_id`, filtra solo los webhooks de esa entidad específica
+- Con `scope=account`, retorna solo los webhooks de tu cuenta, que reciben los eventos de todas tus empresas
+- Cada webhook trae `scope`: `account` (todas tus empresas) o `company` (una empresa)
 - Incluye información de eventos configurados, URLs de callback, estado activo/inactivo y métricas de entrega
 - Solo retorna webhooks de entidades a las que el usuario tiene acceso
 

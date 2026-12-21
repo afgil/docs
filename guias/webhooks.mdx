@@ -9,7 +9,7 @@ Emitir es asíncrono: la API acepta el lote al tiro y el resultado llega despué
 
 ## 1. Crea el webhook
 
-Un webhook es por empresa (`master_entity_id`). Elige solo los eventos que vas a usar y define un `secret` para firmar.
+Un webhook puede ser de una empresa (`master_entity_id`) o de tu cuenta (`"scope": "account"`, sin `master_entity_id`): uno de cuenta recibe los eventos de todas tus empresas, también las que conectes después. Si manejas muchas empresas, usa uno de cuenta en vez de repetir el mismo webhook en cada una. Elige solo los eventos que vas a usar y define un `secret` para firmar.
 
 ```bash
 curl -X POST https://api.tupana.ai/v2/webhooks/ \

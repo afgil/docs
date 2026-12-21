@@ -1,5 +1,5 @@
 
-Crea un nuevo webhook para recibir notificaciones automáticas cuando ocurren eventos relacionados con documentos. El webhook se asocia con una entidad específica del usuario autenticado.
+Crea un nuevo webhook para recibir notificaciones automáticas cuando ocurren eventos relacionados con documentos. El webhook es de una empresa (`master_entity_id`) o de tu cuenta (`scope: account`), y en ese caso recibe los eventos de todas tus empresas.
 
 ## ¿Para qué se usa?
 
@@ -25,8 +25,23 @@ Crea un nuevo webhook para recibir notificaciones automáticas cuando ocurren ev
 
 ## Consideraciones Importantes
 
-### Entidad maestra
-Debes especificar el `master_entity_id` de la entidad para la cual quieres crear el webhook. El usuario debe tener acceso a la entidad especificada.
+### Una empresa o todas tus empresas (`scope`)
+- **Una empresa** (`scope: company`, por defecto): envía el `master_entity_id` de la empresa. Debes tener acceso a ella.
+- **Todas tus empresas** (`scope: account`): no envíes `master_entity_id`. El webhook recibe los eventos de todas las empresas a las que tienes acceso, también las que conectes después. Es una sola URL y un solo `secret`, en vez de crear el mismo webhook en cada empresa. Si se te quita el acceso a una empresa, deja de recibir sus eventos.
+
+```bash
+curl -X POST https://api.tupana.ai/v2/webhooks/ \
+  -H "Authorization: Api-Key $TUPANA_API_KEY" \
+  -H "Content-Type: application/json" \
+  -d '{
+    "scope": "account",
+    "url": "https://mi-sistema.com/webhooks/tupana",
+    "events": ["document.issued", "document.rejected"],
+    "secret": "un-secreto-largo-y-aleatorio"
+  }'
+```
+
+Cada webhook trae `scope` en la respuesta. Con una API key de sandbox, un webhook de cuenta nace con `environment: sandbox` si no indicas otro. El payload de cada evento ya dice de qué empresa es, igual que en un webhook de empresa.
 
 ### Ambiente (`environment`)
 `both` (default) recibe los documentos de producción y de sandbox; `production` o `sandbox` los separan sobre la misma empresa. Los eventos que no son de documento (credenciales, folios, cobros, programados) se entregan como producción.
@@ -35,7 +50,7 @@ Debes especificar el `master_entity_id` de la entidad para la cual quieres crear
 `2`: todos los ids del payload son públicos (`docu_…`, `ment_…`), igual que la API v2. `1`: ids enteros, el contrato de la API v1. Si lo omites, el default sigue la ruta: `/v2/webhooks/` crea en 2 y `/v1/webhooks/` crea en 1. Ver [Identificadores en el payload](/user-guide/webhooks#identificadores-en-el-payload).
 
 ### Validación de URL
-No puede existir un webhook con la misma URL para la misma entidad. Si intentas crear un webhook duplicado, recibirás un error de validación.
+No puede existir un webhook con la misma URL para la misma empresa, ni dos webhooks de cuenta tuyos con la misma URL. Si intentas crear un webhook duplicado, recibirás un error de validación.
 
 ### Eventos disponibles
 - `document.issued` - Documento emitido exitosamente

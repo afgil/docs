@@ -8,6 +8,12 @@ rss: true
 
 Aquí registramos cada cambio de la API de Tupana que se nota desde tu integración: endpoints nuevos, campos, eventos de webhook, tipos de documento, límites y cambios de comportamiento. Las fechas son las de salida a producción. Suscríbete por RSS para enterarte de cada novedad.
 
+<Update label="21 de diciembre de 2026" description="Webhooks para todas tus empresas">
+  - [`POST /v2/webhooks/`](/api-reference/v2/webhooks-pages/create) acepta `"scope": "account"` (sin `master_entity_id`): un webhook de tu cuenta que recibe los eventos de todas las empresas a las que tienes acceso, también las que conectes después. Antes había que crear el mismo webhook en cada empresa.
+  - Cada webhook trae `scope` (`account` o `company`). [`GET /v2/webhooks/`](/api-reference/v2/webhooks-pages/list) incluye los webhooks de tu cuenta y acepta `?scope=account` para ver solo esos. El detalle, la edición y el borrado también los alcanzan.
+  - En la consola, la sección Webhooks tiene **Una empresa | Todas mis empresas**.
+</Update>
+
 <Update label="21 de diciembre de 2026" description="Tarjetas de crédito en más bancos">
   - Tupana Connect ofrece las tarjetas de crédito de **BCI** en personas, y de **Scotiabank**, **BancoEstado**, **Banco Security** y **BCI** (portal BCI 360) en empresas. Ver [Bancos con carga diaria de tarjetas](/api-reference/v2/banking/guides/card-movement-lifecycle#bancos-con-carga-diaria-de-tarjetas).
   - Las tarjetas de empresas de **BICE** se pueden pedir en Tupana Connect: quedan pendientes, sin costo, hasta que se carguen.
