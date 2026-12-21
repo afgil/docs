@@ -96,6 +96,64 @@ Al recibir cualquiera de ellos, llama a
 [`GET /v2/card-movements/sync/`](/api-reference/v2/card-movements/sync) con tu
 cursor: ahí vienen los movimientos completos.
 
+### `card_movement.created`
+
+Avisa que una tarjeta tiene **movimientos nuevos**. Llega al cerrar cada lectura
+de la tarjeta, la diaria y la primera carga al conectar, solo si esa lectura
+trajo movimientos que Tupana no tenía:
+
+- los cargos **por facturar** que aparecieron desde la lectura anterior
+  (`state: "pending"` si el banco todavía los muestra como autorización, o
+  `"posted"`);
+- los movimientos **facturados** que Tupana ve por primera vez, por ejemplo los
+  del histórico de estados de cuenta en la primera carga.
+
+```json
+{
+  "event": "card_movement.created",
+  "api_version": 2,
+  "created_at": "2026-12-21T09:14:37Z",
+  "data": {
+    "account_id": "bacc_Tc5520193847261",
+    "connection_id": "cred_9Pq5028174639201",
+    "company_id": "ment_3672486436546233854",
+    "card_movement_ids": ["cmov_Vx4810293847612", "cmov_Vx4810293847613"],
+    "count": 2
+  }
+}
+```
+
+| Campo | Qué es |
+| --- | --- |
+| `account_id` | La tarjeta: una [cuenta](/api-reference/v2/bank-accounts/list) con `type: "credit"`. |
+| `connection_id` | La conexión del banco que la leyó. |
+| `company_id` | La empresa (o persona) dueña de la conexión. |
+| `card_movement_ids` | Los movimientos nuevos de esa lectura, con ids `cmov_…`. |
+| `count` | Cuántos son. |
+
+Ten en cuenta:
+
+- **Uno por tarjeta y lectura.** Si una lectura trae movimientos nuevos en dos
+  tarjetas, llegan dos eventos, cada uno con su `account_id`. Una tarjeta
+  [bimoneda](/api-reference/v2/banking/guides/credit-cards#tarjetas-bimoneda-pesos-y-dólares)
+  son dos cuentas: la línea en pesos y la de dólares llegan por separado.
+- **Un cargo llega una sola vez como nuevo.** Cuando un cargo por facturar sale
+  después en el estado de cuenta, no vuelve a llegar en `card_movement.created`:
+  llega en `card_movement.billed`, con el mismo `cmov_…`.
+- **La primera carga puede traer muchos.** Al conectar una tarjeta se cargan sus
+  estados de cuenta disponibles, así que `card_movement_ids` puede traer
+  cientos de ids. No hace falta pedir uno por uno: la sincronización por cursor
+  los entrega en páginas.
+- **Si la lectura no trajo nada nuevo, no llega.** Para saber que la tarjeta se
+  leyó aunque no haya movimientos, mira `refreshed_at` de la cuenta en
+  [`GET /v2/bank-accounts/`](/api-reference/v2/bank-accounts/list).
+- **Puede llegar repetido** si tu endpoint no respondió a tiempo y se reintenta.
+  Usa el `cmov_…` como llave: un movimiento que ya tienes no se duplica.
+
+Al recibirlo, llama a
+[`GET /v2/card-movements/sync/`](/api-reference/v2/card-movements/sync) con tu
+cursor y guarda lo que venga.
+
 ### `card_statement.mismatch`
 
 Tupana verifica cada estado de cuenta al cierre: el saldo anterior más los
