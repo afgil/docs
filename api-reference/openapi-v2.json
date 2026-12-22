@@ -5386,6 +5386,12 @@
                             "type": "string",
                             "format": "date-time"
                           },
+                          "next_retry_at": {
+                            "type": "string",
+                            "format": "date-time",
+                            "nullable": true,
+                            "description": "Solo en un banco que todavía está conectando: cuándo Tupana volverá a intentar el login por su cuenta, después de una falla que no fue de la clave. `null` en cualquier otro caso."
+                          },
                           "business_activity": {
                             "type": "string",
                             "description": "Giro del emisor, tal como lo necesita el documento."

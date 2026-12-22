@@ -230,7 +230,8 @@ siempre que `event.origin` sea `https://developers.tupana.ai`.
 | `event` | Cuándo | Campos |
 |---------|--------|--------|
 | `open` | El widget cargó | |
-| `success` | El flujo terminó | `connection_id` (`cred_…`), `enrollment_id` (`cenr_…`, en el SII), `accounts_count` (en un banco) y `stays_open: true` en un banco |
+| `success` | El flujo terminó | `connection_id` (`cred_…`), `enrollment_id` (`cenr_…`, en el SII), `accounts_count` (en un banco) y `stays_open: true` en un banco. Con `already_connected: true` cuando el banco ya estaba conectado y tu usuario no ingresó la clave: el `connection_id` es el de la conexión que ya existía |
+| `pending` | Un banco falló por algo que no es la clave y Tupana lo reintenta solo. Sale cuando tu usuario aprieta **Listo** en «Seguimos intentando por ti»; después viene `exit`. Ver [Reintentos automáticos](/api-reference/v2/connect/tupana-connect#reintentos-automáticos-de-un-banco) | `connection_id` (`cred_…`), `enrollment_id`, `next_retry_at` (fecha y hora del próximo reintento; `null` si uno está corriendo) |
 | `exit` | Tu usuario cerró, o apretó **Listo** al final | |
 | `resize` | Cambió la altura (solo con `embed=1`) | `height` en píxeles |
 | `market_invoicer_activated` | Se activó la emisión tras migrar desde un facturador de mercado | `connection_id` |
