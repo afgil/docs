@@ -107,6 +107,12 @@ y los movimientos se leen igual venga de donde venga.
 | `degraded` | Banco: alguna cuenta quedó detenida tras fallos repetidos; las demás siguen. | Nada por tu lado; Tupana la revisa. Si persiste, reconectar. |
 | `inactive` | Alguien la desactivó con `DELETE`. | Volver a conectar con Tupana Connect si hace falta. |
 
+Un banco que todavía no conecta figura con `status: "connecting"`. Si su login
+falló por algo que no es la clave, Tupana lo reintenta solo y la fila trae
+`next_retry_at`, la fecha y hora del próximo intento (`null` en cualquier otro
+caso). No hay nada que hacer por tu lado ni por el de tu usuario: ver
+[Reintentos automáticos](/api-reference/v2/connect/tupana-connect#reintentos-automáticos-de-un-banco).
+
 En las conexiones de banco el estado sale de la conexión bancaria misma, no
 solo de la clave guardada: un link al que el banco le pidió volver a entrar es
 `requires_action` aunque la clave no haya cambiado.

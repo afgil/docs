@@ -71,6 +71,7 @@ window.addEventListener('message', (event) => {
     |---------|----------|
     | `open` | El widget cargó |
     | `success` | El flujo terminó. Trae `connection_id` y, en un banco, `stays_open: true`. **No** es la fuente de verdad |
+    | `pending` | Un banco no respondió bien y Tupana lo sigue intentando solo. Trae `connection_id` y `next_retry_at`. Después viene `exit` |
     | `exit` | El usuario cerró, o apretó **Listo** al final |
 
     Los campos de cada evento están en
@@ -287,6 +288,7 @@ dice si la credencial quedó.
 | `success` | El flujo terminó. Cierra el modal y guarda el `connection_id` |
 | `exit` | Cerró antes de terminar. No hay conexión nueva |
 | `connection.active` | La institución aceptó la clave. Esta es la confirmación |
+| `pending` | Un banco falló por algo que no es la clave. Tupana lo reintenta solo; espera el webhook |
 | `connection.requires_action` | La clave no sirvió. El widget deja reintentar |
 
 ### SII
@@ -318,6 +320,35 @@ El widget no manda `success` cuando guarda la clave. Se queda en
   corregirla, y no hay `success`. Tu backend recibe
   `connection.requires_action`.
 - El usuario cierra antes: `exit`. Eso no confirma la conexión. Si el banco igual acepta la clave, llega `connection.active`.
+- El banco falló por algo que no es la clave (su portal no cargó, no
+  respondió): ver [Reintentos automáticos](#reintentos-automáticos-de-un-banco).
+
+### Reintentos automáticos de un banco
+
+A veces el login de un banco falla sin que la clave tenga la culpa: el
+portal del banco no cargó, no mostró su formulario, o aceptó la clave y
+falló después. En esos casos Tupana guarda la clave y reintenta solo, sin que
+tu usuario vuelva a escribirla.
+
+- **Qué ve tu usuario:** la pantalla «Seguimos intentando por ti», que le dice
+  que su clave quedó guardada y que no necesita ingresarla de nuevo. No hay
+  botón para reintentar: volver a escribir claves es lo que hace que los
+  bancos las bloqueen.
+- **Cuándo se reintenta:** una vez al instante, mientras lee el mensaje, y
+  después a los 10 minutos, a 1 hora y a las 4 horas.
+- **Qué recibe tu frontend:** si aprieta **Listo**, `pending` con el
+  `connection_id`, el `enrollment_id` y `next_retry_at`, y después `exit`. Si
+  el reintento conecta mientras mira, el widget sigue como siempre y manda
+  `success`.
+- **Qué recibe tu backend:** nada mientras se reintenta. Al final llega
+  `connection.active` si conectó, o `connection.requires_action` si se
+  acabaron los reintentos o el banco rechazó la clave en uno de ellos.
+- **Qué muestra la API:** la conexión figura en
+  [`GET /v2/connections/`](/api-reference/v2/connections/list) con
+  `status: "connecting"` y `next_retry_at`.
+
+Una clave que el banco rechaza nunca se reintenta: eso sigue terminando en
+`connection.requires_action` de inmediato.
 
 Guardar la clave con estado interno `VALID` no es la confirmación. La
 confirmación es `connection.active`, cuando el banco ya listó las cuentas.

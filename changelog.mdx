@@ -8,6 +8,13 @@ rss: true
 
 Aquí registramos cada cambio de la API de Tupana que se nota desde tu integración: endpoints nuevos, campos, eventos de webhook, tipos de documento, límites y cambios de comportamiento. Las fechas son las de salida a producción. Suscríbete por RSS para enterarte de cada novedad.
 
+<Update label="22 de diciembre de 2026" description="Tupana Connect reintenta solo los bancos que no respondieron">
+  - Cuando el login de un banco falla por algo que no es la clave (su portal no cargó o no respondió), Tupana guarda la clave y reintenta solo: al instante, a los 10 minutos, a 1 hora y a las 4 horas. Tu usuario ve «Seguimos intentando por ti» y no tiene que ingresar la clave de nuevo. Ver [Reintentos automáticos](/api-reference/v2/connect/tupana-connect#reintentos-automáticos-de-un-banco).
+  - Evento nuevo del widget: `pending`, con `connection_id`, `enrollment_id` y `next_retry_at`. El webhook `connection.active` o `connection.requires_action` llega cuando los reintentos terminan.
+  - [`GET /v2/connections/`](/api-reference/v2/connections/list) trae `next_retry_at` en un banco que se está reintentando.
+  - Cuando el banco que tu usuario elige ya está conectado y funcionando, el widget se lo dice antes de pedir la clave. Si aprieta **Listo**, `success` llega con `already_connected: true` y el `connection_id` de la conexión que ya existía.
+</Update>
+
 <Update label="21 de diciembre de 2026" description="Webhooks para todas tus empresas">
   - [`POST /v2/webhooks/`](/api-reference/v2/webhooks-pages/create) acepta `"scope": "account"` (sin `master_entity_id`): un webhook de tu cuenta que recibe los eventos de todas las empresas a las que tienes acceso, también las que conectes después. Antes había que crear el mismo webhook en cada empresa.
   - Cada webhook trae `scope` (`account` o `company`). [`GET /v2/webhooks/`](/api-reference/v2/webhooks-pages/list) incluye los webhooks de tu cuenta y acepta `?scope=account` para ver solo esos. El detalle, la edición y el borrado también los alcanzan.
