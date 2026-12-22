@@ -6135,8 +6135,8 @@
             "apiKeyAuth": []
           }
         ],
-        "summary": "Reautorizar una conexión de banco",
-        "description": "Abre Tupana Connect para volver a entrar al banco de una conexión existente. La conexión conserva su `connection_id` y queda en `requires_action` hasta que el usuario reconecte.",
+        "summary": "Reautorizar una conexión",
+        "description": "Abre Tupana Connect en el formulario de la clave de una conexión existente (banco o SII): empresa, banco y RUT de quien entra ya escritos; el usuario solo escribe la clave nueva. No vuelve a preguntar qué leer: la conexión sigue leyendo lo mismo y conserva su `connection_id`. Una conexión de banco queda en `requires_action` hasta que el usuario reconecte; una del SII sigue `active`.",
         "parameters": [
           {
             "name": "connection_id",
@@ -6246,7 +6246,7 @@
             }
           },
           "400": {
-            "description": "Conexión tributaria, sin banco asociado, o falta `company_id`"
+            "description": "Sin banco o empresa asociada, no es de banco ni del SII, o falta `company_id`"
           },
           "403": {
             "description": "Una API key de sandbox no abre producción"
