@@ -220,8 +220,10 @@ API responde `400`.
 
 Cuando una conexión de banco queda en `requires_action`, no abras una sesión
 desde cero: [`POST /connections/{connection_id}/reauthorizations/`](/api-reference/v2/connections/reauthorize)
-te devuelve un `client_token` con la empresa y el banco ya elegidos, y la
-conexión conserva su `connection_id` al terminar.
+te devuelve un `client_token` que abre el widget directo en el formulario de
+la clave: empresa, banco y RUT de quien entra ya escritos, sin volver a
+preguntar qué leer. La conexión conserva su `connection_id` al terminar. Sirve
+también para cambiar las claves de una conexión del SII.
 
 ## Lo que ve tu usuario
 
