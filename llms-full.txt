@@ -6257,6 +6257,7 @@ defaults y errores, está en [Crear sesión](https://docs.tupana.ai/api-referenc
 | `refresh_frequency` | Solo bancos. `3hours` (cada 3 horas) o `daily` (una vez al día). Ver [Frecuencia de los bancos](#frecuencia-de-los-bancos) |
 | `refresh_frequency_by_institution` | Solo bancos. `{"cl_banco_de_chile": "daily"}`, con el `code` de `GET /v2/institutions/`. Gana sobre `refresh_frequency` |
 | `ask_user` | Qué elige tu usuario: `"products"` y/o `"refresh_frequency"`. Default `[]`: no se pregunta nada |
+| `prices` | Opcional. El precio que le cobras a tu usuario por `movements` y/o `credit_cards`, como texto. Sale en el widget bajo cada opción. Sin `prices`, no se muestra ningún precio. Ver [Precios en el widget](https://docs.tupana.ai/api-reference/v2/connect/create-session#precios-en-el-widget-prices) |
 
 > **Info:** Por defecto el widget no le pregunta nada a tu usuario: conecta solo saldos y
 movimientos y el banco se actualiza cada 3 horas. Lo que mandas queda fijo; tu
@@ -6579,6 +6580,7 @@ tampoco está ahí, el de Tupana (columna **Default**).
 | `refresh_frequency` | string | `3hours`, `daily` | Tu consola, si no `3hours` | Solo bancos. Cada cuánto se leen los bancos de esta sesión. Queda fija, salvo que pongas `"refresh_frequency"` en `ask_user` |
 | `refresh_frequency_by_institution` | objeto `{code: frecuencia}` | Códigos de [`GET /v2/institutions/`](https://docs.tupana.ai/api-reference/v2/institutions/list) y `3hours` o `daily` | Tu consola | Solo bancos. Frecuencia por banco, por ejemplo `{"cl_banco_de_chile": "daily"}`. Gana sobre `refresh_frequency` para ese banco |
 | `ask_user` | array de string | `products`, `refresh_frequency` | `[]` | Qué elige tu usuario dentro del widget. Ver [ask_user](#qué-se-le-pregunta-a-tu-usuario-ask_user) |
+| `prices` | objeto `{producto: texto}` | Llaves `movements` y/o `credit_cards`, textos de 1 a 120 caracteres | Ninguno | Solo bancos. El precio que tú le cobras a tu usuario por cada producto. El widget lo muestra bajo esa opción. Ver [Precios en el widget](#precios-en-el-widget-prices) |
 
 Algunos códigos de banco: `cl_banco_de_chile`, `cl_banco_santander`,
 `cl_banco_bci`, `cl_banco_bci_360`, `cl_banco_estado`, `cl_banco_itau`,
@@ -6625,6 +6627,37 @@ Detalles:
   **Dejar que tu cliente elija la frecuencia al terminar** en la consola
   (apagado por defecto). Si mandas `ask_user`, manda `ask_user`.
 - `"refresh_frequency"` en `ask_user` exige `banking` en `capabilities`.
+
+### Precios en el widget (prices)
+
+Si le cobras a tu usuario por conectar su banco, puedes mostrarle el precio
+dentro del widget, justo donde elige qué conectar. Es opcional: si no mandas
+`prices`, el widget no muestra ningún precio.
+
+```json
+{
+  "capabilities": ["banking"],
+  "products": ["movements", "credit_cards"],
+  "ask_user": ["products"],
+  "prices": {
+    "movements": "0,35 UF + IVA al mes",
+    "credit_cards": "$5.000 al mes por banco"
+  }
+}
+```
+
+- Es solo texto: lo escribes tú, en tu moneda y con tus palabras. Tupana no lo
+  calcula, no lo convierte y no cobra nada por él; lo que pagas a Tupana sigue
+  siendo tu plan.
+- Cada precio sale bajo su opción. Con `"products"` en `ask_user`, bajo cada
+  casilla del selector. Si no hay nada que elegir (un solo producto, o un
+  banco que no lee tarjetas), el widget muestra lo que se conecta con su
+  precio, junto a la clave del banco.
+- Solo puedes poner precio a un producto que la sesión ofrece en `products`:
+  `"credit_cards"` en `prices` sin `"credit_cards"` en `products` responde
+  `400`. También responde `400` una llave que no es un producto o un texto
+  vacío o de más de 120 caracteres.
+- `accounts` se acepta como nombre antiguo de `movements`.
 
 #### Ejemplo: todo fijo, sin preguntas
 
@@ -12968,6 +13001,11 @@ movimientos** o **Tarjetas de crédito** (puede conectar solo las tarjetas). En
 los demás bancos esa opción no aparece. Ver
 [Crear sesión](https://docs.tupana.ai/api-reference/v2/connect/create-session#qué-se-le-pregunta-a-tu-usuario-ask_user).
 
+Si le cobras a tu usuario por las tarjetas, manda el precio en `prices`, por
+ejemplo `"prices": {"credit_cards": "$5.000 al mes por banco"}`. El widget lo
+muestra bajo la opción **Tarjetas de crédito**. Ver
+[Precios en el widget](https://docs.tupana.ai/api-reference/v2/connect/create-session#precios-en-el-widget-prices).
+
 En las conexiones de personas (Banco Santander, Banco de Chile, BCI, BICE y Banco Falabella), la tarjeta viene incluida en la
 conexión del banco, sin costo adicional. Si conecta solo las tarjetas, se cobra la conexión del banco
 completa, igual que si conectara saldos y movimientos.
@@ -19172,6 +19210,9 @@ Cuerpo (`application/json`): object
 - `refresh_frequency_by_institution` (object): Frecuencia por banco, con el `code` de `GET /v2/institutions/`. Gana sobre `refresh_frequency` para ese banco. Un código que no existe responde 400. Solo bancos (requiere `banking` en `capabilities`): con solo capacidades del SII responde 400. La frecuencia del SII es otra y se cambia en `/v1/sync-settings/`.
 - `products` (array de string; default: `["movements"]`): Qué se conecta de cada banco: `movements` (saldos y movimientos de cuentas corrientes y vista) y/o `credit_cards` (tarjetas de crédito, solo en los bancos que las leen para ese RUT). Lo que mandas se conecta sin preguntar, salvo que pongas `"products"` en `ask_user`. `accounts` se sigue aceptando como `movements`.
 - `ask_user` (array de string; default: `[]`): Qué elige tu usuario dentro del widget. `products`: el selector de productos (solo en un banco que lee tarjetas para ese RUT, con `movements` marcado). `refresh_frequency`: el paso del final con la frecuencia que mandaste ya marcada; requiere `banking` en `capabilities`. Lo que no está en `ask_user` queda fijo. Un valor desconocido responde 400.
+- `prices` (object): Opcional, solo bancos. El precio que le cobras a tu usuario por cada producto, como texto (1 a 120 caracteres). El widget lo muestra bajo esa opción. Tupana no lo calcula ni lo cobra. Solo productos que la sesión ofrece en `products`; si no, `400`. Sin `prices`, el widget no muestra precios.
+  - `movements` (string; ej: `0,35 UF + IVA al mes`; máx. largo 120)
+  - `credit_cards` (string; ej: `$5.000 al mes por banco`; máx. largo 120)
 
 Ejemplo de cuerpo:
 
