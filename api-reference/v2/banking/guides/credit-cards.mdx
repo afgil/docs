@@ -105,6 +105,11 @@ movimientos** o **Tarjetas de crédito** (puede conectar solo las tarjetas). En
 los demás bancos esa opción no aparece. Ver
 [Crear sesión](/api-reference/v2/connect/create-session#qué-se-le-pregunta-a-tu-usuario-ask_user).
 
+Si le cobras a tu usuario por las tarjetas, manda el precio en `prices`, por
+ejemplo `"prices": {"credit_cards": "$5.000 al mes por banco"}`. El widget lo
+muestra bajo la opción **Tarjetas de crédito**. Ver
+[Precios en el widget](/api-reference/v2/connect/create-session#precios-en-el-widget-prices).
+
 En las conexiones de personas (Banco Santander, Banco de Chile, BCI, BICE y Banco Falabella), la tarjeta viene incluida en la
 conexión del banco, sin costo adicional. Si conecta solo las tarjetas, se cobra la conexión del banco
 completa, igual que si conectara saldos y movimientos.
