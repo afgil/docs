@@ -120,6 +120,7 @@ defaults y errores, está en [Crear sesión](/api-reference/v2/connect/create-se
 | `refresh_frequency` | Solo bancos. `3hours` (cada 3 horas) o `daily` (una vez al día). Ver [Frecuencia de los bancos](#frecuencia-de-los-bancos) |
 | `refresh_frequency_by_institution` | Solo bancos. `{"cl_banco_de_chile": "daily"}`, con el `code` de `GET /v2/institutions/`. Gana sobre `refresh_frequency` |
 | `ask_user` | Qué elige tu usuario: `"products"` y/o `"refresh_frequency"`. Default `[]`: no se pregunta nada |
+| `prices` | Opcional. El precio que le cobras a tu usuario por `movements` y/o `credit_cards`, como texto. Sale en el widget bajo cada opción. Sin `prices`, no se muestra ningún precio. Ver [Precios en el widget](/api-reference/v2/connect/create-session#precios-en-el-widget-prices) |
 
 <Info>
 Por defecto el widget no le pregunta nada a tu usuario: conecta solo saldos y
