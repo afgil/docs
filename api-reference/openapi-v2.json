@@ -5088,6 +5088,23 @@
                       "refresh_frequency"
                     ],
                     "description": "Qué elige tu usuario dentro del widget. `products`: el selector de productos (solo en un banco que lee tarjetas para ese RUT, con `movements` marcado). `refresh_frequency`: el paso del final con la frecuencia que mandaste ya marcada; requiere `banking` en `capabilities`. Lo que no está en `ask_user` queda fijo. Un valor desconocido responde 400."
+                  },
+                  "prices": {
+                    "type": "object",
+                    "description": "Opcional, solo bancos. El precio que le cobras a tu usuario por cada producto, como texto (1 a 120 caracteres). El widget lo muestra bajo esa opción. Tupana no lo calcula ni lo cobra. Solo productos que la sesión ofrece en `products`; si no, `400`. Sin `prices`, el widget no muestra precios.",
+                    "properties": {
+                      "movements": {
+                        "type": "string",
+                        "maxLength": 120,
+                        "example": "0,35 UF + IVA al mes"
+                      },
+                      "credit_cards": {
+                        "type": "string",
+                        "maxLength": 120,
+                        "example": "$5.000 al mes por banco"
+                      }
+                    },
+                    "additionalProperties": false
                   }
                 }
               },
