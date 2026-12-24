@@ -8,6 +8,14 @@ rss: true
 
 Aquí registramos cada cambio de la API de Tupana que se nota desde tu integración: endpoints nuevos, campos, eventos de webhook, tipos de documento, límites y cambios de comportamiento. Las fechas son las de salida a producción. Suscríbete por RSS para enterarte de cada novedad.
 
+<Update label="24 de diciembre de 2026" description="Banca personas y banca empresas son bancos distintos">
+  - [`GET /v2/institutions/`](/api-reference/v2/institutions/list) lista dos bancos por cada institución que tiene banca personas: el de empresas conserva el código de siempre (`cl_banco_bci`, "BCI Empresas") y el de personas agrega `_personas` (`cl_banco_bci_personas`, "BCI Personas"). Aplica a Banco de Chile, Santander, BancoEstado, BCI, Itaú, Scotiabank, BICE y Falabella.
+  - **Cambio de comportamiento:** en la conexión de una persona, `provider` e `institution.code` pasan del código de la institución al del banco de personas (`cl_banco_bci` → `cl_banco_bci_personas`), en [`GET /v2/connections/`](/api-reference/v2/connections/list), en [`GET /v2/bank-accounts/`](/api-reference/v2/bank-accounts/list) y en los webhooks `connection.*`. Las conexiones de empresas conservan su código. Si comparas `provider` contra el código de la institución para una persona, cambia la comparación.
+  - **Cambio de comportamiento:** el `institution.name` de una conexión o cuenta de empresa de esas instituciones ahora dice "Empresas" ("BCI Empresas").
+  - Tupana Connect acepta el código del banco de personas en `bank` (`&bank=cl_banco_bci_personas`): abre una cuenta personal de ese banco, sin necesidad de `holder=individual`.
+  - La clave de la banca personas y la del portal de empresas de un mismo RUT se guardan por separado: ingresar una no reemplaza la otra, y un rechazo del banco en una no detiene la lectura de la otra.
+</Update>
+
 <Update label="22 de diciembre de 2026" description="Tupana Connect reintenta solo los bancos que no respondieron">
   - Cuando el login de un banco falla por algo que no es la clave (su portal no cargó o no respondió), Tupana guarda la clave y reintenta solo: al instante, a los 10 minutos, a 1 hora y a las 4 horas. Tu usuario ve «Seguimos intentando por ti» y no tiene que ingresar la clave de nuevo. Ver [Reintentos automáticos](/api-reference/v2/connect/tupana-connect#reintentos-automáticos-de-un-banco).
   - Evento nuevo del widget: `pending`, con `connection_id`, `enrollment_id` y `next_retry_at`. El webhook `connection.active` o `connection.requires_action` llega cuando los reintentos terminan.
