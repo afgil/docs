@@ -35,6 +35,11 @@ curl https://api.tupana.ai/v2/institutions/ \
 
 - `code` identifica al banco en toda la API: es el que verás en las conexiones y,
   más adelante, en cada cuenta y movimiento.
+- Una institución con banca personas son dos bancos: el de empresas lleva el
+  código de la institución (`cl_banco_bci`, "BCI Empresas") y el de personas le
+  agrega `_personas` (`cl_banco_bci_personas`, "BCI Personas"). Cada uno tiene su
+  propia clave: la de la banca personas de alguien no es la de su portal de
+  empresas.
 - `source` es el conector con que Tupana lee ese banco. Es informativo: no
   cambia lo que recibes.
 - `status` es `available` cuando el banco entrega datos, y `coming_soon` cuando

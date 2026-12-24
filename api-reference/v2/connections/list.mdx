@@ -82,7 +82,9 @@ y una o más conexiones de banco (`type: "bank"`). En una conexión de banco,
 `provider` es el código de la institución (`cl_banco_santander`,
 `cl_banco_estado`, `cl_banco_bci`…), el mismo `code` de
 [`GET /institutions/`](/api-reference/v2/institutions/list), e `institution`
-trae ese código con el nombre del banco. `?type=tax` o `?type=bank` trae solo unas u
+trae ese código con el nombre del banco. La conexión de una persona trae el
+banco de personas de la institución (`cl_banco_bci_personas`, "BCI Personas") y
+la de una empresa el de empresas (`cl_banco_bci`, "BCI Empresas"). `?type=tax` o `?type=bank` trae solo unas u
 otras; `meta.total` cuenta las conexiones de ese tipo. Otro
 valor responde `400`.
 
