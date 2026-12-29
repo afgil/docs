@@ -6,7 +6,7 @@ description: 'Puertos, unidades de peso y tipos de bulto del SII para guías de 
 Los traslados de exportación declaran puertos, peso y bultos con los **códigos de las tablas de Aduana del SII**. Las mismas tablas se usan en dos lugares:
 
 - **Guía de despacho (DTE 52)** con `transport_type` `"8"` o `"9"`: dentro de `transport_data`, en los campos `departure_port_code`, `arrival_port_code`, `gross_weight_unit_code` y `package_type_code`.
-- **Factura de exportación (DTE 110), nota de débito (111) y nota de crédito (112)**: dentro de `export_data`, con los mismos nombres de campo.
+- **Factura de exportación (DTE 110), nota de débito (111) y nota de crédito (112)**: dentro de `export_data`, con los mismos nombres de campo (`departure_port_code`, `arrival_port_code`, las unidades de peso y `package_type_code`).
 
 <Warning>
   Estos códigos son los del **Anexo 51-11 del Compendio de Normas Aduaneras**, y no coinciden con ninguna otra numeración de puertos. En particular, **no son los códigos del SAG**: el `262` es BUENOS AIRES en esta tabla y MIAMI en la del SAG. Todos los códigos de puerto tienen **tres dígitos**, entre 111 y 999: si tienes uno de uno o dos dígitos, no es de esta tabla.
@@ -384,7 +384,10 @@ En la factura de exportación (`export_data`) la misma tabla sirve para las tres
 
 ## Tipos de bulto
 
-`package_type_code` (`Aduana/TipoBultos/CodTpoBultos`), obligatorio cuando se informa `total_packages` (`Aduana/TotBultos`).
+`package_type_code` (`Aduana/TipoBultos/CodTpoBultos`). Se acepta el código o el nombre (`"80"` o `"PALLETS"`).
+
+- **Guía de despacho (`transport_data`)**: obligatorio cuando se informa `total_packages` (`Aduana/TotBultos`).
+- **Factura de exportación (`export_data`)**: opcional; cuando se envía, requiere `total_packages`. Las marcas van en `package_marks`. Para un contenedor (`73`, `74`, `75`, `76` o `78`) son obligatorios `container_id`, `seal_number` y `seal_issuer`. Detalle en [Emisión masiva de documentos](/api-reference/documents/batch), sección "Factura de Exportación (DTE 110)".
 
 | Código | Nombre | Código | Nombre | Código | Nombre |
 |---|---|---|---|---|---|

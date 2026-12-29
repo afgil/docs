@@ -40,7 +40,7 @@ curl https://api.tupana.ai/api/documents/export-currencies/
 </ParamField>
 
 <ParamField body="currency_day" type="string">
-  Fecha (`YYYY-MM-DD`) para tomar el tipo de cambio observado. Alternativa a `exchange_rate` cuando la moneda es dólar.
+  Solo en documentos programados: fecha (`YYYY-MM-DD`) para tomar el tipo de cambio observado. No es un campo de `export_data` en la emisión de documentos (`/documents/batch/`), donde se informa como campo desconocido.
 </ParamField>
 
 ```json export_data
@@ -54,7 +54,7 @@ curl https://api.tupana.ai/api/documents/export-currencies/
 
 <Note>
   **Reglas del tipo de cambio:**
-  - Para **dólar estadounidense** (`currency_code: "13"`) debes enviar `exchange_rate` **o** `currency_day`.
+  - Para **dólar estadounidense** (`currency_code: "13"`), si no envías `exchange_rate` se usa el tipo de cambio observado publicado para la fecha de emisión. En documentos programados puedes indicar el día con `currency_day`.
   - Para **cualquier otra moneda** distinta de peso chileno, `exchange_rate` es **obligatorio**.
 </Note>
 
