@@ -8,6 +8,12 @@ rss: true
 
 Aquí registramos cada cambio de la API de Tupana que se nota desde tu integración: endpoints nuevos, campos, eventos de webhook, tipos de documento, límites y cambios de comportamiento. Las fechas son las de salida a producción. Suscríbete por RSS para enterarte de cada novedad.
 
+<Update label="PENDIENTE DE DEPLOY" description="Tipo de bulto en la factura de exportación">
+  - `export_data` de la factura de exportación (DTE 110, 111 y 112) acepta `package_type_code`: el tipo de bulto de la tabla de Aduana del SII, por código o nombre (`"80"` o `"PALLETS"`), junto a `total_packages`. Las marcas van en `package_marks`; para un contenedor se informan `container_id`, `seal_number` y `seal_issuer`. Disponible para empresas que emiten con el facturador de mercado. Ver [Emisión masiva de documentos](/api-reference/v2/documents/batch) y [Tipos de bulto](/user-guide/transport-codes#tipos-de-bulto).
+  - **Cambio de comportamiento:** peso, flete, seguro y tipo de bulto enviados para una empresa que emite con el facturador gratuito del SII se rechazan en el envío con `422`. Antes el lote se aceptaba (`201`) y el documento quedaba en `standby` sin emitirse.
+  - Corrección de la documentación: la moneda de una exportación va en `export_data.currency_code` (código del SII). `header.currency` nunca fue un campo de la API y se quitó de los ejemplos.
+</Update>
+
 <Update label="24 de diciembre de 2026" description="Banca personas y banca empresas son bancos distintos">
   - [`GET /v2/institutions/`](/api-reference/v2/institutions/list) lista dos bancos por cada institución que tiene banca personas: el de empresas conserva el código de siempre (`cl_banco_bci`, "BCI Empresas") y el de personas agrega `_personas` (`cl_banco_bci_personas`, "BCI Personas"). Aplica a Banco de Chile, Santander, BancoEstado, BCI, Itaú, Scotiabank, BICE y Falabella.
   - **Cambio de comportamiento:** en la conexión de una persona, `provider` e `institution.code` pasan del código de la institución al del banco de personas (`cl_banco_bci` → `cl_banco_bci_personas`), en [`GET /v2/connections/`](/api-reference/v2/connections/list), en [`GET /v2/bank-accounts/`](/api-reference/v2/bank-accounts/list) y en los webhooks `connection.*`. Las conexiones de empresas conservan su código. Si comparas `provider` contra el código de la institución para una persona, cambia la comparación.

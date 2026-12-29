@@ -2306,6 +2306,35 @@
             "type": "string",
             "description": "Número total de bultos"
           },
+          "package_type_code": {
+            "type": "string",
+            "description": "Tipo de bulto (Aduana/TipoBultos/CodTpoBultos), según la tabla de tipos de bulto de Aduana del SII: código o nombre, por ejemplo \"80\" o \"PALLETS\". Opcional; requiere total_packages. Solo para empresas que emiten con el facturador de mercado (422 en otro caso). Ver /user-guide/transport-codes",
+            "example": "80"
+          },
+          "package_marks": {
+            "type": "string",
+            "maxLength": 255,
+            "description": "Marcas de los bultos (Aduana/TipoBultos/Marcas). Requiere package_type_code. Sin el campo el documento sale con SIN MARCAS. No aplica a un contenedor.",
+            "example": "SS-2026-014"
+          },
+          "container_id": {
+            "type": "string",
+            "maxLength": 25,
+            "description": "Identificación del contenedor (Aduana/TipoBultos/IdContainer). Obligatorio, junto a seal_number y seal_issuer, cuando package_type_code es un contenedor (73, 74, 75, 76 o 78); se rechaza con otro tipo de bulto.",
+            "example": "MSKU123456-7"
+          },
+          "seal_number": {
+            "type": "string",
+            "maxLength": 20,
+            "description": "Número del sello del contenedor (Aduana/TipoBultos/Sello). Obligatorio cuando package_type_code es un contenedor.",
+            "example": "CL998877"
+          },
+          "seal_issuer": {
+            "type": "string",
+            "maxLength": 70,
+            "description": "Emisor del sello del contenedor (Aduana/TipoBultos/EmisorSello). Obligatorio cuando package_type_code es un contenedor.",
+            "example": "MAERSK"
+          },
           "sale_mode_code": {
             "type": "string",
             "description": "Código de modalidad de venta"
