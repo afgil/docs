@@ -139,6 +139,8 @@ Cada notificación incluye los siguientes headers:
 - **`scheduled_document.run_started`**: Se inició la ejecución de un documento programado
 - **`scheduled_document.run_succeeded`**: La ejecución de un documento programado fue exitosa
 - **`scheduled_document.run_failed`**: La ejecución de un documento programado falló
+- **`scheduled_document.charge_succeeded`**: Se pagó el cobro con tarjeta de un documento programado que cobra antes de emitir
+- **`scheduled_document.charge_failed`**: Se rechazó el cobro con tarjeta de un documento programado que cobra antes de emitir
 
 ### Eventos de lote
 
@@ -188,6 +190,8 @@ Cada evento tiene una estructura de payload específica. Navega a cada evento pa
   - [scheduled_document.run_started](#scheduled_documentrun_started)
   - [scheduled_document.run_succeeded](#scheduled_documentrun_succeeded)
   - [scheduled_document.run_failed](#scheduled_documentrun_failed)
+  - [scheduled_document.charge_succeeded](#scheduled_documentcharge_succeeded)
+  - [scheduled_document.charge_failed](#scheduled_documentcharge_failed)
 - [Eventos de Lote](#eventos-de-lote)
   - [batch.intake_failed](#batchintake_failed)
 - [Eventos de Credenciales](#eventos-de-credenciales)
@@ -838,6 +842,67 @@ Se dispara cuando falla la ejecución de un documento programado.
   }
 }
 ```
+
+#### scheduled_document.charge_succeeded
+
+Solo para documentos programados con `is_charge_first: true`, que cobran la tarjeta inscrita del receptor **antes** de emitir. Se dispara cuando ese cobro se pagó. El documento se envía a emitir justo después y avisa por su cuenta con `document.issued`.
+
+```json
+{
+  "event": "scheduled_document.charge_succeeded",
+  "created_at": "2027-02-07T13:00:12.123456Z",
+  "data": {
+    "id": "sadc_5820193746120",
+    "status": "paid",
+    "kind": "cycle",
+    "due_on": "2027-02-07",
+    "amount": 119000,
+    "currency": "CLP",
+    "attempts": 1,
+    "paid_at": "2027-02-07T13:00:11.654321Z",
+    "error": null,
+    "scheduled_document": { "id": "scdo_2938475610293" },
+    "sender": { "id": "ment_1029384756102", "name": "Mi Empresa SpA", "tax_id": "76.111.111-6" },
+    "receiver": { "id": "ment_5647382910564", "name": "Cliente SpA", "tax_id": "76.222.222-2" },
+    "document": { "id": "docu_8473629105847" }
+  }
+}
+```
+
+- `due_on` es el día de la ejecución programada que se cobró.
+- `amount` es el total cobrado, en pesos, IVA incluido.
+- `document` es el documento que se emite con este cobro. Cuando llega este evento todavía puede no tener folio.
+
+#### scheduled_document.charge_failed
+
+Solo para documentos programados con `is_charge_first: true`. Se dispara cuando el cobro con tarjeta fue rechazado: **no se emite ningún documento** para esa ejecución y no hay reintentos automáticos. El documento programado conserva sus fechas, así que la siguiente ejecución se cobra en su día.
+
+```json
+{
+  "event": "scheduled_document.charge_failed",
+  "created_at": "2027-02-07T13:00:12.123456Z",
+  "data": {
+    "id": "sadc_5820193746120",
+    "status": "rejected",
+    "kind": "cycle",
+    "due_on": "2027-02-07",
+    "amount": 119000,
+    "currency": "CLP",
+    "attempts": 1,
+    "paid_at": null,
+    "error": { "code": -4, "message": "Sin cupo disponible" },
+    "scheduled_document": { "id": "scdo_2938475610293" },
+    "sender": { "id": "ment_1029384756102", "name": "Mi Empresa SpA", "tax_id": "76.111.111-6" },
+    "receiver": { "id": "ment_5647382910564", "name": "Cliente SpA", "tax_id": "76.222.222-2" },
+    "document": { "id": "docu_8473629105847" }
+  }
+}
+```
+
+- `error.code` es el código de respuesta del medio de pago cuando existe; `error.message` explica el rechazo (por ejemplo, que el receptor no tiene una tarjeta inscrita).
+- `document` es el borrador que quedó sin emitir.
+
+En webhooks de la versión 1 los `id` son enteros; en la versión 2, identificadores públicos como en el ejemplo.
 
 ### Eventos de Lote
 

@@ -8,6 +8,11 @@ rss: true
 
 Aquí registramos cada cambio de la API de Tupana que se nota desde tu integración: endpoints nuevos, campos, eventos de webhook, tipos de documento, límites y cambios de comportamiento. Las fechas son las de salida a producción. Suscríbete por RSS para enterarte de cada novedad.
 
+<Update label="PENDIENTE DE DEPLOY" description="Documentos programados que cobran antes de emitir">
+  - Campo nuevo `is_charge_first` en los [documentos programados](/api-reference/v2/scheduled-documents/create): con `true`, el día de la ejecución se cobra primero la tarjeta inscrita del receptor y el documento se emite solo si el cobro se pagó. Si el cobro se rechaza no se emite nada y no hay reintentos; el documento programado conserva sus fechas. Se habilita por empresa: escríbenos para activarlo. Sin el campo, o con `false`, todo sigue como antes (se emite y después se cobra).
+  - Eventos de webhook nuevos: [`scheduled_document.charge_succeeded`](/user-guide/webhooks#scheduled_documentcharge_succeeded) y [`scheduled_document.charge_failed`](/user-guide/webhooks#scheduled_documentcharge_failed), con el monto, el día de la ejecución y, en el rechazo, el motivo.
+</Update>
+
 <Update label="PENDIENTE DE DEPLOY" description="Link de pago de un cliente por API">
   - Endpoint nuevo: [`POST /v2/master-entities/{master_entity_id}/payment-links/`](/api-reference/v2/payment-requests/payment-links-create) (también en v1) devuelve el link de pago permanente entre tu empresa y uno de sus clientes, identificado por `customer_rut`. Es el link de los correos de cobranza: muestra los documentos impagos vigentes del cliente y le permite pagar o inscribir su tarjeta.
   - El link es uno por par empresa-cliente y no expira. Si el RUT todavía no existe como cliente, se crea, así que sirve para pedir la inscripción de la tarjeta antes del primer documento.
