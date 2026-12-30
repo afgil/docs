@@ -8,6 +8,11 @@ rss: true
 
 Aquí registramos cada cambio de la API de Tupana que se nota desde tu integración: endpoints nuevos, campos, eventos de webhook, tipos de documento, límites y cambios de comportamiento. Las fechas son las de salida a producción. Suscríbete por RSS para enterarte de cada novedad.
 
+<Update label="PENDIENTE DE DEPLOY" description="Link de pago de un cliente por API">
+  - Endpoint nuevo: [`POST /v2/master-entities/{master_entity_id}/payment-links/`](/api-reference/v2/payment-requests/payment-links-create) (también en v1) devuelve el link de pago permanente entre tu empresa y uno de sus clientes, identificado por `customer_rut`. Es el link de los correos de cobranza: muestra los documentos impagos vigentes del cliente y le permite pagar o inscribir su tarjeta.
+  - El link es uno por par empresa-cliente y no expira. Si el RUT todavía no existe como cliente, se crea, así que sirve para pedir la inscripción de la tarjeta antes del primer documento.
+</Update>
+
 <Update label="PENDIENTE DE DEPLOY" description="Tipo de bulto en la factura de exportación">
   - `export_data` de la factura de exportación (DTE 110, 111 y 112) acepta `package_type_code`: el tipo de bulto de la tabla de Aduana del SII, por código o nombre (`"80"` o `"PALLETS"`), junto a `total_packages`. Las marcas van en `package_marks`; para un contenedor se informan `container_id`, `seal_number` y `seal_issuer`. Disponible para empresas que emiten con el facturador de mercado. Ver [Emisión masiva de documentos](/api-reference/v2/documents/batch) y [Tipos de bulto](/user-guide/transport-codes#tipos-de-bulto).
   - **Cambio de comportamiento:** peso, flete, seguro y tipo de bulto enviados para una empresa que emite con el facturador gratuito del SII se rechazan en el envío con `422`. Antes el lote se aceptaba (`201`) y el documento quedaba en `standby` sin emitirse.

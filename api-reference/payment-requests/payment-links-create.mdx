@@ -1,0 +1,40 @@
+---
+title: 'Obtener el link de pago de un cliente (API Recaudación)'
+sidebarTitle: 'Link de pago de un cliente'
+description: 'Obtén por API el link de pago permanente entre tu empresa y uno de sus clientes: muestra sus documentos impagos y le permite pagar o inscribir su tarjeta.'
+openapi: 'api-reference/openapi-payment-requests.json POST /master-entities/{master_entity_id}/payment-links/'
+---
+
+## ¿Para qué se usa?
+
+Devuelve el link de pago permanente entre la empresa que cobra y uno de sus clientes. Es el mismo link que Tupana incluye en los correos de cobranza: el cliente ve ahí todos los documentos que tiene impagos con la empresa y puede pagarlos o inscribir su tarjeta.
+
+Úsalo cuando quieras mandar tú el link (por tu propio correo, WhatsApp o dentro de tu app) en vez de esperar el correo de Tupana.
+
+## Qué hace
+
+- Identificas al cliente por su RUT (`customer_rut`), con o sin puntos.
+- El link es **uno por par empresa-cliente** y no expira. Llamar de nuevo con el mismo RUT devuelve el mismo link.
+- El link muestra siempre los documentos impagos vigentes: no hay que regenerarlo cuando emites una factura nueva o cuando el cliente paga.
+
+## Consideraciones importantes
+
+### Clientes que todavía no existen
+
+Si el RUT no corresponde a un cliente que ya exista en Tupana, se crea. Así puedes mandar el link antes de emitirle el primer documento, por ejemplo para que inscriba su tarjeta. En ese caso `customer.name` viene con el RUT hasta que se resuelva su razón social.
+
+### Link sin documentos pendientes
+
+Un link sin documentos impagos sigue funcionando: el cliente ve que no tiene pagos pendientes y, si la empresa tiene activa la inscripción de tarjetas, puede inscribir la suya.
+
+### Medios de pago que muestra el link
+
+El link ofrece los medios que la empresa tenga activos: inscripción de tarjeta, pago con tarjeta y los datos de transferencia de su [cuenta bancaria](/api-reference/payment-requests/banking-info-get).
+
+### Scope por API Key
+
+La API Key debe pertenecer a un usuario con acceso a la empresa indicada en la URL. Si no, el endpoint responde `403`.
+
+<Info>
+Este link es distinto de la `payment_url` de [Crear sesión de cobro](/api-reference/payment-requests/create): esa cobra un monto o documentos específicos y expira; este es permanente y cubre todo lo que el cliente tenga impago.
+</Info>

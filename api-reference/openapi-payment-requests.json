@@ -751,6 +751,77 @@
         }
       }
     },
+    "/master-entities/{master_entity_id}/payment-links/": {
+      "post": {
+        "operationId": "createPaymentLink",
+        "tags": [
+          "Link de pago por cliente"
+        ],
+        "summary": "Obtener el link de pago de un cliente",
+        "description": "Devuelve el link de pago permanente entre la empresa que cobra y uno de sus clientes (deudor). El link muestra siempre los documentos impagos vigentes de ese cliente y le permite pagar o inscribir su tarjeta. Es idempotente: el mismo par devuelve siempre el mismo link.",
+        "security": [
+          {
+            "apiKeyAuth": []
+          }
+        ],
+        "parameters": [
+          {
+            "name": "master_entity_id",
+            "in": "path",
+            "required": true,
+            "description": "ID de la empresa que cobra (MasterEntity).",
+            "schema": {
+              "type": "string"
+            }
+          }
+        ],
+        "requestBody": {
+          "required": true,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/PaymentLinkCreate"
+              },
+              "example": {
+                "customer_rut": "77.654.321-7"
+              }
+            }
+          }
+        },
+        "responses": {
+          "200": {
+            "description": "Link de pago del par empresa-cliente",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/PaymentLinkResponse"
+                },
+                "example": {
+                  "payment_url": "https://www.tupana.ai/pagos/aB3xK9mQ2pLs",
+                  "customer": {
+                    "id": 4321,
+                    "tax_id": "77.654.321-7",
+                    "name": "Comercial Los Andes SpA"
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "description": "`customer_rut` falta, es inválido, es un RUT genérico (66.666.666-6, 55.555.555-5) o es el de la misma empresa que cobra"
+          },
+          "401": {
+            "description": "API key inválida o no proporcionada"
+          },
+          "403": {
+            "description": "La API key no pertenece a un usuario con acceso a esta empresa"
+          },
+          "404": {
+            "description": "Empresa no encontrada"
+          }
+        }
+      }
+    },
     "/master-entities/{master_entity_id}/payment-methods/": {
       "get": {
         "operationId": "listPaymentMethods",
@@ -1345,6 +1416,48 @@
         "properties": {
           "error_code": { "type": "string", "example": "RECIPIENT_NOT_FOUND" },
           "message": { "type": "string", "example": "Recipient with id 789 not found." }
+        }
+      },
+      "PaymentLinkCreate": {
+        "type": "object",
+        "required": [
+          "customer_rut"
+        ],
+        "properties": {
+          "customer_rut": {
+            "type": "string",
+            "example": "77.654.321-7",
+            "description": "RUT del cliente (deudor), con o sin puntos. Si todavía no existe en Tupana, se crea."
+          }
+        }
+      },
+      "PaymentLinkResponse": {
+        "type": "object",
+        "properties": {
+          "payment_url": {
+            "type": "string",
+            "example": "https://www.tupana.ai/pagos/aB3xK9mQ2pLs",
+            "description": "Link de pago permanente del par empresa-cliente."
+          },
+          "customer": {
+            "type": "object",
+            "description": "Cliente (deudor) al que corresponde el link.",
+            "properties": {
+              "id": {
+                "type": "integer",
+                "example": 4321
+              },
+              "tax_id": {
+                "type": "string",
+                "example": "77.654.321-7"
+              },
+              "name": {
+                "type": "string",
+                "example": "Comercial Los Andes SpA",
+                "description": "Razón social. Si el cliente se acaba de crear, es su RUT hasta que se resuelva."
+              }
+            }
+          }
         }
       },
       "PaymentMethodPayer": {

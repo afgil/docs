@@ -363,6 +363,12 @@
                 ]
               },
               {
+                "group": "Link de pago por cliente",
+                "pages": [
+                  "api-reference/v2/payment-requests/payment-links-create"
+                ]
+              },
+              {
                 "group": "Medios de pago",
                 "pages": [
                   "api-reference/v2/payment-requests/payment-methods-list"
@@ -662,6 +668,12 @@
                   "api-reference/payment-requests/banking-info-get",
                   "api-reference/payment-requests/banking-info-create",
                   "api-reference/payment-requests/banking-info-update"
+                ]
+              },
+              {
+                "group": "Link de pago por cliente",
+                "pages": [
+                  "api-reference/payment-requests/payment-links-create"
                 ]
               },
               {
