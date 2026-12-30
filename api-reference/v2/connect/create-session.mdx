@@ -57,7 +57,7 @@ tampoco está ahí, el de Tupana (columna **Default**).
 | `refresh_frequency` | string | `3hours`, `daily` | Tu consola, si no `3hours` | Solo bancos. Cada cuánto se leen los bancos de esta sesión. Queda fija, salvo que pongas `"refresh_frequency"` en `ask_user` |
 | `refresh_frequency_by_institution` | objeto `{code: frecuencia}` | Códigos de [`GET /v2/institutions/`](/api-reference/v2/institutions/list) y `3hours` o `daily` | Tu consola | Solo bancos. Frecuencia por banco, por ejemplo `{"cl_banco_de_chile": "daily"}`. Gana sobre `refresh_frequency` para ese banco |
 | `ask_user` | array de string | `products`, `refresh_frequency` | `[]` | Qué elige tu usuario dentro del widget. Ver [ask_user](#qué-se-le-pregunta-a-tu-usuario-ask_user) |
-| `prices` | objeto `{producto: texto}` | Llaves `movements` y/o `credit_cards`, textos de 1 a 120 caracteres | Ninguno | Solo bancos. El precio que tú le cobras a tu usuario por cada producto. El widget lo muestra bajo esa opción. Ver [Precios en el widget](#precios-en-el-widget-prices) |
+| `prices` | objeto `{producto: texto}` | Llaves `movements` y/o `credit_cards`, textos de 1 a 120 caracteres. `movements` acepta también un texto por frecuencia | Ninguno | Solo bancos. El precio que tú le cobras a tu usuario por cada producto. El widget lo muestra bajo esa opción. Ver [Precios en el widget](#precios-en-el-widget-prices) |
 
 Algunos códigos de banco: `cl_banco_de_chile`, `cl_banco_santander`,
 `cl_banco_bci`, `cl_banco_bci_360`, `cl_banco_estado`, `cl_banco_itau`,
@@ -84,13 +84,13 @@ demás sesiones.
 La regla es una sola: **lo que mandas queda fijo** y tu usuario solo elige lo
 que pongas en `ask_user`.
 
-| Mandas | Selector de productos | Paso de frecuencia al final |
+| Mandas | Selector de productos | Enlace «Cambiar frecuencia» |
 |--------|----------------------|-----------------------------|
 | Nada (solo `capabilities: ["banking"]`) | No: conecta saldos y movimientos | No: cada 3 horas, o lo que diga tu consola |
 | `"products": ["movements", "credit_cards"]` | No: conecta ambos | No |
 | `"products": ["movements", "credit_cards"]`, `"ask_user": ["products"]` | Sí, con saldos y movimientos marcado | No |
 | `"refresh_frequency": "3hours"` | No | No: queda cada 3 horas |
-| `"refresh_frequency": "daily"`, `"ask_user": ["refresh_frequency"]` | No | Sí, con **Una vez al día** ya marcada |
+| `"refresh_frequency": "daily"`, `"ask_user": ["refresh_frequency"]` | No | Sí, partiendo en **Una vez al día** |
 | `"ask_user": ["products", "refresh_frequency"]` | Sí | Sí |
 
 Detalles:
@@ -99,12 +99,15 @@ Detalles:
   RUT. En los demás no hay nada que elegir y se conectan saldos y movimientos.
 - En un banco de personas (RUT de persona natural) no hay selector: se conecta
   lo que el banco ofrece y el widget lo informa.
-- En el paso de frecuencia viene marcada la frecuencia que corresponde (la que
-  mandaste o la de tu consola). Tu usuario puede terminar sin tocarla y nunca
-  ve precios.
-- Si no mandas `ask_user`, el paso de frecuencia aparece solo si encendiste
-  **Dejar que tu cliente elija la frecuencia al terminar** en la consola
-  (apagado por defecto). Si mandas `ask_user`, manda `ask_user`.
+- **Cambiar frecuencia** es un enlace bajo «Saldos y movimientos», junto a la
+  clave del banco. Dice la frecuencia con que parte el banco (la que mandaste o
+  la de tu consola) y tu usuario puede conectar sin tocarlo. Muestra precios
+  solo si los mandas en [`prices`](#precios-en-el-widget-prices).
+- Si no mandas `ask_user`, el enlace aparece solo si encendiste **Mostrar
+  «Cambiar frecuencia» a tu cliente** en la consola (apagado por defecto). Si
+  mandas `ask_user`, manda `ask_user`.
+- No aparece en bancos que se conectan con un código por SMS o correo, ni si tu
+  usuario conecta solo tarjetas.
 - `"refresh_frequency"` en `ask_user` exige `banking` en `capabilities`.
 
 ## Precios en el widget (prices)
@@ -138,6 +141,25 @@ dentro del widget, justo donde elige qué conectar. Es opcional: si no mandas
   vacío o de más de 120 caracteres.
 - `accounts` se acepta como nombre antiguo de `movements`.
 
+Si tu precio depende de la frecuencia, manda un texto por cada una. Cambia solo
+cuando tu usuario usa **Cambiar frecuencia**:
+
+```json
+{
+  "capabilities": ["banking"],
+  "ask_user": ["refresh_frequency"],
+  "prices": {
+    "movements": {
+      "3hours": "$12.900 al mes",
+      "daily": "$6.900 al mes"
+    }
+  }
+}
+```
+
+También los puedes dejar fijos para todas tus sesiones en la consola, en
+**Precio que ve tu cliente**. Los de la sesión ganan.
+
 ### Ejemplo: todo fijo, sin preguntas
 
 Conecta saldos y movimientos, cada 3 horas, con la empresa ya elegida. Tu
@@ -166,7 +188,7 @@ usuario solo pone la clave de su banco.
 ### Ejemplo: tu usuario elige
 
 Ofreces cuentas y tarjetas y dejas que tu usuario elija qué conecta y cada
-cuánto se actualiza, con una vez al día marcada.
+cuánto se actualiza, partiendo en una vez al día.
 
 ```json
 {
@@ -201,14 +223,15 @@ Solo bancos. El SII tiene su propia frecuencia por empresa y se cambia en
 
 Un banco nuevo parte con lo primero que esté definido:
 
-1. Lo que elige tu usuario en el paso del final (solo si está en `ask_user`).
+1. Lo que elige tu usuario en **Cambiar frecuencia** (solo si está en `ask_user`).
 2. `refresh_frequency_by_institution` de la sesión, para ese banco.
 3. `refresh_frequency` de la sesión.
 4. La frecuencia de ese banco en la consola (**Bancos con otra frecuencia**).
 5. La **frecuencia por defecto de tu cuenta** en la consola.
 6. Cada 3 horas.
 
-Un banco que la empresa ya tenía conectado conserva su frecuencia. Después la
+Un banco que la empresa ya tenía conectado conserva su frecuencia, salvo que tu
+usuario la cambie en el widget. Después la
 cambias con `PUT /v2/connections/{connection_id}/refresh-frequency/` y la ves
 en `refresh_frequency` de [Listar conexiones](/api-reference/v2/connections/list).
 
@@ -222,7 +245,7 @@ todas tus sesiones cuando el request no dice otra cosa. El orden siempre es
 |---------|-------------|-----------------------|-------------------|
 | **Marca** (0,5 UF + IVA al mes) | Nombre, color y logo (PNG, JPG o WebP, hasta 500 KB) | `app_name` y `theme_config` ganan | "Tu aplicación", verde de Tupana, sin logo |
 | **Frecuencia de actualización de los bancos** | Frecuencia por defecto de tu cuenta y bancos con otra frecuencia | `refresh_frequency` y `refresh_frequency_by_institution` ganan | Cada 3 horas |
-| **Frecuencia de actualización de los bancos** | Dejar que tu cliente elija la frecuencia al terminar | `ask_user` gana | Apagado |
+| **Frecuencia de actualización de los bancos** | Mostrar «Cambiar frecuencia» a tu cliente, y el precio que ve en cada una | `ask_user` y `prices` ganan | Apagado, sin precios |
 
 ## Respuesta
 
