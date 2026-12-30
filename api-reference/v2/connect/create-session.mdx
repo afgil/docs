@@ -238,8 +238,8 @@ en `refresh_frequency` de [Listar conexiones](/api-reference/v2/connections/list
 ## Lo que configuras en la consola
 
 En la consola de developers defines lo que usan todas tus sesiones cuando el
-request no dice otra cosa: la marca en **Personalización** y la frecuencia de los
-bancos en **Conexiones**, con el ícono de ajustes de arriba a la derecha. El orden siempre es
+request no dice otra cosa: la marca y el selector de bancos en
+**Personalización**; las tarjetas y la frecuencia de los bancos en **Conexiones**, con el ícono de ajustes de arriba a la derecha. El orden siempre es
 **request > consola > Tupana**.
 
 | Sección | Qué defines | Si la sesión lo manda | Default de Tupana |
@@ -247,6 +247,8 @@ bancos en **Conexiones**, con el ícono de ajustes de arriba a la derecha. El or
 | **Marca** (0,5 UF + IVA al mes) | Nombre, color y logo (PNG, JPG o WebP, hasta 500 KB) | `app_name` y `theme_config` ganan | "Tu aplicación", verde de Tupana, sin logo |
 | **Frecuencia de actualización de los bancos** | Frecuencia por defecto de tu cuenta y bancos con otra frecuencia | `refresh_frequency` y `refresh_frequency_by_institution` ganan | Cada 3 horas |
 | **Frecuencia de actualización de los bancos** | Mostrar «Cambiar frecuencia» a tu cliente, y el precio que ve en cada una | `ask_user` y `prices` ganan | Apagado, sin precios |
+| **Selector de bancos** | Bancos en cajas o en lista | `theme_config.bank_layout` gana | En cajas |
+| **Tarjetas de crédito** | Ofrecerlas además de saldos y movimientos (tu usuario elige) y, si quieres, el precio que ve | `products` y `prices` ganan | Apagado, sin precio |
 
 ## Respuesta
 
