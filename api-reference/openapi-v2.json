@@ -12705,6 +12705,11 @@
             "description": "Número de veces que se ha ejecutado",
             "example": 5
           },
+          "is_charge_first": {
+            "type": "boolean",
+            "description": "Si es `true`, el día de la ejecución se cobra primero la tarjeta inscrita del receptor y el documento se emite solo si el cobro se pagó. Ver los eventos `scheduled_document.charge_succeeded` y `scheduled_document.charge_failed`.",
+            "example": false
+          },
           "max_occurrences": {
             "type": "integer",
             "nullable": true,
@@ -12900,6 +12905,12 @@
             "default": "active",
             "example": "active"
           },
+          "is_charge_first": {
+            "type": "boolean",
+            "description": "Cobrar antes de emitir. Con `true`, el día de la ejecución se cobra primero la tarjeta inscrita del receptor y el documento se emite solo si el cobro se pagó; si se rechaza no se emite nada, no hay reintentos y el documento programado conserva sus fechas. El resultado del cobro llega por los webhooks `scheduled_document.charge_succeeded` y `scheduled_document.charge_failed`. Requiere que Tupana lo haya habilitado para tu empresa: sin esa habilitación, enviar `true` responde un error de validación en este campo.",
+            "default": false,
+            "example": true
+          },
           "max_occurrences": {
             "type": "integer",
             "description": "Número máximo de ejecuciones (opcional, null = infinito). Solo aplica si end_type es 'after_occurrences'.",
@@ -12992,6 +13003,12 @@
             "format": "date",
             "description": "Fecha de finalización de la programación (YYYY-MM-DD). Solo aplica y es requerido si end_type es 'on_date'. El documento programado dejará de ejecutarse después de esta fecha.",
             "example": "2024-12-31"
+          },
+          "is_charge_first": {
+            "type": "boolean",
+            "description": "Cobrar antes de emitir. Con `true`, el día de la ejecución se cobra primero la tarjeta inscrita del receptor y el documento se emite solo si el cobro se pagó; si se rechaza no se emite nada, no hay reintentos y el documento programado conserva sus fechas. El resultado del cobro llega por los webhooks `scheduled_document.charge_succeeded` y `scheduled_document.charge_failed`. Requiere que Tupana lo haya habilitado para tu empresa: sin esa habilitación, enviar `true` responde un error de validación en este campo.",
+            "default": false,
+            "example": true
           },
           "max_occurrences": {
             "type": "integer",
