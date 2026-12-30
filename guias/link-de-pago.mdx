@@ -81,6 +81,10 @@ No confíes en la redirección a `redirect_url` como prueba de pago: confirma co
 
 Con una API key de sandbox el pago pasa por el ambiente de integración de Transbank (sin dinero real) y el DTE se crea con folio `SANDBOX-{id}`, sin ir al SII. Tarjeta de débito de prueba: `4051 8856 0044 6623`, CVV `123`, RUT `11.111.111-1`, clave `123`. Más tarjetas en la [introducción de Recaudación](/api-reference/payment-requests/introduction).
 
+## Link permanente por cliente
+
+Si en vez de cobrar un monto puntual quieres un link fijo donde tu cliente vea todo lo que te debe (y pueda inscribir su tarjeta), usa [Link de pago de un cliente](/api-reference/payment-requests/payment-links-create): lo pides una vez con el RUT del cliente y no expira.
+
 ## Relacionado
 
 - [Listar liquidaciones](/api-reference/payment-requests/settlements-list): qué se depositó y cuándo
