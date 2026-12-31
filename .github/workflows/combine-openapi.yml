@@ -20,6 +20,9 @@ on:
 jobs:
   combine-openapi:
     runs-on: ubuntu-latest
+    permissions:
+      contents: write
+      statuses: write
     
     steps:
       - name: Checkout código
@@ -53,7 +56,7 @@ jobs:
           git config --local user.name "GitHub Action"
           git add api-reference/openapi-complete.json
           git commit -m "chore: actualizar openapi-complete.json automáticamente" || exit 0
-          git push
+          scripts/push_generated.sh
         env:
-          GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
+          GH_TOKEN: ${{ github.token }}
 
