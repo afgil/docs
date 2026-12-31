@@ -340,7 +340,7 @@ Los errores vienen en el [formato de la API v2](/api-reference/v2/errors).
 | 400 | `bad_request` | ask_user con "refresh_frequency" es solo para bancos: agrega "banking" a capabilities. … | `ask_user: ["refresh_frequency"]` sin `banking` |
 | 400 | `bad_request` | refresh_frequency y refresh_frequency_by_institution son solo para bancos: agrega "banking" a capabilities. … | Frecuencia en una sesión solo del SII |
 | 400 | `bad_request` | La frecuencia debe ser 3hours (cada 3 horas) o daily (una vez al día). | Frecuencia inválida |
-| 400 | `bad_request` | refresh_frequency_by_institution debe ser un objeto {institución: frecuencia}. | No es un objeto |
+| 400 | `bad_request` | refresh_frequency_by_institution debe ser un objeto \{institución: frecuencia\}. | No es un objeto |
 | 400 | `bad_request` | Instituciones desconocidas: …. Usa el code de GET /v2/institutions/. | Código de banco que no existe |
 | 400 | [`rut_invalid`](/api-reference/errors/rut_invalid) | Ese RUT no es válido. | `tax_id` con dígito verificador malo |
 | 400 | [`sandbox_key_real_company`](/api-reference/errors/sandbox_key_real_company) | En sandbox solo puedes conectar la empresa de prueba. Para conectar tu empresa real usa una API key de producción. | `tax_id` real en una sesión de sandbox |
