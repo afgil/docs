@@ -6355,7 +6355,7 @@ usuario solo elige lo que pongas en `ask_user`. Ver
 
 #### Tu marca en el widget
 
-En la consola de developers, en **Widget**, eliges el nombre que ve tu
+En la consola de developers, en la pestaña **Widget**, eliges el nombre que ve tu
 usuario, tu color y tu logo (PNG, JPG o WebP, hasta 500 KB). Desde ahí, toda
 sesión nueva sale con tu marca. Si una sesión trae su propio `app_name` o
 `theme_config`, eso manda: así puedes mostrar otra marca por cliente.
