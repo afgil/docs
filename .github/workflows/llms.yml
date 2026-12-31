@@ -21,6 +21,7 @@ jobs:
     runs-on: ubuntu-latest
     permissions:
       contents: write
+      statuses: write
     steps:
       - uses: actions/checkout@v4
       - uses: actions/setup-python@v5
@@ -36,11 +37,13 @@ jobs:
           fi
       - name: Commit de los archivos regenerados
         if: github.event_name == 'push'
+        env:
+          GH_TOKEN: ${{ github.token }}
         run: |
           if [ -n "$(git status --porcelain llms.txt llms-full.txt)" ]; then
             git config user.email "action@github.com"
             git config user.name "GitHub Action"
             git add llms.txt llms-full.txt
             git commit -m "chore: regenerar llms.txt y llms-full.txt"
-            git push
+            scripts/push_generated.sh
           fi
