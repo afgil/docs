@@ -249,7 +249,13 @@ pestaña **Widget**. El orden siempre es
 | **Frecuencia de actualización de los bancos** | Mostrar «Cambiar frecuencia» a tu cliente | `ask_user` gana | Apagado |
 | **Selector de bancos** | Bancos en cajas o en lista | `theme_config.bank_layout` gana | En cajas |
 | **Tarjetas de crédito** | Ofrecerlas además de saldos y movimientos (tu usuario elige) | `products` gana | Apagado |
-| **Precios** | Lo que tu cliente ve por cada credencial, en UF, en pesos o como texto: SII empresa, facturador gratuito, boletas de honorarios, facturador de mercado, XML y PDF, banco de empresa por frecuencia, tarjetas y banco de persona (todo incluido) | `prices` gana en saldos y movimientos y en tarjetas | Sin precios |
+| **Precios** (opcional) | Lo que tu cliente ve por cada credencial, en UF, en pesos o como texto: SII empresa, facturador gratuito, boletas de honorarios, facturador de mercado, XML y PDF, banco de empresa por frecuencia, tarjetas y banco de persona (todo incluido) | `prices` gana en saldos y movimientos y en tarjetas | Apagado, tu cliente no ve ningún precio |
+
+<Note>
+Mostrar precios es **opcional**. Si no los enciendes, tu cliente no ve ninguno y el
+widget funciona igual. Son solo informativos: Tupana no le cobra a tu cliente, le
+cobras tú.
+</Note>
 
 ## Respuesta
 
