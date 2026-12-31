@@ -611,7 +611,7 @@ Para SaaS, ERP y plataformas que facturan por API para sus clientes. Pagas por e
 | **Lectura bancaria** | **0,2 UF** al mes por banco enrolado, con lectura diaria | Cuentas, saldos y movimientos sin límite, sincronizados una vez al día. Con lectura cada 3 horas cuesta **0,35 UF** al mes por banco. Desde 11 conexiones bancarias el precio baja por tramos (ver [Descuento por volumen](#descuento-por-volumen)). Tarjeta de crédito opcional en Banco Santander (Office Banking) y Banco de Chile empresas, por 0,15 UF más al mes por banco; en las conexiones de personas viene incluida (ver [Tarjetas de crédito](https://docs.tupana.ai/api-reference/v2/banking/guides/credit-cards)). |
 | **Recomendaciones de conciliación** | **0,1 UF** al mes por cada 1.000 movimientos (por bloque iniciado) | Adicional de la lectura bancaria: te decimos qué factura o boleta calza con cada movimiento. Se prende por banco conectado y revisa los movimientos de los últimos 60 días y los nuevos que lleguen. Se cobra según los movimientos del mes anterior; un mes sin movimientos no se cobra. Requiere el SII de la empresa conectado. Ver [Recomendaciones de conciliación](https://docs.tupana.ai/api-reference/v2/banking/guides/reconciliation-suggestions). |
 | **Lectura XML y PDF** | **0,1 UF** al mes por cada 1.000 documentos (por bloque iniciado) | Los XML y PDF de las facturas emitidas y recibidas, traídos desde el facturador de la empresa (Nubox, Bsale, Defontana, Facto, OpenFactura o Acepta) con su clave. Opcional: se ofrece al final del SII en Tupana Connect si lo activas en Personalizar. |
-| **Widget personalizado** | **0,5 UF** al mes por cuenta | Tupana Connect con tu nombre, tu color y tu logo. Lo configuras en la consola, en Widget, y se cobra desde que tienes al menos una conexión en producción. |
+| **Widget personalizado** | **0,5 UF** al mes por cuenta | Tupana Connect con tu nombre, tu color y tu logo. Lo configuras en la consola, en la pestaña Widget, y se cobra desde que tienes al menos una conexión en producción. |
 | **Recaudación** | **2% + IVA** de lo recaudado | Link de pago integrado a Transbank y webhook cuando llega el dinero. Sin costo fijo. |
 | **Sandbox** | **Gratis**, sin plazo | La misma API de producción con folios `SANDBOX-{n}`: empresas, facturas, webhooks, Tupana Connect y MCP de prueba. Nada llega al SII y nada se cobra. |
 | **Bases de datos gratuitas** | **Gratis** | [Nómina de empresas del SII](https://docs.tupana.ai/api-reference/v2/free-databases/introduction), con cualquier API key. No consume cupo. |
@@ -6367,7 +6367,7 @@ sesión nueva sale con tu marca. Si una sesión trae su propio `app_name` o
 | `token` | Sí | El `client_token` |
 | `tax_id` | | RUT. Si viene acá y en la sesión, gana la URL |
 | `bank` | | Código del banco (`cl_banco_santander`…): abre directo en ese banco |
-| `frequency_choice` | | `0` esconde el paso de frecuencia al final de un banco. Solo esconde: para fijar la frecuencia de un cliente usa la sesión |
+| `frequency_choice` | | `0` esconde «Cambiar frecuencia» al conectar un banco. Solo esconde: para fijar la frecuencia de un cliente usa la sesión |
 
 Todos los parámetros de la URL y los eventos están en
 [Crear sesión](https://docs.tupana.ai/api-reference/v2/connect/create-session#abrir-el-widget).
@@ -6388,8 +6388,7 @@ distinto: su frecuencia es por empresa (cada 24, 12 o 3 horas) y se cambia en
 
 Un banco nuevo parte con lo primero que esté definido, en este orden:
 
-1. Lo que elige tu usuario en el paso opcional al final del widget (solo con
-   `"refresh_frequency"` en `ask_user`).
+1. Lo que elige tu usuario en el widget con «Cambiar frecuencia».
 2. `refresh_frequency_by_institution` de la sesión, para ese banco.
 3. `refresh_frequency` de la sesión.
 4. La frecuencia de ese banco en la consola, en la pestaña **Widget**.
@@ -6399,16 +6398,16 @@ Un banco nuevo parte con lo primero que esté definido, en este orden:
 Un banco que la empresa ya tenía conectado conserva su frecuencia. Después la
 cambias con `PUT /v2/connections/{connection_id}/refresh-frequency/`.
 
-Lo que mandas en `refresh_frequency` queda fijo y tu usuario no ve ningún paso.
-Si quieres que la elija, agrega `"refresh_frequency"` a `ask_user`: al final del
-widget ve **Cada 3 horas** y **Una vez al día**, ya marcada la que mandaste (o
-la de tu consola) y sin precios; puede terminar sin tocarla. Sin `ask_user`, el
-paso aparece solo si encendiste **Dejar que tu cliente elija la frecuencia al
-terminar** en la consola (apagado por defecto). Desde tu front lo escondes
-siempre con `&frequency_choice=0` en la URL del widget. Nunca aparece al
-conectar el SII.
+Lo que mandas en `refresh_frequency` queda fijo y tu usuario no la ve ni la
+cambia. Si quieres que la elija, agrega `"refresh_frequency"` a `ask_user`: junto
+a la clave del banco, bajo «Saldos y movimientos», ve cada cuánto se actualiza y
+un enlace **Cambiar frecuencia**, con **Cada 3 horas** y **Una vez al día**. Puede
+conectar sin tocarlo. Sin `ask_user`, el enlace aparece solo si lo encendiste en la
+consola, en la pestaña **Widget** (apagado por defecto). Desde tu front lo escondes
+siempre con `&frequency_choice=0` en la URL del widget. Nunca aparece al conectar
+el SII.
 
-Para que tu usuario alcance a ver ese paso, cierra tu modal con el evento
+Para que tu usuario alcance a ver el resultado, cierra tu modal con el evento
 `exit` (cuando aprieta **Listo**), no con `success`. En un banco, `success`
 llega con `stays_open: true`.
 
